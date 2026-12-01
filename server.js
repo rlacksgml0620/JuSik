@@ -25,7 +25,8 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/vendor/lightweight-charts.js') return serveFile(res, CHART_LIB, '.js', 'public, max-age=86400');
   let file = path.normalize(path.join(PUBLIC, decodeURIComponent(url.pathname)));
   if (!file.startsWith(PUBLIC)) { res.writeHead(403).end(); return; }
-  if (url.pathname === '/') file = path.join(PUBLIC, 'index.html');
+  if (url.pathname === '/idle') { res.writeHead(301, { Location: '/idle/' }).end(); return; }
+  if (url.pathname.endsWith('/')) file = path.join(file, 'index.html');
   serveFile(res, file, path.extname(file), 'no-cache');
 });
 

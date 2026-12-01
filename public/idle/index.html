@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>클럭 업! — 하드웨어 증분 게임</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="flash"></div>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo">⚡</span>
+    <div>
+      <h1>클럭 업!</h1>
+      <p class="sub">연산으로 시작해 AI 클러스터까지</p>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat main"><span class="lbl">연산</span><b id="ops">0</b><small id="ops-rate">0 /초</small></div>
+    <div class="stat oc"><span class="lbl">클럭</span><b id="clock">1.00 GHz</b><small id="cp-line">CP 0</small></div>
+    <div class="stat node"><span class="lbl">공정</span><b id="node">180nm</b><small id="wafer-line">웨이퍼 0</small></div>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="left">
+    <button id="chip" class="chip" aria-label="연산 실행">
+      <span class="pins top"></span><span class="pins bottom"></span><span class="pins left"></span><span class="pins right"></span>
+      <span class="die"><span class="die-label">CPU</span><span id="click-val" class="die-val">+1</span></span>
+    </button>
+    <p class="hint">칩을 클릭해서 연산하세요</p>
+
+    <div class="prestige-card oc-card">
+      <div class="pc-head"><span>🔥 오버클럭</span><span class="pc-count" id="oc-count">0회</span></div>
+      <p id="oc-info" class="pc-info"></p>
+      <button id="btn-oc" class="btn oc-btn" disabled>오버클럭</button>
+    </div>
+
+    <div class="prestige-card shrink-card" id="shrink-card">
+      <div class="pc-head"><span>💠 공정 미세화</span><span class="pc-count" id="shrink-count">0회</span></div>
+      <p id="shrink-info" class="pc-info"></p>
+      <button id="btn-shrink" class="btn shrink-btn" disabled>공정 미세화</button>
+    </div>
+  </section>
+
+  <section class="right">
+    <nav class="tabs" role="tablist">
+      <button data-tab="hw" class="tab active">하드웨어</button>
+      <button data-tab="upg" class="tab">업그레이드 <span class="badge" id="upg-badge"></span></button>
+      <button data-tab="oc" class="tab tab-oc">오버클럭</button>
+      <button data-tab="fab" class="tab tab-fab" id="tab-fab">팹(Fab)</button>
+      <button data-tab="etc" class="tab">기록·설정</button>
+    </nav>
+
+    <div class="panel active" id="panel-hw">
+      <div class="buybar">
+        <span>구매 수량</span>
+        <div class="seg" id="buy-amt">
+          <button data-n="1" class="on">×1</button><button data-n="10">×10</button><button data-n="25">×25</button><button data-n="-1">최대</button>
+        </div>
+        <label class="toggle" id="auto-gen-wrap" hidden><input type="checkbox" id="auto-gen"> 자동 구매</label>
+      </div>
+      <div id="gen-list" class="list"></div>
+    </div>
+
+    <div class="panel" id="panel-upg">
+      <div class="buybar">
+        <span>살 수 있는 업그레이드부터 보여줍니다</span>
+        <label class="toggle" id="auto-upg-wrap" hidden><input type="checkbox" id="auto-upg"> 자동 구매</label>
+      </div>
+      <div id="upg-list" class="grid"></div>
+      <p class="empty" id="upg-empty">아직 열린 업그레이드가 없어요. 하드웨어를 더 모아보세요.</p>
+    </div>
+
+    <div class="panel" id="panel-oc">
+      <p class="panel-intro">오버클럭으로 얻은 <b class="c-oc">CP(클럭 포인트)</b>로 클럭을 올리고 쿨링을 강화하세요. 클럭은 모든 생산량에 곱해집니다. <b>공정 미세화를 하면 이 탭의 모든 것이 초기화됩니다.</b></p>
+      <div class="auto-oc" id="auto-oc-wrap" hidden>
+        <label class="toggle"><input type="checkbox" id="auto-oc"> 자동 오버클럭</label>
+        <span>획득 CP가</span><input type="number" id="auto-oc-at" min="1" value="10"><span>이상이면</span>
+      </div>
+      <div id="oc-list" class="grid"></div>
+    </div>
+
+    <div class="panel" id="panel-fab">
+      <p class="panel-intro">공정 미세화로 얻은 <b class="c-fab">웨이퍼</b>는 영구 업그레이드에 씁니다. 공정이 한 단계 줄어들 때마다 모든 생산량이 <b>×2</b>가 됩니다.</p>
+      <div id="node-track" class="node-track"></div>
+      <div id="fab-list" class="grid"></div>
+    </div>
+
+    <div class="panel" id="panel-etc">
+      <div class="statgrid" id="stat-grid"></div>
+      <div class="save-box">
+        <h3>저장</h3>
+        <p>10초마다 이 브라우저에 자동 저장됩니다. 꺼둔 동안에도 최대 12시간까지 연산이 쌓입니다.</p>
+        <div class="row">
+          <button class="btn" id="btn-save">지금 저장</button>
+          <button class="btn" id="btn-export">내보내기</button>
+          <button class="btn" id="btn-import">불러오기</button>
+          <button class="btn danger" id="btn-reset">완전 초기화</button>
+        </div>
+        <textarea id="save-text" rows="3" placeholder="내보내기를 누르면 저장 코드가 여기에 나타납니다. 다른 저장 코드를 붙여넣고 불러오기를 누르세요."></textarea>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="ticker"><span id="news">속보: 동아리방에 새 컴퓨터 도착… 사양은 계산기 수준</span></footer>
+<div id="toasts"></div>
+
+<script src="game.js"></script>
+</body>
+</html>
