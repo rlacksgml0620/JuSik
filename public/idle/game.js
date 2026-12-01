@@ -345,7 +345,17 @@ function buildCards() {
     cardEls[ly.key] = { c, count: c.querySelector('.pc-count'), info: c.querySelector('.pc-info'), btn: c.querySelector('button') };
   }
 }
+function renderGoal() {
+  const pr = G.goalProgress(), lg = Math.log10(Math.max(1, S().totalOps));
+  $('goal-target').textContent = fmt(L.GOAL);
+  $('goal-fill').style.width = `${(pr * 100).toFixed(2)}%`;
+  $('goal-pct').textContent = `${(pr * 100).toFixed(2)}%`;
+  $('goal-sub').textContent = `누적 10^${lg.toFixed(1)} / 10^${Math.log10(L.GOAL)}`;
+  $('goal').classList.toggle('done', pr >= 1);
+  if (pr >= 1 && !S().goalDone) { S().goalDone = true; flash('quant'); toast('🎉 목표 달성! 누적 연산 ' + fmt(L.GOAL) + '을 넘었어요', 'quant'); }
+}
 function renderHeader() {
+  renderGoal();
   const s = S(), r = G.rate();
   $('ops').textContent = fmt(s.ops);
   $('ops-rate').textContent = `${fmt(r)} /초`;

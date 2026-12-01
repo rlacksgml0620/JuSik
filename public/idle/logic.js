@@ -123,6 +123,7 @@
   const fmtGHz = (g) => (g < 1000 ? `${g.toFixed(2)} GHz` : g < 1e6 ? `${(g / 1000).toFixed(2)} THz` : `${fmt(g / 1e6)} PHz`);
 
   // ===================== 상태 =====================
+  const GOAL = 1e57;
   function freshState() {
     const now = Date.now();
     return {
@@ -337,6 +338,8 @@
       else if (autoOn('oc') && cpGain() >= Math.max(1, S.auto.ocAt)) { events.push(['oc', overclock()]); }
       return events;
     }
+    // 목표: 전체 누적 연산 GOAL (봇 기준 양자화 5번쯤). 달성도는 로그 비율 = log10(누적) / log10(GOAL)
+    const goalProgress = () => Math.min(1, Math.log10(Math.max(1, S.totalOps)) / Math.log10(GOAL));
     const offlineCap = () => (lv('quant', 'ckpt') ? 48 : 12) * 3600;
 
     Object.assign(G, {
@@ -345,7 +348,7 @@
       milestones, nextMilestone, prevMilestone, msMult,
       genCost, maxAffordable, buyGen, upgUnlocked, buyUpg, buyShop,
       OC_REQ, cpMult, bpMult, waferMult, cpGain, opsForNextCP, archReq, canArch, bpGain, fabReq, canFab, waferGain, quantReq, canQuant, qubitGain,
-      overclock, rearchitect, shrink, quantize, gain, step, autoOn, offlineCap,
+      overclock, rearchitect, shrink, quantize, gain, step, autoOn, offlineCap, goalProgress,
     });
     return G;
   }
@@ -368,7 +371,7 @@
     return s;
   }
 
-  const api = { GENS, UPGRADES, UPG_BY_ID, SHOPS, AUTOS, ARCHS, archName, NODES, nodeName, PRECS, precName, fmt, fmtGHz, clockOf, freshState, createGame, migrate };
+  const api = { GOAL, GENS, UPGRADES, UPG_BY_ID, SHOPS, AUTOS, ARCHS, archName, NODES, nodeName, PRECS, precName, fmt, fmtGHz, clockOf, freshState, createGame, migrate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ClockLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);
