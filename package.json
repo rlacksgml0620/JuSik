@@ -6,7 +6,8 @@
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/market.test.js && node test/room.test.js"
+    "test": "node test/market.test.js && node test/room.test.js && node test/idle.test.js",
+    "sim": "node test/idle.sim.js"
   },
   "engines": {
     "node": ">=18"
