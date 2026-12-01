@@ -100,10 +100,25 @@ const FIRST_TIPS = {
   fab: '팹 탭에서 웨이퍼로 영구 업그레이드를 사세요',
   quant: '양자화 탭에서 큐비트로 가장 강력한 업그레이드를 사세요',
 };
+// 페이지 안 확인창 (브라우저 confirm()은 막힌 환경이 있어서 쓰지 않는다)
+function ask(text, yesLabel, onYes) {
+  $('modal-text').textContent = text;
+  $('modal-yes').textContent = yesLabel;
+  $('modal').hidden = false;
+  $('modal-yes').focus();
+  const close = () => { $('modal').hidden = true; $('modal-yes').onclick = null; };
+  $('modal-yes').onclick = () => { close(); onYes(); };
+  $('modal-no').onclick = close;
+}
 function doPrestige(key, manual) {
   const layer = LAYER_BY_KEY[key];
   if (!layer.can()) return;
-  if (manual && layer.confirm && S().confirm && !confirm(`${layer.confirm()}\n\n진행할까요?`)) return;
+  if (manual && layer.confirm && S().confirm) { ask(layer.confirm(), `${layer.name} 진행`, () => runPrestige(key, true)); return; }
+  runPrestige(key, manual);
+}
+function runPrestige(key, manual) {
+  const layer = LAYER_BY_KEY[key];
+  if (!layer.can()) return;
   const label = layer.gain();
   const firstTime = { oc: S().ocTotal, arch: S().archTotal, fab: S().shrinkTotal, quant: S().quants }[key] === 0;
   layer.run();
@@ -422,7 +437,8 @@ function bind() {
     const code = btoa(unescape(encodeURIComponent(JSON.stringify(S()))));
     $('save-text').value = code;
     $('save-text').select();
-    try { navigator.clipboard?.writeText(code); toast('저장 코드를 복사했어요'); } catch (e) { /* 무시 */ }
+    try { navigator.clipboard.writeText(code).then(() => toast('저장 코드를 복사했어요'), () => toast('코드를 선택해 두었어요. 직접 복사해 주세요')); }
+    catch (e) { toast('코드를 선택해 두었어요. 직접 복사해 주세요'); }
   });
   $('btn-import').addEventListener('click', () => {
     const code = $('save-text').value.trim();
@@ -431,9 +447,11 @@ function bind() {
     catch (e) { toast('저장 코드가 올바르지 않아요'); }
   });
   $('btn-reset').addEventListener('click', () => {
-    if (!confirm('정말 모든 진행을 지우고 처음부터 시작할까요? 되돌릴 수 없습니다.')) return;
-    G = L.createGame(); G.onPayout = onPayout; save(); afterStateChange();
+    ask('정말 모든 진행을 지우고 처음부터 시작할까요? 되돌릴 수 없습니다.', '완전 초기화', () => {
+      G = L.createGame(); G.onPayout = onPayout; save(); afterStateChange();
+    });
   });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('modal').hidden) $('modal-no').click(); });
   window.addEventListener('beforeunload', save);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 }

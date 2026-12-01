@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg: #0b0f17;
   --bg2: #111827;
   --card: #151d2c;
@@ -360,3 +361,12 @@ textarea { width: 100%; background: var(--bg2); color: var(--text); border: 1px 
   .gen-ups .up { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: flex-start; gap: 0; }
   .monitor { padding: 8px 10px; gap: 4px; }
 }
+
+/* 확인창 */
+.modal { position: fixed; inset: 0; z-index: 50; background: rgba(5, 8, 14, .7); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal-box { width: min(420px, 100%); background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+.modal-box p { margin: 0 0 16px; white-space: pre-line; line-height: 1.6; }
+.modal-row { display: flex; justify-content: flex-end; gap: 8px; }
+.btn.primary { background: var(--accent-d); border-color: var(--accent); color: #fff; }
+.btn:focus-visible, .up:focus-visible, .buy:focus-visible, .card:focus-visible, .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ticker { padding-bottom: env(safe-area-inset-bottom, 0px); height: calc(30px + env(safe-area-inset-bottom, 0px)); }
