@@ -5,10 +5,10 @@ const L = require('../public/idle/logic.js');
 
 // ---- 1차: 오버클럭은 하드웨어만 초기화 ----
 let G = L.createGame();
-G.S.runOps = 4e6; G.S.ops = 1e5; G.S.gens[0] = 30; G.S.upg.cable = true;
+G.S.runOps = 4e6; G.S.ops = 1e5; G.S.gens[0] = 30; G.S.upg.cable = true; G.S.rev[0] = 2;
 const cp = G.overclock();
 assert.ok(cp > 0, '오버클럭하면 CP를 얻는다');
-assert.strictEqual(G.S.gens[0], 0); assert.deepStrictEqual(G.S.upg, {}); assert.strictEqual(G.S.cp, cp);
+assert.strictEqual(G.S.gens[0], 0); assert.deepStrictEqual(G.S.upg, {}); assert.strictEqual(G.S.rev[0], 0); assert.strictEqual(G.S.cp, cp);
 
 // ---- 2차: 아키텍처 변경은 클럭(오버클럭 상점)까지 초기화 ----
 G.S.cp = 1e6;
@@ -54,14 +54,30 @@ assert.strictEqual(G.S.gens[0], 0, '전체 스위치가 꺼지면 멈춘다');
 G.S.auto.master = true; G.step(0);
 assert.ok(G.S.gens[0] > 0, '켜면 자동 구매한다');
 
-G.S.arch.pmu = 1; G.S.auto.oc = true; G.S.auto.ocAt = 5; G.S.runOps = 3e4 * 4; // 획득 CP 4
+G.S.arch.pmu = 1; G.S.auto.oc = true; G.S.auto.ocAt = 5; G.S.runOps = G.OC_REQ * 4; // 획득 CP 4
 assert.strictEqual(G.step(0).length, 0, '설정값 미만이면 자동 오버클럭하지 않는다');
-G.S.runOps = 3e4 * 9;                                                          // 획득 CP 6
+G.S.runOps = G.OC_REQ * 9;                                                     // 획득 CP 6
 assert.deepStrictEqual(G.step(0).map((e) => e[0]), ['oc']);
+
+// ---- 주기 입금: 막대가 다 차야 들어오고, 💰는 양을 ⚡는 주기를 바꾼다 ----
+G = L.createGame();
+G.S.ops = 100; assert.ok(G.buyGen(1, 1));      // MCU: 2초마다
+const before = G.S.ops;
+G.step(1.5); assert.strictEqual(G.S.ops, before, '주기가 끝나기 전에는 입금이 없다');
+G.step(0.6); const one = G.S.ops - before; assert.ok(one > 0, '주기가 끝나면 한 번에 들어온다');
+G.S.ops = 1e9;
+const ct0 = G.cycleTime(1, G.globalSpd()), pay0 = G.payout(1, G.globalRev());
+assert.ok(G.buyGenUpg(1, 'spd')); assert.ok(Math.abs(G.cycleTime(1, G.globalSpd()) - ct0 / 2) < 1e-9, '⚡ 속도는 주기를 반으로');
+assert.strictEqual(G.payout(1, G.globalRev()), pay0, '⚡ 속도는 입금액을 바꾸지 않는다');
+assert.ok(G.buyGenUpg(1, 'rev')); assert.strictEqual(G.payout(1, G.globalRev()), pay0 * 2, '💰 수익은 입금액을 두 배로');
+assert.ok(!G.buyGenUpg(5, 'rev'), '없는 하드웨어의 업그레이드는 못 산다');
+const r0 = G.rate(); let paid = 0; G.onPayout = (i, a) => { paid += a; };
+for (let k = 0; k < 200; k++) G.step(0.05);
+assert.ok(Math.abs(paid / 10 - r0) / r0 < 0.15, '평균 입금은 초당 생산과 맞는다');
 
 // ---- 예전 저장 불러오기 ----
 const old = L.migrate({ ops: 5, gens: [3], cp: 7, oc: { clock: 4 }, shrinks: 2, wafers: 9, fab: { yield: 1 }, cpShrink: 50 });
-assert.strictEqual(old.v, 2); assert.strictEqual(old.cp, 7); assert.strictEqual(old.shrinks, 0); assert.strictEqual(old.wafers, 0); assert.strictEqual(old.cpArch, 50);
+assert.strictEqual(old.v, 3); assert.deepStrictEqual(old.rev, L.GENS.map(() => 0)); assert.strictEqual(old.cp, 7); assert.strictEqual(old.shrinks, 0); assert.strictEqual(old.wafers, 0); assert.strictEqual(old.cpArch, 50);
 
 // ---- 밸런스 하한선: 성실한 봇이 12시간 안에 4단계를 모두 처음 밟는다 ----
 G = L.createGame();
@@ -69,14 +85,13 @@ const first = {};
 let runT = 0;
 const buyAll = () => {
   for (let i = L.GENS.length - 1; i >= 0; i--) G.buyGen(i, -1);
-  for (const u of L.UPGRADES) G.buyUpg(u.id);
+  while (G.buyCheapestUpg());
   for (const shop of ['quant', 'fab', 'arch', 'oc']) for (;;) {
     const its = L.SHOPS[shop].items.filter((it) => G.lv(shop, it.id) < it.max).sort((a, b) => a.cost(G.lv(shop, a.id)) - b.cost(G.lv(shop, b.id)));
     if (!its.length || !G.buyShop(shop, its[0].id)) break;
   }
 };
 for (let t = 1; t <= 12 * 3600 && !first.quant; t++, runT++) {
-  for (let c = 0; c < 3; c++) G.gain(G.clickValue());
   G.step(1); buyAll();
   const s = G.S, mark = (k) => { first[k] ??= t; runT = 0; };
   if (G.canQuant()) { G.quantize(); mark('quant'); }

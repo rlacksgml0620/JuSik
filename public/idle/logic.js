@@ -10,46 +10,37 @@
 (function (root) {
   // ===================== 하드웨어 =====================
   const GENS = [
-    { name: '계산기', icon: '🧮', desc: '사칙연산은 자신 있습니다', base: 10, prod: 0.1 },
-    { name: '8비트 MCU', icon: '🔌', desc: '아두이노 한 판이면 충분하죠', base: 100, prod: 1 },
-    { name: '486 PC', icon: '🖥️', desc: '터보 버튼을 누르면 빨라집니다(아마도)', base: 1.1e3, prod: 8 },
-    { name: '멀티코어 CPU', icon: '🧠', desc: '코어가 많을수록 좋습니다', base: 1.2e4, prod: 47 },
-    { name: '그래픽카드', icon: '🎮', desc: '게임용이라고 샀지만 연산용입니다', base: 1.3e5, prod: 260 },
-    { name: '서버 랙', icon: '🗄️', desc: '동아리방 구석에서 윙윙거립니다', base: 1.4e6, prod: 1400 },
-    { name: '데이터센터', icon: '🏢', desc: '전기요금 고지서는 보지 않기로 해요', base: 2e7, prod: 7800 },
-    { name: '슈퍼컴퓨터', icon: '🚀', desc: 'TOP500 진입을 노립니다', base: 3.3e8, prod: 44000 },
-    { name: '양자컴퓨터', icon: '⚛️', desc: '켜져 있으면서 꺼져 있습니다', base: 5.1e9, prod: 2.6e5 },
-    { name: 'AI 클러스터', icon: '🤖', desc: '과제를 대신 해주진 않습니다', base: 7.5e10, prod: 1.6e6 },
+    { name: '계산기', icon: '🧮', desc: '사칙연산은 자신 있습니다', base: 10, prod: 1, t: 1 },
+    { name: '8비트 MCU', icon: '🔌', desc: '아두이노 한 판이면 충분하죠', base: 100, prod: 3, t: 2 },
+    { name: '486 PC', icon: '🖥️', desc: '터보 버튼을 누르면 빨라집니다(아마도)', base: 1.1e3, prod: 20, t: 3 },
+    { name: '멀티코어 CPU', icon: '🧠', desc: '코어가 많을수록 좋습니다', base: 1.2e4, prod: 100, t: 4 },
+    { name: '그래픽카드', icon: '🎮', desc: '게임용이라고 샀지만 연산용입니다', base: 1.3e5, prod: 500, t: 6 },
+    { name: '서버 랙', icon: '🗄️', desc: '동아리방 구석에서 윙윙거립니다', base: 1.4e6, prod: 2500, t: 8 },
+    { name: '데이터센터', icon: '🏢', desc: '전기요금 고지서는 보지 않기로 해요', base: 2e7, prod: 13000, t: 12 },
+    { name: '슈퍼컴퓨터', icon: '🚀', desc: 'TOP500 진입을 노립니다', base: 3.3e8, prod: 7e4, t: 16 },
+    { name: '양자컴퓨터', icon: '⚛️', desc: '켜져 있으면서 꺼져 있습니다', base: 5.1e9, prod: 4e5, t: 24 },
+    { name: 'AI 클러스터', icon: '🤖', desc: '과제를 대신 해주진 않습니다', base: 7.5e10, prod: 2.4e6, t: 32 },
   ];
+  // 하드웨어별 반복 업그레이드: 💰 수익(한 번에 들어오는 양 ×2) / ⚡ 속도(주기 ÷2)
+  // 비용이 c0 × g^l × 1.3^(l²)로 커져서 한 판 안에서 끝없이 오르지 않는다
+  const REV_COST = (i, l) => GENS[i].base * 20 * 8 ** l * 1.3 ** (l * l);
+  const SPD_COST = (i, l) => GENS[i].base * 10 * 10 ** l * 1.3 ** (l * l);
 
-  const GEN_UPG_NAMES = [
-    ['태양광 패널', '큰 버튼 키패드', '공학용 모드'],
-    ['클럭 크리스털', '어셈블리 최적화', '인터럽트 핸들러'],
-    ['수학 보조 프로세서', '메모리 4MB 증설', '터보 버튼'],
-    ['하이퍼스레딩', 'L3 캐시', '분기 예측 테이블'],
-    ['CUDA 코어', 'GDDR 메모리', '텐서 코어'],
-    ['RAID 구성', '10G 이더넷', '핫스왑 전원'],
-    ['로드 밸런서', '액침 냉각', '재생에너지 계약'],
-    ['인피니밴드', 'MPI 최적화', '엑사스케일 패치'],
-    ['큐비트 안정화', '양자 오류 정정', '극저온 냉각기'],
-    ['혼합 정밀도 학습', '분산 학습', '자기 개선 루프'],
-  ];
-  const GEN_UPG_TIERS = [{ need: 10, cost: 25, mult: 2 }, { need: 25, cost: 400, mult: 2 }, { need: 50, cost: 2e4, mult: 3 }];
+  // 전체 업그레이드: kind = rev(💰 수익) / spd(⚡ 속도)
   const UPGRADES = [];
-  GENS.forEach((g, gi) => GEN_UPG_TIERS.forEach((t, ti) => UPGRADES.push({
-    id: `g${gi}_${ti}`, name: GEN_UPG_NAMES[gi][ti], gen: gi, need: t.need, cost: g.base * t.cost, mult: t.mult, fx: `${g.name} 생산량 ×${t.mult}`,
-  })));
   [
-    { id: 'cable', name: '케이블 정리', cost: 300, unlock: 100, desc: '선이 정리되니 마음이 편합니다', fx: '전체 생산 ×1.1', all: 1.1 },
-    { id: 'kbd', name: '기계식 키보드', cost: 500, unlock: 200, desc: '청축 소리가 연산 속도를 올립니다', fx: '클릭 ×2', click: 2 },
-    { id: 'mouse', name: '게이밍 마우스', cost: 1e4, unlock: 3e3, desc: 'DPI가 높을수록 좋습니다', fx: '클릭에 초당 연산의 1% 추가', clickPct: 0.01 },
-    { id: 'rgb', name: 'RGB 조명', cost: 5e4, unlock: 2e4, desc: '모두가 아는 사실: RGB는 성능을 올립니다', fx: '전체 생산 ×1.25', all: 1.25 },
-    { id: 'paste', name: '써멀 그리스 재도포', cost: 2e6, unlock: 5e5, desc: '쌀알 크기만큼 짜는 게 정석', fx: '전체 생산 ×1.5', all: 1.5 },
-    { id: 'macro', name: '매크로 키', cost: 5e6, unlock: 1e6, desc: '반복 작업은 자동으로', fx: '클릭에 초당 연산의 3% 추가', clickPct: 0.03 },
-    { id: 'nvme', name: 'NVMe SSD', cost: 1e8, unlock: 2e7, desc: '부팅이 3초면 끝납니다', fx: '전체 생산 ×2', all: 2 },
-    { id: 'ddr5', name: 'DDR5 듀얼채널', cost: 1e10, unlock: 2e9, desc: '램은 두 개 꽂아야 제맛', fx: '전체 생산 ×2', all: 2 },
-    { id: 'psu', name: '80+ 티타늄 파워', cost: 1e12, unlock: 2e11, desc: '파워는 아끼는 게 아닙니다', fx: '전체 생산 ×3', all: 3 },
+    { id: 'cable', kind: 'spd', name: '케이블 정리', cost: 100, unlock: 50, desc: '선이 정리되니 공기가 잘 통합니다', mult: 1.1 },
+    { id: 'rgb', kind: 'rev', name: 'RGB 조명', cost: 500, unlock: 200, desc: '모두가 아는 사실: RGB는 성능을 올립니다', mult: 1.25 },
+    { id: 'fan', kind: 'spd', name: '케이스 팬 추가', cost: 5e3, unlock: 2e3, desc: '앞에서 넣고 뒤로 뺍니다', mult: 1.25 },
+    { id: 'ram', kind: 'rev', name: '램 증설', cost: 5e4, unlock: 2e4, desc: '크롬 탭을 더 열 수 있습니다', mult: 1.5 },
+    { id: 'paste', kind: 'spd', name: '써멀 그리스 재도포', cost: 2e6, unlock: 5e5, desc: '쌀알 크기만큼 짜는 게 정석', mult: 1.5 },
+    { id: 'os', kind: 'rev', name: 'OS 클린 설치', cost: 2e7, unlock: 5e6, desc: '쌓인 프로그램을 싹 밀었습니다', mult: 2 },
+    { id: 'nvme', kind: 'spd', name: 'NVMe SSD', cost: 1e8, unlock: 2e7, desc: '부팅이 3초면 끝납니다', mult: 2 },
+    { id: 'ddr5', kind: 'rev', name: 'DDR5 듀얼채널', cost: 1e10, unlock: 2e9, desc: '램은 두 개 꽂아야 제맛', mult: 2 },
+    { id: 'aio', kind: 'spd', name: '360mm 수랭 쿨러', cost: 1e11, unlock: 2e10, desc: '라디에이터가 케이스에 겨우 들어갑니다', mult: 2 },
+    { id: 'psu', kind: 'rev', name: '80+ 티타늄 파워', cost: 1e12, unlock: 2e11, desc: '파워는 아끼는 게 아닙니다', mult: 3 },
   ].forEach((u) => UPGRADES.push(u));
+  UPGRADES.forEach((u) => { u.fx = `${u.kind === 'rev' ? '💰 전체 수익' : '⚡ 전체 속도'} ×${u.mult}`; });
   const UPG_BY_ID = Object.fromEntries(UPGRADES.map((u) => [u.id, u]));
 
   // ===================== 단계 이름 =====================
@@ -66,20 +57,20 @@
   // cur: 그 상점의 화폐 키, keepOnce: 1회성 부품 유지 조건
   const SHOPS = {
     oc: { cur: 'cp', unit: 'CP', items: [
-      { id: 'clock', name: '클럭 배수 상향', desc: 'BIOS에서 배수를 한 칸 올립니다. 클럭은 모든 생산량에 곱해집니다.', max: Infinity, feature: true,
-        cost: sx(1, 1.6, 1.01), fx: (l) => `클럭 ${fmtGHz(clockOf(l))} → ${fmtGHz(clockOf(l + 1))}` },
-      { id: 'volt', name: '전압 상향', desc: '코어 전압을 조금 더 줍니다. 손가락이 뜨거워집니다.', max: 10, cost: (l) => 2 * 2 ** l, fx: (l) => `클릭 ×${2 ** l} → ×${2 ** (l + 1)}` },
+      { id: 'clock', name: '클럭 배수 상향', desc: 'BIOS에서 배수를 한 칸 올립니다. 클럭이 오르면 모든 하드웨어가 빨라집니다.', max: Infinity, feature: true,
+        cost: sx(1, 1.6, 1.01), fx: (l) => `⚡ 클럭 ${fmtGHz(clockOf(l))} → ${fmtGHz(clockOf(l + 1))} (전체 속도)` },
+      { id: 'volt', name: '전압 상향', desc: '코어 전압을 조금 더 줍니다. 온도계가 무섭습니다.', max: 5, cost: (l) => 4 * 3 ** l, fx: (l) => `⚡ 전체 속도 ×${fmt(1.2 ** l)} → ×${fmt(1.2 ** (l + 1))}` },
       { id: 'air', name: '공랭 쿨러', desc: '타워형 쿨러를 답니다. 부품값이 덜 오릅니다.', max: 1, cost: () => 3, fx: () => '하드웨어 가격 증가율 1.15 → 1.14' },
       { id: 'script', name: '자동화 스크립트', desc: 'while(true) { buy(); }', max: 1, cost: () => 8, fx: () => '🤖 하드웨어 자동 구매 해금' },
       { id: 'water', name: '수랭 쿨러', desc: '물이 새지 않기를 기도합니다.', max: 1, cost: () => 15, fx: () => 'CP 획득 ×2' },
       { id: 'xmp', name: 'XMP 프로필', desc: '램 타이밍을 제조사 권장값으로.', max: 1, cost: () => 25, fx: () => '전체 생산 ×3' },
-      { id: 'bios', name: 'BIOS 튜닝', desc: '숨겨진 메뉴를 엽니다.', max: 1, cost: () => 40, fx: () => '하드웨어 보유량 보너스 ×2 → ×3' },
+      { id: 'bios', name: 'BIOS 튜닝', desc: '숨겨진 메뉴를 엽니다.', max: 1, cost: () => 40, fx: () => '보유량 보너스(⚡ 속도) ×2 → ×3' },
       { id: 'boot', name: '빠른 부팅', desc: '오버클럭 후 바로 시작합니다.', max: 1, cost: () => 60, fx: () => '오버클럭 후 계산기 10개, MCU 5개로 시작' },
       { id: 'ln2', name: '액체 질소', desc: '영하 196도. 장갑 필수.', max: 1, cost: () => 200, fx: () => 'CP 획득 ×3' },
     ] },
     arch: { cur: 'bp', unit: '설계도', items: [
       { id: 'ipc', name: 'IPC 개선', desc: '클럭당 처리하는 명령어 수를 늘립니다. 성능 = 클럭 × IPC.', max: Infinity, feature: true,
-        cost: sx(1, 3, 1.05), fx: (l) => `IPC ${fmt(2 ** l)} → ${fmt(2 ** (l + 1))} (전체 생산)` },
+        cost: sx(1, 3, 1.05), fx: (l) => `💰 IPC ${fmt(2 ** l)} → ${fmt(2 ** (l + 1))} (전체 수익)` },
       { id: 'branch', name: '분기 예측기', desc: '다음에 올 명령을 미리 맞힙니다.', max: Infinity, cost: sx(2, 3, 1.05), fx: (l) => `CP 획득 ×${fmt(1.5 ** l)} → ×${fmt(1.5 ** (l + 1))}` },
       { id: 'icache', name: '명령어 캐시', desc: '자주 쓰는 설정을 기억해 둡니다.', max: 5, cost: (l) => 2 * 3 ** l, fx: (l) => `아키텍처 변경 후 클럭 배수 ${2 * l}단 → ${2 * (l + 1)}단부터 시작` },
       { id: 'microcode', name: '마이크로코드 업데이트', desc: '업그레이드를 알아서 적용합니다.', max: 1, cost: () => 2, fx: () => '🤖 업그레이드 자동 구매 해금' },
@@ -111,7 +102,7 @@
   // 자동화 목록 (해금 조건 = 상점 아이템)
   const AUTOS = [
     { key: 'gen', name: '하드웨어 자동 구매', desc: '비싼 하드웨어부터 살 수 있는 만큼 삽니다.', shop: 'oc', item: 'script' },
-    { key: 'upg', name: '업그레이드 자동 구매', desc: '살 수 있는 업그레이드를 바로 삽니다.', shop: 'arch', item: 'microcode' },
+    { key: 'upg', name: '업그레이드 자동 구매', desc: '전체 업그레이드와 하드웨어별 💰수익·⚡속도를 싼 것부터 삽니다.', shop: 'arch', item: 'microcode' },
     { key: 'clock', name: '클럭 배수 자동 구매', desc: 'CP가 생기면 클럭 배수를 올립니다.', shop: 'arch', item: 'dvfs' },
     { key: 'oc', name: '자동 오버클럭', desc: '획득 CP가 설정값 이상이면 오버클럭합니다.', shop: 'arch', item: 'pmu', param: 'ocAt', paramLabel: 'CP' },
     { key: 'arch', name: '자동 아키텍처 변경', desc: '조건을 채우면 바로 아키텍처를 바꿉니다.', shop: 'fab', item: 'eda' },
@@ -135,8 +126,8 @@
   function freshState() {
     const now = Date.now();
     return {
-      v: 2,
-      ops: 10, runOps: 0, totalOps: 0, clicks: 0, gens: GENS.map(() => 0), upg: {},
+      v: 3,
+      ops: 10, runOps: 0, totalOps: 0, gens: GENS.map(() => 0), rev: GENS.map(() => 0), spd: GENS.map(() => 0), prog: GENS.map(() => 0), upg: {},
       cp: 0, cpArch: 0, cpTotal: 0, ocCount: 0, ocTotal: 0, oc: {},
       bp: 0, bpFab: 0, bpTotal: 0, archLevel: 0, archCount: 0, archTotal: 0, arch: {},
       wafers: 0, wafersQuant: 0, wafersTotal: 0, shrinks: 0, shrinkCount: 0, shrinkTotal: 0, fab: {},
@@ -158,31 +149,31 @@
     const archMult = () => 1.5 ** S.archLevel;
     const nodeMult = () => 2 ** S.shrinks;
     const precMult = () => 5 ** S.quants;
-    function globalMult() {
-      let m = clock() * ipc() * archMult() * nodeMult() * precMult();
-      m *= 3 ** lv('fab', 'yield') * 5 ** lv('quant', 'supremacy');
+    // 💰 수익: 한 번에 들어오는 양 / ⚡ 속도: 1초에 몇 번 도는가. 초당 생산 = 수익 × 속도
+    function globalRev() {
+      let m = ipc() * archMult() * precMult() * 3 ** lv('fab', 'yield') * 5 ** lv('quant', 'supremacy');
       if (lv('oc', 'xmp')) m *= 3;
       if (lv('arch', 'smt')) m *= 1 + 0.1 * Math.min(30, S.ocCount);
       if (lv('fab', 'cowos')) m *= (1 + S.wafers) ** 0.5;
-      for (const id in S.upg) if (UPG_BY_ID[id]?.all) m *= UPG_BY_ID[id].all;
+      for (const id in S.upg) { const u = UPG_BY_ID[id]; if (u?.kind === 'rev') m *= u.mult; }
       return m;
     }
+    function globalSpd() {
+      let m = clock() * nodeMult() * 1.2 ** lv('oc', 'volt');
+      for (const id in S.upg) { const u = UPG_BY_ID[id]; if (u?.kind === 'spd') m *= u.mult; }
+      return m;
+    }
+    const globalMult = () => globalRev() * globalSpd();
     const milestones = (n) => (n >= 25) + (n >= 50) + (n >= 100 ? Math.floor(n / 100) : 0);
     const nextMilestone = (n) => (n < 25 ? 25 : n < 50 ? 50 : (Math.floor(n / 100) + 1) * 100);
     const prevMilestone = (n) => (n < 25 ? 0 : n < 50 ? 25 : n < 100 ? 50 : Math.floor(n / 100) * 100);
     const msMult = () => (lv('oc', 'bios') ? 3 : 2);
-    function genMult(i) {
-      let m = msMult() ** milestones(S.gens[i]);
-      for (let t = 0; t < 3; t++) { const u = UPG_BY_ID[`g${i}_${t}`]; if (S.upg[u.id]) m *= u.mult; }
-      return m;
-    }
-    const genRate = (i, gm = globalMult()) => GENS[i].prod * S.gens[i] * genMult(i) * gm;
-    function rate() { const gm = globalMult(); let r = 0; for (let i = 0; i < GENS.length; i++) r += genRate(i, gm); return r; }
-    function clickValue(r = rate()) {
-      let base = 2 ** lv('oc', 'volt') * clock() * ipc() * archMult() * nodeMult() * precMult(), pct = 0;
-      for (const id in S.upg) { const u = UPG_BY_ID[id]; if (u?.click) base *= u.click; if (u?.clickPct) pct += u.clickPct; }
-      return base + r * pct;
-    }
+    const genRevMult = (i, gr = globalRev()) => 2 ** S.rev[i] * gr;
+    const genSpdMult = (i, gs = globalSpd()) => msMult() ** milestones(S.gens[i]) * 2 ** S.spd[i] * gs;
+    const payout = (i, gr) => GENS[i].prod * GENS[i].t * S.gens[i] * genRevMult(i, gr);   // 한 주기에 들어오는 연산
+    const cycleTime = (i, gs) => GENS[i].t / genSpdMult(i, gs);                            // 초
+    const genRate = (i, gr = globalRev(), gs = globalSpd()) => (S.gens[i] ? payout(i, gr) / cycleTime(i, gs) : 0);
+    function rate() { const gr = globalRev(), gs = globalSpd(); let r = 0; for (let i = 0; i < GENS.length; i++) r += genRate(i, gr, gs); return r; }
 
     // ---------- 하드웨어 ----------
     function genCost(i, n) { const r = costRate(), c0 = GENS[i].base * r ** S.gens[i]; return c0 * (r ** n - 1) / (r - 1); }
@@ -200,7 +191,29 @@
       S.ops -= c; S.gens[i] += n;
       return true;
     }
-    const upgUnlocked = (u) => (u.gen !== undefined ? S.gens[u.gen] >= u.need : S.runOps >= u.unlock);
+    const upgUnlocked = (u) => S.runOps >= u.unlock;
+    const revCost = (i) => REV_COST(i, S.rev[i]);
+    const spdCost = (i) => SPD_COST(i, S.spd[i]);
+    // 하드웨어별 💰/⚡ 업그레이드: 1대 이상 있어야 살 수 있다
+    function buyGenUpg(i, kind) {
+      if (!S.gens[i]) return false;
+      const c = kind === 'rev' ? revCost(i) : spdCost(i);
+      if (S.ops < c) return false;
+      S.ops -= c; S[kind][i]++;
+      return true;
+    }
+    // 자동 구매용: 살 수 있는 업그레이드(전체·하드웨어별) 중 가장 싼 것을 하나 산다
+    function buyCheapestUpg() {
+      let best = null;
+      for (const u of UPGRADES) if (!S.upg[u.id] && upgUnlocked(u) && (!best || u.cost < best.c)) best = { c: u.cost, f: () => buyUpg(u.id) };
+      for (let i = 0; i < GENS.length; i++) {
+        if (!S.gens[i]) continue;
+        const r = revCost(i), p = spdCost(i);
+        if (!best || r < best.c) best = { c: r, f: () => buyGenUpg(i, 'rev') };
+        if (!best || p < best.c) best = { c: p, f: () => buyGenUpg(i, 'spd') };
+      }
+      return best && best.c <= S.ops ? best.f() : false;
+    }
     function buyUpg(id) {
       const u = UPG_BY_ID[id];
       if (S.upg[id] || !upgUnlocked(u) || S.ops < u.cost) return false;
@@ -217,7 +230,7 @@
     }
 
     // ---------- 환생 공식 ----------
-    const OC_REQ = 3e4;
+    const OC_REQ = 2e6;
     const allGain = () => 1.5 ** S.quants;
     const cpMult = () => 1.5 ** lv('arch', 'branch') * (lv('oc', 'water') ? 2 : 1) * (lv('oc', 'ln2') ? 3 : 1) * 2 ** lv('quant', 'sparse') * allGain();
     const bpMult = () => 2 ** lv('fab', 'euv') * 2 ** lv('quant', 'sparse') * 1.2 ** S.shrinks * allGain();
@@ -227,11 +240,11 @@
     const cpGain = () => (S.runOps < OC_REQ ? 0 : Math.floor(2 * Math.sqrt(S.runOps / OC_REQ) * cpMult()));
     const opsForNextCP = () => OC_REQ * ((cpGain() + 1) / (2 * cpMult())) ** 2;
 
-    const archReq = () => 4 * 2.5 ** S.archCount;                 // 필요 클럭 GHz
+    const archReq = () => 6 * 2.5 ** S.archCount;                 // 필요 클럭 GHz
     const canArch = () => clock() >= archReq();
     const bpGain = () => Math.max(1, Math.floor(Math.cbrt(S.cpArch / 20) * bpMult()));
 
-    const fabReq = () => 4 + S.shrinkCount;                           // 이번 공정에서 필요한 아키텍처 변경 횟수
+    const fabReq = () => 5 + S.shrinkCount;                           // 이번 공정에서 필요한 아키텍처 변경 횟수
     const canFab = () => S.archCount >= fabReq();
     const waferGain = () => Math.max(1, Math.floor(Math.cbrt(S.bpFab / 10) * waferMult()));
 
@@ -245,7 +258,8 @@
       if (cond) for (const it of SHOPS[shop].items) if (it.max === 1 && old[it.id]) S[shop][it.id] = 1;
     }
     function resetRun() {
-      S.ops = 10; S.runOps = 0; S.upg = {}; S.gens = GENS.map(() => 0);
+      S.ops = 10; S.runOps = 0; S.upg = {};
+      S.gens = GENS.map(() => 0); S.rev = GENS.map(() => 0); S.spd = GENS.map(() => 0); S.prog = GENS.map(() => 0);
       if (lv('oc', 'boot')) { S.gens[0] = 10; S.gens[1] = 5; }
       S.runStart = Date.now();
     }
@@ -303,10 +317,21 @@
     // dt초 진행. 자동 환생이 일어나면 그 이름을 events에 담아 돌려준다.
     function step(dt) {
       const events = [];
-      gain(rate() * dt);
+      const gr = globalRev(), gs = globalSpd();
+      for (let i = 0; i < GENS.length; i++) {
+        if (!S.gens[i]) continue;
+        S.prog[i] += dt / cycleTime(i, gs);
+        if (S.prog[i] >= 1) {
+          const k = Math.floor(S.prog[i]);
+          S.prog[i] -= k;
+          const amt = k * payout(i, gr);
+          gain(amt);
+          if (G.onPayout) G.onPayout(i, amt, k);
+        }
+      }
       if (autoOn('clock')) while (buyShop('oc', 'clock'));
       if (autoOn('gen')) for (let i = GENS.length - 1; i >= 0; i--) buyGen(i, -1);
-      if (autoOn('upg')) for (const u of UPGRADES) buyUpg(u.id);
+      if (autoOn('upg')) for (let n = 0; n < 200 && buyCheapestUpg(); n++);
       if (autoOn('fab') && canFab()) { events.push(['fab', shrink()]); }
       else if (autoOn('arch') && canArch()) { events.push(['arch', rearchitect()]); }
       else if (autoOn('oc') && cpGain() >= Math.max(1, S.auto.ocAt)) { events.push(['oc', overclock()]); }
@@ -315,7 +340,8 @@
     const offlineCap = () => (lv('quant', 'ckpt') ? 48 : 12) * 3600;
 
     Object.assign(G, {
-      lv, clock, ipc, costRate, archMult, nodeMult, precMult, globalMult, genMult, genRate, rate, clickValue,
+      lv, clock, ipc, costRate, archMult, nodeMult, precMult, globalRev, globalSpd, globalMult, genRevMult, genSpdMult, payout, cycleTime, genRate, rate,
+      revCost, spdCost, buyGenUpg, buyCheapestUpg,
       milestones, nextMilestone, prevMilestone, msMult,
       genCost, maxAffordable, buyGen, upgUnlocked, buyUpg, buyShop,
       OC_REQ, cpMult, bpMult, waferMult, cpGain, opsForNextCP, archReq, canArch, bpGain, fabReq, canFab, waferGain, quantReq, canQuant, qubitGain,
@@ -328,12 +354,15 @@
   function migrate(obj) {
     const s = Object.assign(freshState(), obj);
     s.auto = Object.assign(freshState().auto, obj.auto || {});
-    s.gens = GENS.map((_, i) => (obj.gens && obj.gens[i]) || 0);
+    for (const k of ['gens', 'rev', 'spd', 'prog']) s[k] = GENS.map((_, i) => (obj[k] && obj[k][i]) || 0);
+    s.upg = Object.fromEntries(Object.keys(obj.upg || {}).filter((id) => UPG_BY_ID[id]).map((id) => [id, true]));
+    if (s.oc && s.oc.volt > 5) s.oc.volt = 5;
+    delete s.clicks; s.v = 3;
     for (const k of ['oc', 'arch', 'fab', 'quant', 'upg']) if (typeof s[k] !== 'object' || !s[k]) s[k] = {};
     if (!obj.v || obj.v < 2) {
       s.fab = {}; s.wafers = 0; s.wafersTotal = 0; s.shrinks = 0;
       s.cpArch = obj.cpShrink || 0;
-      delete s.cpShrink; s.v = 2;
+      delete s.cpShrink;
     }
     for (const k of ['ops', 'runOps', 'totalOps', 'cp', 'bp', 'wafers', 'qubits']) if (!isFinite(s[k])) s[k] = 0;
     return s;

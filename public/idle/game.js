@@ -114,65 +114,99 @@ function doPrestige(key, manual) {
 }
 
 // ===================== 하드웨어 =====================
+// 한 줄: [아이콘] 이름 ×n / 진행 막대(주기마다 입금) / 💰 수익 · ⚡ 속도 업그레이드 / 구매
 const genRows = [];
 function buildGens() {
   const list = $('gen-list');
   GENS.forEach((g, i) => {
     const row = el('div', 'gen');
+    row.style.setProperty('--hue', String(190 + i * 17));
     row.innerHTML = `<div class="gen-icon">${g.icon}</div>
-      <div><div><span class="gen-name">${g.name}</span><span class="gen-own"></span></div>
-      <div class="gen-desc">${g.desc}</div><div class="gen-prod"></div><div class="ms"><i></i></div></div>
+      <div class="gen-body">
+        <div class="gen-top"><span class="gen-name">${g.name}</span><span class="gen-own"></span><span class="gen-rate"></span></div>
+        <div class="gen-desc">${g.desc}</div>
+        <div class="bar"><i></i><span class="bar-txt"></span></div>
+        <div class="gen-ms"></div>
+        <div class="gen-ups">
+          <button class="up up-rev"><span class="up-t">💰 수익 <em></em></span><small></small></button>
+          <button class="up up-spd"><span class="up-t">⚡ 속도 <em></em></span><small></small></button>
+        </div>
+      </div>
       <button class="buy"><span class="bl"></span><small></small></button>`;
-    const btn = row.querySelector('.buy');
-    btn.addEventListener('click', () => { if (G.buyGen(i, S().buyAmt)) renderAll(); });
+    const q = (sel) => row.querySelector(sel);
+    const r = {
+      row, own: q('.gen-own'), rate: q('.gen-rate'), bar: q('.bar'), fill: q('.bar > i'), txt: q('.bar-txt'), ms: q('.gen-ms'),
+      rev: q('.up-rev'), spd: q('.up-spd'), btn: q('.buy'), bl: q('.bl'), cost: q('.buy small'), pend: 0, lastPop: 0,
+    };
+    r.btn.addEventListener('click', () => { if (G.buyGen(i, S().buyAmt)) renderAll(); });
+    r.rev.addEventListener('click', () => { if (G.buyGenUpg(i, 'rev')) { pulse(r.rev); renderAll(); } });
+    r.spd.addEventListener('click', () => { if (G.buyGenUpg(i, 'spd')) { pulse(r.spd); renderAll(); } });
     list.append(row);
-    genRows.push({ row, own: row.querySelector('.gen-own'), prod: row.querySelector('.gen-prod'), ms: row.querySelector('.ms'), bar: row.querySelector('.ms > i'), btn, bl: btn.querySelector('.bl'), cost: btn.querySelector('small') });
+    genRows.push(r);
   });
 }
+function fmtSec(t) { return t >= 1 ? `${t.toFixed(t < 10 ? 1 : 0)}초` : `${Math.round(t * 1000)}ms`; }
 function renderGens() {
-  const gm = G.globalMult(), total = G.rate() || 1;
+  const gr = G.globalRev(), gs = G.globalSpd(), total = G.rate() || 1;
   let shownLocked = false;
+  $('mult-line').innerHTML = `전체 <b class="c-rev">💰 수익 ×${fmt(gr)}</b> · <b class="c-spd">⚡ 속도 ×${fmt(gs)}</b>`;
   GENS.forEach((g, i) => {
     const r = genRows[i], n0 = S().gens[i];
     const visible = n0 > 0 || i === 0 || S().gens[i - 1] > 0 || S().totalOps >= g.base / 2;
     if (!visible) { r.row.hidden = shownLocked; shownLocked = true; r.row.classList.add('locked'); }
     else { r.row.hidden = false; r.row.classList.remove('locked'); }
     if (r.row.hidden) return;
-    const each = g.prod * G.genMult(i) * gm, gr = G.genRate(i, gm);
+    const ct = G.cycleTime(i, gs), pay = n0 ? G.payout(i, gr) : g.prod * g.t * G.genRevMult(i, gr);
+    r.row.classList.toggle('idle', !n0);
     r.own.textContent = n0 ? `×${n0}` : '';
-    r.prod.innerHTML = `개당 <b>${fmt(each)}</b>/초 · 합계 <b>${fmt(gr)}</b>/초${n0 ? ` (${(gr / total * 100).toFixed(1)}%)` : ''}`;
-    const nm = G.nextMilestone(n0), pm = G.prevMilestone(n0);
-    r.bar.style.width = `${((n0 - pm) / (nm - pm)) * 100}%`;
-    r.ms.title = `${nm}개 보유 시 생산량 ×${G.msMult()}`;
+    r.rate.textContent = n0 ? `${fmt(G.genRate(i, gr, gs))}/초 · ${(G.genRate(i, gr, gs) / total * 100).toFixed(0)}%` : '';
+    r.fast = ct < 0.2;
+    r.ct = ct;
+    r.bar.classList.toggle('fast', r.fast && n0 > 0);
+    r.txt.textContent = !n0 ? `1대당 ${fmtSec(ct)}마다 +${fmt(pay)}` : r.fast ? `초당 ${fmt(1 / ct)}회 × +${fmt(pay)}` : `${fmtSec(ct)}마다 +${fmt(pay)}`;
+    const nm = G.nextMilestone(n0);
+    r.ms.textContent = `${nm}대 보유 시 ⚡ 속도 ×${G.msMult()} (${n0}/${nm})`;
+    // 💰 / ⚡
+    const rc = G.revCost(i), sc = G.spdCost(i);
+    r.rev.querySelector('em').textContent = `Lv.${S().rev[i]}`;
+    r.rev.querySelector('small').textContent = `×2 · ${fmt(rc)}`;
+    r.rev.disabled = !n0 || S().ops < rc;
+    r.spd.querySelector('em').textContent = `Lv.${S().spd[i]}`;
+    r.spd.querySelector('small').textContent = `×2 · ${fmt(sc)}`;
+    r.spd.disabled = !n0 || S().ops < sc;
     const n = S().buyAmt === -1 ? Math.max(1, G.maxAffordable(i)) : S().buyAmt;
     const c = G.genCost(i, n);
-    r.bl.textContent = `구매 ×${n}`;
+    r.bl.textContent = n0 ? `구매 ×${n}` : `가동 ×${n}`;
     r.cost.textContent = fmt(c);
     r.btn.disabled = c > S().ops;
   });
 }
 
-// ===================== 업그레이드 =====================
+// ===================== 업그레이드 (💰 수익 / ⚡ 속도) =====================
 let upgKey = '';
 function renderUpgs() {
   const avail = UPGRADES.filter((u) => !S().upg[u.id] && G.upgUnlocked(u)).sort((a, b) => a.cost - b.cost);
-  const key = avail.map((u) => u.id).join();
-  const list = $('upg-list');
+  const key = avail.map((u) => u.id).join() + '|' + Object.keys(S().upg).join();
   if (key !== upgKey) {
     upgKey = key;
-    list.innerHTML = '';
-    for (const u of avail) {
-      const b = el('button', 'card');
-      b.dataset.id = u.id;
-      const desc = u.gen !== undefined ? `${GENS[u.gen].icon} ${GENS[u.gen].name} ${u.need}개 달성` : u.desc;
-      b.innerHTML = `<div class="t">${u.name}</div><div class="d">${desc}</div><div class="fx">${u.fx}</div><div class="c">${fmt(u.cost)} 연산</div>`;
-      b.addEventListener('click', () => { if (G.buyUpg(u.id)) renderAll(); });
-      list.append(b);
+    for (const kind of ['rev', 'spd']) {
+      const list = $(`upg-${kind}`);
+      list.innerHTML = '';
+      for (const u of avail.filter((x) => x.kind === kind)) {
+        const b = el('button', `card ${kind}`);
+        b.dataset.id = u.id;
+        b.innerHTML = `<div class="t">${u.name}</div><div class="d">${u.desc}</div><div class="fx">${u.fx}</div><div class="c">${fmt(u.cost)} 연산</div>`;
+        b.addEventListener('click', () => { if (G.buyUpg(u.id)) renderAll(); });
+        list.append(b);
+      }
+      const next = UPGRADES.find((x) => x.kind === kind && !S().upg[x.id] && !G.upgUnlocked(x));
+      if (next) list.append(el('div', 'card teaser', `<div class="t">???</div><div class="d">이번 판 연산 ${fmt(next.unlock)} 달성 시 공개</div>`));
+      const owned = UPGRADES.filter((x) => x.kind === kind && S().upg[x.id]);
+      $(`upg-${kind}-owned`).textContent = owned.length ? `보유: ${owned.map((x) => x.name).join(', ')}` : '';
     }
   }
   let affordable = 0;
-  for (const b of list.children) { const ok = S().ops >= UPG_BY_ID[b.dataset.id].cost; b.disabled = !ok; affordable += ok; }
-  $('upg-empty').hidden = avail.length > 0;
+  for (const b of document.querySelectorAll('#panel-upg .card[data-id]')) { const ok = S().ops >= UPG_BY_ID[b.dataset.id].cost; b.disabled = !ok; affordable += ok; }
   $('upg-badge').textContent = affordable || '';
 }
 
@@ -271,10 +305,10 @@ function renderAutos() {
 function renderStats() {
   const now = Date.now(), s = S();
   const rows = [
-    ['현재 초당 연산', fmt(G.rate())], ['클릭당 연산', fmt(G.clickValue())],
+    ['현재 초당 연산', fmt(G.rate())], ['💰 수익 / ⚡ 속도', `×${fmt(G.globalRev())} / ×${fmt(G.globalSpd())}`],
     ['이번 판 연산', fmt(s.runOps)], ['전체 누적 연산', fmt(s.totalOps)],
     ['이번 판 시간', fmtTime((now - s.runStart) / 1000)], ['총 플레이 시간', fmtTime((now - s.started) / 1000)],
-    ['클릭 수', Math.floor(s.clicks).toLocaleString('ko-KR')], ['전체 배율', '×' + fmt(G.globalMult())],
+    ['가동 중인 하드웨어', `${s.gens.reduce((a, b) => a + b, 0).toLocaleString('ko-KR')}대`], ['전체 배율', '×' + fmt(G.globalMult())],
     ['성능 = 클럭 × IPC', `${fmtGHz(G.clock())} × ${fmt(G.ipc())}`], ['오버클럭 (전체)', `${s.ocTotal}회`],
     ['아키텍처 변경 (전체)', `${s.archTotal}회`], ['공정 미세화 (전체)', `${s.shrinkTotal}회`],
     ['양자화', `${s.quants}회`], ['누적 CP / 설계도', `${fmt(s.cpTotal)} / ${fmt(s.bpTotal)}`],
@@ -311,7 +345,6 @@ function renderHeader() {
   $('stat-arch').hidden = !LAYER_BY_KEY.arch.shown();
   $('stat-node').hidden = !LAYER_BY_KEY.fab.shown();
   $('stat-prec').hidden = !LAYER_BY_KEY.quant.shown();
-  $('click-val').textContent = `+${fmt(G.clickValue(r))}`;
   $('chip').classList.toggle('hot', s.ocTotal > 0);
 
   for (const ly of LAYERS) {
@@ -346,7 +379,7 @@ function renderAll() {
 
 // ===================== 저장 =====================
 function save() { try { S().last = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(S())); } catch (e) { /* 저장 불가 환경 */ } }
-function setState(obj) { G = L.createGame(L.migrate(obj)); }
+function setState(obj) { G = L.createGame(L.migrate(obj)); G.onPayout = onPayout; }
 function load() {
   let raw = null;
   try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { /* 무시 */ }
@@ -356,6 +389,7 @@ function load() {
     const old = !obj.v || obj.v < 2;
     setState(obj);
     if (old) setTimeout(() => toast('환생 단계가 4개로 바뀌어서 오버클럭 위 단계는 새로 시작합니다'), 500);
+    if (obj.v === 2) setTimeout(() => toast('클릭이 사라지고 하드웨어가 주기마다 연산을 벌어오는 방식으로 바뀌었어요'), 700);
     const away = Math.min(G.offlineCap(), (Date.now() - S().last) / 1000);
     if (away > 10) {
       const earned = G.rate() * away;
@@ -368,17 +402,6 @@ function afterStateChange() { syncControls(); renderTracks(); renderAutos(); ren
 
 // ===================== 이벤트 =====================
 function bind() {
-  $('chip').addEventListener('click', (ev) => {
-    const v = G.clickValue();
-    G.gain(v); S().clicks++;
-    const f = el('span', 'floater', `+${fmt(v)}`);
-    const rect = $('chip').getBoundingClientRect();
-    const x = ev.clientX || rect.left + rect.width / 2, y = ev.clientY || rect.top + rect.height / 3;
-    f.style.left = `${x - 20 + (Math.random() * 30 - 15)}px`; f.style.top = `${y - 20}px`;
-    document.body.append(f);
-    setTimeout(() => f.remove(), 900);
-    renderHeader();
-  });
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
     document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${t.dataset.tab}`));
@@ -409,7 +432,7 @@ function bind() {
   });
   $('btn-reset').addEventListener('click', () => {
     if (!confirm('정말 모든 진행을 지우고 처음부터 시작할까요? 되돌릴 수 없습니다.')) return;
-    G = L.createGame(); save(); afterStateChange();
+    G = L.createGame(); G.onPayout = onPayout; save(); afterStateChange();
   });
   window.addEventListener('beforeunload', save);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
@@ -425,16 +448,116 @@ function startNews() {
   n.textContent = NEWS[i];
 }
 
+// ===================== 연출 =====================
+// 입금이 들어오면: 그 하드웨어 줄에 +숫자, CPU 코어 깜빡임, 연산 숫자 튀기, 처리량 그래프에 기록
+const FX = { income: 0, hist: [], lastBump: 0, coreQ: 0 };
+function pulse(e) { e.classList.remove('pulse'); void e.offsetWidth; e.classList.add('pulse'); }
+function onPayout(i, amt) {
+  FX.income += amt;
+  const r = genRows[i];
+  r.pend += amt;
+  FX.coreQ = Math.min(FX.coreQ + 1, 12);
+  r.flash = performance.now();
+}
+function popRow(r, now) {
+  if (!r.pend || r.row.hidden || activeTab !== 'hw') { r.pend = 0; return; }
+  if (now - r.lastPop < (r.fast ? 400 : 120)) return;
+  const f = el('span', 'pop', `+${fmt(r.pend)}`);
+  r.bar.append(f);
+  setTimeout(() => f.remove(), 900);
+  r.pend = 0; r.lastPop = now;
+}
+let cores = [];
+function buildRig() {
+  const grid = $('cores');
+  for (let k = 0; k < 16; k++) grid.append(el('i'));
+  cores = [...grid.children];
+}
+function drawSpark() {
+  const cv = $('spark'), ctx = cv.getContext('2d');
+  const w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const css = getComputedStyle(document.documentElement);
+  const accent = css.getPropertyValue('--accent').trim() || '#38d6ff';
+  ctx.strokeStyle = css.getPropertyValue('--line').trim() || '#26324a';
+  ctx.lineWidth = 1;
+  for (let y = 1; y < 4; y++) { ctx.beginPath(); ctx.moveTo(0, (h * y) / 4); ctx.lineTo(w, (h * y) / 4); ctx.stroke(); }
+  const hs = FX.hist, N = 60;
+  if (hs.length < 2) return;
+  // 로그 눈금: 숫자가 몇 자리씩 커져도 그래프 모양이 살아있게
+  const lg = hs.map((v) => Math.log10(v + 1));
+  let lo = Math.min(...lg), hi = Math.max(...lg);
+  if (hi - lo < 0.5) { const m = (hi + lo) / 2; lo = m - 0.25; hi = m + 0.25; }
+  const X = (k) => w - ((hs.length - 1 - k) / (N - 1)) * w, Y = (v) => h - 4 - ((v - lo) / (hi - lo)) * (h - 10);
+  ctx.beginPath();
+  lg.forEach((v, k) => (k ? ctx.lineTo(X(k), Y(v)) : ctx.moveTo(X(k), Y(v))));
+  ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.stroke();
+  ctx.lineTo(X(lg.length - 1), h); ctx.lineTo(X(0), h); ctx.closePath();
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, accent + '55'); grad.addColorStop(1, accent + '00');
+  ctx.fillStyle = grad; ctx.fill();
+}
+function sampleIncome() {
+  FX.hist.push(FX.income * 2);   // 0.5초마다 → 초당
+  FX.income = 0;
+  if (FX.hist.length > 60) FX.hist.shift();
+  const now = FX.hist[FX.hist.length - 1];
+  $('mon-rate').textContent = `${fmt(now)}/초`;
+  drawSpark();
+}
+let lastTickAt = performance.now();
+function animate(now) {
+  // 진행 막대: 마지막 계산 시점 이후 흐른 시간만큼 앞당겨 그려서 매끄럽게
+  if (activeTab === 'hw') {
+    const ahead = (now - lastTickAt) / 1000;
+    for (let i = 0; i < genRows.length; i++) {
+      const r = genRows[i];
+      if (r.row.hidden) continue;
+      if (S().gens[i] && !r.fast) r.fill.style.width = `${Math.min(1, S().prog[i] + ahead / r.ct) * 100}%`;
+      else if (!S().gens[i]) r.fill.style.width = '0%';
+      r.row.classList.toggle('hit', now - (r.flash || 0) < 160);
+      popRow(r, now);
+    }
+  }
+  // 코어 깜빡임
+  if (FX.coreQ > 0 && cores.length) {
+    const n = Math.ceil(FX.coreQ / 3);
+    for (let k = 0; k < n; k++) {
+      const c = cores[Math.floor(Math.random() * cores.length)];
+      c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 140 + Math.random() * 120);
+    }
+    FX.coreQ = Math.max(0, FX.coreQ - n * 3);
+  }
+  if (FX.income > 0 && now - FX.lastBump > 160) { pulse($('ops')); FX.lastBump = now; }
+  requestAnimationFrame(animate);
+}
+function renderRig() {
+  // 팬 회전: 생산이 커질수록 빨라진다 (로그 눈금, 0.15초~3초에 한 바퀴)
+  const r = G.rate(), lg = Math.log10(r + 1);
+  const dur = r > 0 ? Math.max(0.15, 3 / (1 + lg / 2)) : 0;
+  $('fan').style.animationDuration = dur ? `${dur.toFixed(2)}s` : '0s';
+  $('fan').classList.toggle('spin', dur > 0);
+  const temp = Math.min(99, 32 + 4 * Math.log2(G.clock()) + 3 * S().ocCount ** 0.5 + Math.min(20, lg));
+  $('temp').textContent = `${temp.toFixed(0)}°C`;
+  $('temp-bar').style.width = `${temp}%`;
+  $('temp-bar').classList.toggle('hot', temp > 75);
+  $('mon-clock').textContent = `${fmtGHz(G.clock())} · IPC ${fmt(G.ipc())}`;
+  const busy = S().gens.reduce((a, b) => a + b, 0);
+  $('mon-busy').textContent = busy ? `${busy.toLocaleString('ko-KR')}대 가동 중` : '가동 중인 하드웨어 없음';
+}
+
 // ===================== 루프 =====================
-let lastTick = performance.now();
 function tick() {
   const now = performance.now();
-  const dt = Math.min(1, (now - lastTick) / 1000);
-  lastTick = now;
+  const dt = Math.min(1, (now - lastTickAt) / 1000);
+  lastTickAt = now;
   for (const [key] of G.step(dt)) if (key !== 'oc') { renderTracks(); refreshTabs(); }
 }
 
 buildGens();
+buildRig();
 for (const shop of Object.keys(SHOPS)) buildShop(shop);
 buildAutos();
 buildCards();
@@ -442,7 +565,11 @@ load();
 bind();
 startNews();
 afterStateChange();
+G.onPayout = onPayout;
 setInterval(tick, 50);
+setInterval(sampleIncome, 500);
+setInterval(renderRig, 250);
+requestAnimationFrame(animate);
 setInterval(renderAll, 100);
 setInterval(save, 10000);
 

@@ -1,5 +1,5 @@
 'use strict';
-// 클럭 업! 밸런스 시뮬레이션: 성실한(초당 3클릭, 바로바로 구매하는) 플레이어 봇
+// 클럭 업! 밸런스 시뮬레이션: 바로바로 구매하고 환생하는 성실한 플레이어 봇(클릭 없음)
 const L = require('../public/idle/logic.js');
 const G = L.createGame();
 const S = () => G.S;
@@ -17,13 +17,11 @@ function buyShops() {
   }
 }
 const LIMIT = Number(process.argv[2] || 40) * 3600;
-const CLICKS = 3;
 while (t < LIMIT) {
   t++; runT++;
-  for (let c = 0; c < CLICKS; c++) G.gain(G.clickValue());
   G.step(1);
   for (let i = L.GENS.length - 1; i >= 0; i--) G.buyGen(i, -1);
-  for (const u of L.UPGRADES) G.buyUpg(u.id);
+  while (G.buyCheapestUpg());
   buyShops();
   const s = S();
   if (G.canQuant()) { const g = G.quantize(); mark(`양자화#${s.quants}`, `→ ${L.precName(s.quants)} +${g}큐비트`); runT = 0; continue; }

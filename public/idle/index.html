@@ -14,7 +14,7 @@
     <span class="logo">⚡</span>
     <div>
       <h1>클럭 업!</h1>
-      <p class="sub">계산기에서 AI 클러스터까지</p>
+      <p class="sub">하드웨어가 알아서 연산을 벌어옵니다</p>
     </div>
     <button id="auto-chip" class="auto-chip" hidden title="모든 자동화 켜기/끄기">🤖 자동화</button>
   </div>
@@ -29,11 +29,21 @@
 
 <main class="layout">
   <section class="left">
-    <button id="chip" class="chip" aria-label="연산 실행">
-      <span class="pins top"></span><span class="pins bottom"></span><span class="pins left"></span><span class="pins right"></span>
-      <span class="die"><span class="die-label">CPU</span><span id="click-val" class="die-val">+1</span></span>
-    </button>
-    <p class="hint">칩을 클릭해서 연산하세요</p>
+    <div class="rig">
+      <div id="chip" class="chip" aria-hidden="true">
+        <span class="pins top"></span><span class="pins bottom"></span><span class="pins left"></span><span class="pins right"></span>
+        <span class="die"><span class="cores" id="cores"></span><span class="die-label">CPU</span></span>
+      </div>
+    </div>
+    <div class="monitor">
+      <div class="mon-head"><span>📈 처리량</span><b id="mon-rate">0/초</b></div>
+      <canvas id="spark" aria-label="최근 30초 처리량 그래프"></canvas>
+      <div class="mon-row"><span>클럭</span><b id="mon-clock">1.00 GHz</b></div>
+      <div class="mon-row"><span>온도</span><span class="temp"><i id="temp-bar"></i></span><b id="temp">32°C</b>
+        <svg id="fan" class="fan" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" opacity=".4"/><g fill="currentColor"><path d="M20 20 C 18 10, 22 4, 27 5 C 26 11, 24 16, 20 20Z"/><path d="M20 20 C 30 18, 36 22, 35 27 C 29 26, 24 24, 20 20Z"/><path d="M20 20 C 22 30, 18 36, 13 35 C 14 29, 16 24, 20 20Z"/><path d="M20 20 C 10 22, 4 18, 5 13 C 11 14, 16 16, 20 20Z"/></g><circle cx="20" cy="20" r="3.5" fill="currentColor"/></svg>
+      </div>
+      <div class="mon-busy" id="mon-busy"></div>
+    </div>
     <div id="prestige-cards" class="cards"></div>
   </section>
 
@@ -55,14 +65,17 @@
         <div class="seg" id="buy-amt">
           <button data-n="1" class="on">×1</button><button data-n="10">×10</button><button data-n="25">×25</button><button data-n="-1">최대</button>
         </div>
+        <span class="mult-line" id="mult-line"></span>
       </div>
       <div id="gen-list" class="list"></div>
     </div>
 
     <div class="panel" id="panel-upg">
-      <p class="panel-intro">업그레이드는 오버클럭할 때 사라집니다. 싼 것부터 보여줍니다.</p>
-      <div id="upg-list" class="grid"></div>
-      <p class="empty" id="upg-empty">아직 열린 업그레이드가 없어요. 하드웨어를 더 모아보세요.</p>
+      <p class="panel-intro"><b class="c-rev">💰 수익</b>은 한 번에 들어오는 양을, <b class="c-spd">⚡ 속도</b>는 막대가 차는 빠르기를 올립니다. 둘을 곱한 만큼 초당 연산이 늘어요. 하드웨어마다 따로 올리는 수익·속도는 하드웨어 탭에 있어요. 업그레이드는 오버클럭할 때 사라집니다.</p>
+      <div class="upg-cols">
+        <div><h3 class="c-rev">💰 수익 업그레이드</h3><div id="upg-rev" class="grid one"></div><p class="owned" id="upg-rev-owned"></p></div>
+        <div><h3 class="c-spd">⚡ 속도 업그레이드</h3><div id="upg-spd" class="grid one"></div><p class="owned" id="upg-spd-owned"></p></div>
+      </div>
     </div>
 
     <div class="panel" id="panel-oc">
