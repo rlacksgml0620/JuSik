@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>포켓몬스터 스피어·메이스</title>
+<style>
+:root{--bg:#0d0f18;--fg:#e8ecf6;--pad:#262b3d;--padhi:#3a4160}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;font-family:system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;background:#000;box-shadow:0 0 0 3px #000,0 8px 40px rgba(0,0,0,.6);border-radius:4px}
+#pad{display:none;width:100%;max-width:520px;padding:10px 16px 14px;justify-content:space-between;align-items:center}
+body.touch #pad{display:flex}
+.dpad{position:relative;width:132px;height:132px}
+.dpad button,.ab button,.sys button{position:absolute;border:0;background:var(--pad);color:var(--fg);font-weight:700;border-radius:10px;font-size:16px}
+.dpad button:active,.ab button:active,.sys button:active,.dpad button.on,.ab button.on{background:var(--padhi)}
+.dpad .u{left:44px;top:0;width:44px;height:44px}.dpad .d{left:44px;top:88px;width:44px;height:44px}
+.dpad .l{left:0;top:44px;width:44px;height:44px}.dpad .r{left:88px;top:44px;width:44px;height:44px}
+.ab{position:relative;width:130px;height:110px}
+.ab button{width:56px;height:56px;border-radius:50%;font-size:20px}
+.ab .a{right:0;top:6px}.ab .b{left:4px;top:50px}
+.sys{position:relative;width:64px;height:60px}
+.sys button{width:64px;height:26px;font-size:11px;border-radius:13px}
+.sys .m{top:0}.sys .s{top:34px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+  <div id="pad">
+    <div class="dpad">
+      <button class="u" data-k="up">▲</button><button class="l" data-k="left">◀</button>
+      <button class="r" data-k="right">▶</button><button class="d" data-k="down">▼</button>
+    </div>
+    <div class="sys"><button class="m" data-k="menu">MENU</button><button class="s" data-k="b">B</button></div>
+    <div class="ab"><button class="a" data-k="a">A</button><button class="b" data-k="b">B</button></div>
+  </div>
+</div>
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/species.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/menus.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
