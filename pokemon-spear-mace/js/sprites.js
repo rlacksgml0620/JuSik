@@ -718,65 +718,110 @@ function buildSprite(spId, opt = {}) {
 const TS = 16;
 const TileCache = {};
 function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; }
+// ---- 도트 타일 (GBA 시절 필드 느낌의 팔레트) ----
 const THEME_COL = {
-  grass: { g: '#78c850', g2: '#62b040', g3: '#9ade6e', tall: '#3e9a3a' },
-  forest: { g: '#4f9a48', g2: '#3e8238', g3: '#68b25c', tall: '#2a6a2e' },
-  snow: { g: '#eef4fa', g2: '#cfe0ef', g3: '#ffffff', tall: '#9ab8d0' },
-  volcano: { g: '#8a7a74', g2: '#6e605a', g3: '#a6968e', tall: '#5a4a44' },
-  beach: { g: '#ecd79a', g2: '#d8c07c', g3: '#f8e8b8', tall: '#8ab048' },
-  wheat: { g: '#a8c860', g2: '#90b048', g3: '#c0dc7c', tall: '#e2b84a' },
-  tomato: { g: '#8ac85a', g2: '#74b048', g3: '#a6de76', tall: '#3e8a2e' },
-  city: { g: '#78c850', g2: '#62b040', g3: '#9ade6e', tall: '#3e9a3a' },
-  ruins: { g: '#9cc86a', g2: '#86b056', g3: '#b6dc86', tall: '#5a8a3a' },
-  indoor: { g: '#d8cfc0', g2: '#c8bea8', g3: '#e8e0d0', tall: '#888' },
+  grass: { G: '#88d070', g: '#68b858', h: '#a8e890', L: '#90d878', M: '#50a848', D: '#307830' },
+  city: { G: '#88d070', g: '#68b858', h: '#a8e890', L: '#90d878', M: '#50a848', D: '#307830' },
+  forest: { G: '#70b860', g: '#58a050', h: '#90d078', L: '#78c068', M: '#409040', D: '#206828' },
+  ruins: { G: '#a0d078', g: '#88b860', h: '#b8e090', L: '#98d070', M: '#68a848', D: '#487830' },
+  snow: { G: '#f0f8ff', g: '#c8d8f0', h: '#ffffff', L: '#e0f0ff', M: '#a8c8e8', D: '#7898c0' },
+  volcano: { G: '#a89890', g: '#887870', h: '#c0b0a8', L: '#a09080', M: '#706058', D: '#504038' },
+  beach: { G: '#f0e0a8', g: '#d8c088', h: '#f8f0c8', L: '#88d070', M: '#50a848', D: '#307830' },
+  wheat: { G: '#a8d878', g: '#88c060', h: '#c0e898', L: '#f8e078', M: '#e0b840', D: '#a88020' },
+  tomato: { G: '#98d870', g: '#78c058', h: '#b0e890', L: '#78c060', M: '#409838', D: '#286828' },
+  indoor: { G: '#e0d8c8', g: '#c8c0b0', h: '#f0e8d8', L: '#c0b8a8', M: '#a09888', D: '#807868' },
 };
-function speckle(x, seed, cols, n) { const r = seeded(seed); for (let i = 0; i < n; i++) { x.fillStyle = cols[i % cols.length]; x.fillRect(Math.floor(r() * 16), Math.floor(r() * 16), 1, 1); } }
+function pmap(x, rows, pal, ox = 0, oy = 0) {
+  for (let y = 0; y < rows.length; y++) { const r = rows[y]; for (let i = 0; i < r.length; i++) { const c = pal[r[i]]; if (c) { x.fillStyle = c; x.fillRect(ox + i, oy + y, 1, 1); } } }
+}
+const TM = {
+  grass: ['GGGGGGGGGGGGGGGG', 'GGGGGGGGGGGgGGGG', 'GGGhGGGGGGgGgGGG', 'GGgGgGGGGGGGGGGG', 'GGGGGGGGGGGGGGGG', 'GGGGGGGGGGGGGGGG', 'GGGGGGGGGGGGGGGG', 'GGGGGGGGGGGGGGhG',
+    'GGGGGGGgGGGGGgGg', 'GGGGGGgGgGGGGGGG', 'GGGGGGGGGGGGGGGG', 'GhGGGGGGGGGGGGGG', 'gGgGGGGGGGGGGGGG', 'GGGGGGGGGGGGgGGG', 'GGGGGGGGGGGgGgGG', 'GGGGGGGGGGGGGGGG'],
+  tall: ['GLhGGLhGGLhGGLhG', 'LMLGLMLGLMLGLMLG', 'MMMLMMMLMMMLMMML', 'MDMMMDMMMDMMMDMM', 'DMDMDMDMDMDMDMDM', 'MDDMMDDMMDDMMDDM', 'DDDDDDDDDDDDDDDD', 'gDDgDDDggDDgDDDg', 'GLhGGLhGGLhGGLhG', 'LMLGLMLGLMLGLMLG', 'MMMLMMMLMMMLMMML', 'MDMMMDMMMDMMMDMM', 'DMDMDMDMDMDMDMDM', 'MDDMMDDMMDDMMDDM', 'DDDDDDDDDDDDDDDD', 'DDDggDDgDDDggDDg'],
+  wheat: ['LGLGLGLGLGLGLGLG', 'LMLMLMLMLMLMLMLM', 'MLMLMLMLMLMLMLML', 'LMLMLMLMLMLMLMLM', 'MDMDMDMDMDMDMDMD', 'DgDgDgDgDgDgDgDg', 'gGgGgGgGgGgGgGgG', 'GGGGGGGGGGGGGGGG',
+    'GLGLGLGLGLGLGLGL', 'MLMLMLMLMLMLMLML', 'LMLMLMLMLMLMLMLM', 'MLMLMLMLMLMLMLML', 'DMDMDMDMDMDMDMDM', 'gDgDgDgDgDgDgDgD', 'GgGgGgGgGgGgGgGg', 'GGGGGGGGGGGGGGGG'],
+  sand: ['SSSSSSSSSSSSSSSS', 'SSSSSSsSSSSSSSSS', 'SSsSSSSSSSSSSsSS', 'SSSSSSSSSSSSSSSS', 'SSSSSSSSSSlSSSSS', 'SSSSSlSSSSSSSSSS', 'SSSSSSSSSSSSSSsS', 'SsSSSSSSSSSSSSSS',
+    'SSSSSSSSSsSSSSSS', 'SSSSSSSSSSSSSSSS', 'SSSSsSSSSSSSSSSS', 'SSSSSSSSSSSSlSSS', 'SSSSSSSSSSSSSSSS', 'SSlSSSSSSSSSSSSS', 'SSSSSSSSSSsSSSSS', 'SSSSSSSSSSSSSSSS'],
+  water: ['WWWWWWWWWWWWWWWW', 'WWWWWWWWWWWWWWWW', 'WWwwwWWWWWWWWWWW', 'WWWWWWWWWWWWWWWW', 'WWWWWWWWWwwwWWWW', 'WWWWWWWWWWWWWWWW', 'WWWWWWWWWWWWWWWW', 'WWWWWWWWWWWWWWww',
+    'wWWWWWWWWWWWWWWW', 'WWWWWWWWWWWWWWWW', 'WWWWWwwwWWWWWWWW', 'WWWWWWWWWWWWWWWW', 'WWWWWWWWWWWWWwwW', 'WWWWWWWWWWWWWWWW', 'WWwWWWWWWWWWWWWW', 'WWWWWWWWWWWWWWWW'],
+  flower: ['GGGGGGGGGGGGGGGG', 'GGGRGGGGGGGGGGGG', 'GGRYRGGGGGGGWGGG', 'GGGRGGGGGGGWYWGG', 'GGGgGGGGGGGGWGGG', 'GGGGGGGGGGGGgGGG', 'GGGGGGGGGGGGGGGG', 'GGGGGGGGGGGGGGGG',
+    'GGGGGGGGGGGGGGGG', 'GGGGGGWGGGGGGGGG', 'GGGGGWYWGGGGGRGG', 'GGGGGGWGGGGGRYRG', 'GGGGGGgGGGGGGRGG', 'GGGGGGGGGGGGGgGG', 'GGGGGGGGGGGGGGGG', 'GGGGGGGGGGGGGGGG'],
+  cliff: ['KKKKKKKKKKKKKKKK', 'kkkkkkkkkkkkkkkk', 'kKkkkkKkkkkkkKkk', 'kkkkkkkkkkkkkkkk', 'ddddkddddddkdddd', 'kkkkkkkkkkkkkkkk', 'kkkKkkkkkkKkkkkk', 'kkkkkkkkkkkkkkkk',
+    'ddkddddddkdddddd', 'kkkkkkkkkkkkkkkk', 'kKkkkkkkKkkkkkKk', 'kkkkkkkkkkkkkkkk', 'dddddkdddddddkdd', 'kkkkkkkkkkkkkkkk', 'dddddddddddddddd', 'DDDDDDDDDDDDDDDD'],
+  fence: ['................', '................', '................', '.BBB........BBB.', '.bbb........bbb.', 'BBBBBBBBBBBBBBBB', 'bbbbbbbbbbbbbbbb', '.bbb........bbb.',
+    '.bbb........bbb.', 'BBBBBBBBBBBBBBBB', 'bbbbbbbbbbbbbbbb', '.bbb........bbb.', '.bbb........bbb.', '.ddd........ddd.', '................', '................'],
+  sign: ['................', '..oooooooooooo..', '.oBBBBBBBBBBBBo.', '.oBbbbbbbbbbbBo.', '.oBBBBBBBBBBBBo.', '.oBbbbbbbbbbbBo.', '.oBBBBBBBBBBBBo.', '.obbbbbbbbbbbbo.',
+    '..oooooBBooooo..', '.......Bb.......', '.......Bb.......', '.......Bb.......', '.......Bb.......', '......dddd......', '................', '................'],
+};
+const TP = { R: '#f05048', Y: '#f8e058', W: '#ffffff', S: '#e8d8a0', s: '#d0b880', l: '#f8ecc0', w: '#a0d0f8', K: '#d8b888', k: '#b89060', d: '#906838', D: '#684828', B: '#c89058', b: '#906030', o: '#583818' };
+// 나무 같은 큰 오브젝트 (16x24, 위 칸을 덮는다)
+const ObjCache = {};
+function rast(x, cx, cy, rx, ry, col) { x.fillStyle = col; for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let i = Math.floor(cx - rx); i <= Math.ceil(cx + rx); i++) { if (((i + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1) x.fillRect(i, y, 1, 1); } }
+function outlineCanvas(c, col) {
+  const x = c.getContext('2d'), w = c.width, h = c.height, d = x.getImageData(0, 0, w, h), a = d.data, o = new Uint8ClampedArray(a);
+  const [r, g, b] = hex2rgb(col);
+  for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const k = (y * w + i) * 4; if (a[k + 3]) continue; const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const X = i + dx, Y = y + dy; return X >= 0 && Y >= 0 && X < w && Y < h && a[(Y * w + X) * 4 + 3]; }); if (nb) { o[k] = r; o[k + 1] = g; o[k + 2] = b; o[k + 3] = 255; } }
+  x.putImageData(new ImageData(o, w, h), 0, 0);
+}
+function objImg(kind, theme) {
+  const key = kind + theme; if (ObjCache[key]) return ObjCache[key];
+  const [c, x] = mkCanvas(16, 28); const snow = theme === 'snow';
+  if (kind === 'T') {
+    const [L, M, D] = snow ? ['#f8fcff', '#c8e0d8', '#80a8a0'] : theme === 'forest' ? ['#78c868', '#409840', '#206828'] : ['#90e070', '#50b048', '#287830'];
+    x.fillStyle = '#806040'; x.fillRect(6, 22, 4, 5); x.fillStyle = '#5a4028'; x.fillRect(8, 22, 2, 5);
+    rast(x, 8, 18, 7.5, 5, D); rast(x, 7.5, 17, 7, 4.2, M);
+    rast(x, 8, 12.5, 6.8, 4.8, D); rast(x, 7.5, 11.5, 6.3, 4, M);
+    rast(x, 8, 7, 5.5, 4.2, D); rast(x, 7.5, 6, 5, 3.6, M);
+    rast(x, 6, 5, 2.4, 1.6, L); rast(x, 5, 10.5, 2.6, 1.6, L); rast(x, 5, 16, 3, 1.6, L);
+    outlineCanvas(c, snow ? '#587878' : '#184818');
+  } else if (kind === 'Y') {
+    x.fillStyle = '#6a4828'; x.fillRect(7, 23, 2, 4);
+    rast(x, 8, 13, 4.5, 11, '#1e5a34'); rast(x, 7.5, 12, 3.8, 10, '#2e7a44'); rast(x, 6, 9, 1.5, 5, '#48a060');
+    outlineCanvas(c, '#103820');
+  } else if (kind === 'O') {
+    x.fillStyle = '#7a6a54'; x.fillRect(7, 18, 3, 9); x.fillRect(5, 21, 2, 2); x.fillRect(10, 20, 2, 2);
+    rast(x, 8, 12, 7.5, 6.5, '#6a8a5a'); rast(x, 7, 11, 6.5, 5.5, '#88a878'); rast(x, 5.5, 9.5, 3, 2.2, '#a8c898');
+    for (const [a, b2] of [[4, 13], [10, 9], [11, 14], [7, 15]]) { x.fillStyle = '#3a4a24'; x.fillRect(a, b2, 1, 1); }
+    outlineCanvas(c, '#344828');
+  }
+  ObjCache[key] = c; return c;
+}
+const OBJ_TILES = new Set(['T', 'Y', 'O']);
 function tileImg(ch, theme, variant = 0, frame = 0) {
-  const key = ch + theme + variant + ':' + frame; if (TileCache[key]) return TileCache[key];
+  const key = ch + theme + variant + ':' + frame + (ch === 'G' ? MapState.gymColor : ''); if (TileCache[key]) return TileCache[key];
   const T = THEME_COL[theme] || THEME_COL.grass;
   const [c, x] = mkCanvas(16, 16); const R = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
-  const ground = () => { R(T.g, 0, 0, 16, 16); speckle(x, 7 + variant * 13, [T.g2, T.g3], 10); if (theme !== 'snow' && theme !== 'volcano' && theme !== 'beach' && theme !== 'indoor') { x.fillStyle = T.g2; for (let i = 0; i < 3; i++) { const r = seeded(variant * 31 + i)(); const px = Math.floor(r * 13) + 1, py = (i * 5 + variant * 3) % 13 + 2; x.fillRect(px, py, 1, 2); x.fillRect(px + 2, py, 1, 2); } } };
+  const pal = { ...TP, ...T };
+  const ground = () => { const rows = TM.grass.map((r, i) => TM.grass[(i + variant * 5) % 16]); if (theme === 'beach') pmap(x, TM.sand, pal); else pmap(x, rows.map(r => r.slice(variant * 3) + r.slice(0, variant * 3)), pal); };
   switch (ch) {
-    case '.': ground(); break;
-    case ',': {
-      ground();
-      if (theme === 'wheat') { for (let i = 0; i < 6; i++) { const px = 1 + i * 2.6 | 0; R('#b88a2a', px, 4, 1, 12); R(T.tall, px, 1 + (i % 2), 2, 6); R('#f6dc7a', px, 2 + (i % 2), 1, 2); } break; }
-      if (theme === 'tomato') { R('#3e8a2e', 2, 3, 12, 12); R('#2e6a22', 2, 12, 12, 3); for (const [a, b] of [[4, 6], [10, 5], [7, 10], [11, 11]]) { R('#e8402a', a, b, 2, 2); R('#ff9a7a', a, b, 1, 1); } break; }
-      const tc = T.tall, td = shade(tc, -0.25);
-      for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) { const ox = j * 8, oy = k * 8; R(td, ox + 1, oy + 4, 6, 4); R(tc, ox + 1, oy + 2, 2, 4); R(tc, ox + 4, oy + 1, 2, 5); R(tc, ox + 6, oy + 3, 1, 3); R(shade(tc, 0.3), ox + 4, oy + 1, 1, 2); }
-      break;
-    }
-    case '=': R('#c8c0b0', 0, 0, 16, 16); x.fillStyle = '#a8a090'; for (let r = 0; r < 4; r++) { x.fillRect(0, r * 4, 16, 1); for (let k = 0; k < 3; k++) x.fillRect(((r % 2) * 3 + k * 6) % 16, r * 4, 1, 4); } speckle(x, 3 + variant, ['#d8d2c4'], 4); break;
-    case '-': R('#d8b880', 0, 0, 16, 16); speckle(x, 11 + variant, ['#c8a468', '#e8cc98'], 12); break;
-    case 'p': R('#e6d6b8', 0, 0, 16, 16); R('#cdb894', 0, 0, 16, 1); R('#cdb894', 0, 0, 1, 16); R('#d8c4a0', 8, 0, 1, 16); R('#d8c4a0', 0, 8, 16, 1); break;
-    case 's': R('#ecd79a', 0, 0, 16, 16); speckle(x, 5 + variant, ['#d8c07c', '#f8e8b8'], 12); break;
-    case 'a': R('#8a8284', 0, 0, 16, 16); speckle(x, 9 + variant, ['#6e6668', '#a29a9c'], 14); break;
-    case '*': ground(); for (const [a, b, col] of [[3, 3, '#f05050'], [11, 5, '#f8e050'], [6, 11, '#ffffff'], [12, 12, '#f080c0']]) { R(col, a, b, 2, 2); R('#ffffa0', a, b, 1, 1); } break;
+    case '.': case 'T': case 'Y': case 'O': ground(); break;
+    case ',': if (theme === 'wheat') pmap(x, TM.wheat, pal); else if (theme === 'tomato') { pmap(x, TM.tall, pal); for (const [a, b] of [[3, 3], [11, 3], [6, 11], [13, 11]]) { R('#e83828', a, b, 2, 2); R('#ff9878', a, b, 1, 1); } } else pmap(x, TM.tall, pal); break;
+    case '=': R('#d8d0c0', 0, 0, 16, 16); x.fillStyle = '#b8b0a0'; for (let r = 0; r < 4; r++) { x.fillRect(0, r * 4 + 3, 16, 1); for (let k = 0; k < 3; k++) x.fillRect(((r % 2) * 3 + k * 6) % 16, r * 4, 1, 3); } x.fillStyle = '#e8e2d4'; for (let r = 0; r < 4; r++) x.fillRect(((r % 2) * 3 + 1) % 16, r * 4, 4, 1); break;
+    case '-': case 's': pmap(x, TM.sand.map(r => r.slice(variant * 4) + r.slice(0, variant * 4)), pal); break;
+    case 'p': R('#ece0c4', 0, 0, 16, 16); R('#d0c0a0', 0, 7, 16, 1); R('#d0c0a0', 7, 0, 1, 16); R('#d0c0a0', 0, 15, 16, 1); R('#d0c0a0', 15, 0, 1, 16); R('#f8f0dc', 1, 0, 5, 1); R('#f8f0dc', 9, 8, 5, 1); break;
+    case 'a': R('#a09088', 0, 0, 16, 16); speckle(x, 9 + variant, ['#887870', '#b8a8a0'], 14); break;
+    case '*': pmap(x, TM.flower, pal); break;
     case '~': case 'b': {
-      R('#4a8ae0', 0, 0, 16, 16); x.fillStyle = '#7ab0f0';
-      for (let r = 0; r < 3; r++) { const o = (r * 5 + frame * 3) % 16; x.fillRect(o, r * 5 + 2, 4, 1); x.fillRect((o + 9) % 16, r * 5 + 4, 3, 1); }
-      if (ch === 'b') { R('#a8784a', 0, 1, 16, 14); x.fillStyle = '#8a5a30'; for (let i = 0; i < 4; i++) x.fillRect(i * 4, 1, 1, 14); R('#6a4020', 0, 1, 16, 1); R('#6a4020', 0, 14, 16, 1); }
+      pmap(x, TM.water.map((r, i) => { const o = (frame * 2 + i) % 16; return r.slice(o) + r.slice(0, o); }), { W: '#5898e8', w: '#a8d8f8' });
+      if (ch === 'b') { R('#c89058', 0, 1, 16, 14); x.fillStyle = '#905c30'; for (let i = 0; i < 4; i++) x.fillRect(i * 4, 1, 1, 14); R('#604020', 0, 1, 16, 1); R('#604020', 0, 14, 16, 1); R('#e0b078', 1, 2, 14, 1); }
       break;
     }
-    case 'T': ground(); R('#6a4a2a', 7, 11, 3, 5); x.fillStyle = '#2e7a34'; x.beginPath(); x.arc(8, 7, 7, 0, 7); x.fill(); x.fillStyle = '#3e9a44'; x.beginPath(); x.arc(7, 6, 5, 0, 7); x.fill(); R('#5ab85a', 4, 3, 3, 2); R('#1e5a26', 2, 11, 12, 1); break;
-    case 'Y': ground(); R('#5a3a20', 7, 13, 2, 3); x.fillStyle = '#1e5a34'; x.beginPath(); x.ellipse(8, 7.5, 4.5, 7.5, 0, 0, 7); x.fill(); R('#2e7a44', 6, 2, 2, 9); R('#3a8a50', 6, 3, 1, 5); break;
-    case 'O': ground(); R('#7a6a54', 7, 9, 2, 7); R('#7a6a54', 5, 12, 2, 2); x.fillStyle = '#7a9a6a'; x.beginPath(); x.arc(8, 6, 6.5, 0, 7); x.fill(); x.fillStyle = '#98b888'; x.beginPath(); x.arc(6, 5, 3.5, 0, 7); x.fill(); for (const [a, b] of [[4, 7], [10, 4], [9, 9]]) R('#3a4a24', a, b, 1, 1); break;
-    case '#': R('#9a8a74', 0, 0, 16, 16); R('#b8a890', 0, 0, 16, 3); R('#7a6a56', 0, 13, 16, 3); x.fillStyle = '#7a6a56'; x.fillRect(4, 5, 1, 5); x.fillRect(11, 3, 1, 6); x.fillRect(8, 9, 4, 1); break;
-    case '^': R('#8a8a96', 0, 0, 16, 16); x.fillStyle = '#a8a8b4'; x.beginPath(); x.moveTo(0, 16); x.lineTo(6, 2); x.lineTo(12, 16); x.fill(); x.fillStyle = '#f0f4fa'; x.beginPath(); x.moveTo(4, 7); x.lineTo(6, 2); x.lineTo(8, 7); x.fill(); x.fillStyle = '#6a6a78'; x.beginPath(); x.moveTo(8, 16); x.lineTo(13, 6); x.lineTo(16, 16); x.fill(); break;
-    case 'f': ground(); R('#a8784a', 0, 6, 16, 2); R('#a8784a', 0, 11, 16, 2); R('#8a5a30', 2, 4, 2, 11); R('#8a5a30', 12, 4, 2, 11); break;
-    case 'S': ground(); R('#7a5a3a', 7, 9, 2, 7); R('#a8784a', 2, 3, 12, 7); R('#7a5a3a', 2, 9, 12, 1); R('#e8d8b0', 4, 5, 8, 1); R('#e8d8b0', 4, 7, 6, 1); break;
-    case 'R': ground(); x.fillStyle = '#3a2a3a'; x.beginPath(); x.ellipse(8, 10, 7, 4, 0, 0, 7); x.fill(); x.fillStyle = '#5a4a5a'; x.beginPath(); x.ellipse(8, 9, 6, 3, 0, 0, 7); x.fill(); x.fillStyle = '#2a1a2a'; x.beginPath(); x.ellipse(8, 10, 4, 2, 0, 0, 7); x.fill(); break;
-    case 'L': R('#c83a1a', 0, 0, 16, 16); x.fillStyle = frame ? '#ff8a2a' : '#ff6a1a'; for (let i = 0; i < 4; i++) x.fillRect((i * 5 + frame * 2) % 14, i * 4 + 1, 4, 2); R('#ffd04a', (frame * 5 + 3) % 12, 7, 2, 1); break;
-    case 'V': ground(); R('#7a5a3a', 1, 6, 14, 1); R('#7a5a3a', 3, 4, 1, 12); R('#7a5a3a', 12, 4, 1, 12); x.fillStyle = '#4a8a3a'; x.fillRect(0, 2, 16, 5); for (const [a, b] of [[2, 7], [8, 8], [13, 7]]) { R('#6a2a6a', a, b, 3, 3); R('#9a4a9a', a, b, 1, 1); } break;
-    case 'G': { const gc = MapState.gymColor || '#c8c0b0'; R(shade(gc, 0.55), 0, 0, 16, 16); R(shade(gc, 0.35), 0, 0, 8, 8); R(shade(gc, 0.35), 8, 8, 8, 8); break; }
-    case '_': R('#b83a3a', 0, 0, 16, 16); R('#d8a040', 0, 1, 16, 1); R('#d8a040', 0, 14, 16, 1); break;
-    case 'x': R('#5a5060', 0, 0, 16, 16); R('#6e6474', 0, 0, 16, 10); R('#4a4050', 0, 15, 16, 1); break;
-    case 'F': R('#c8c0b0', 0, 0, 16, 16); x.fillStyle = '#e8e2d6'; x.beginPath(); x.arc(8, 8, 7.5, 0, 7); x.fill(); x.fillStyle = '#5a9ae8'; x.beginPath(); x.arc(8, 8, 5.5, 0, 7); x.fill(); R('#e8e2d6', 7, 3, 2, 8); R(frame ? '#ffffff' : '#bfe0ff', 6, 1 + frame, 4, 2); break;
-    case 'A': ground(); R('#b8b0a0', 3, 6, 10, 10); R('#d8d0c0', 2, 4, 12, 3); R('#9a9284', 3, 14, 10, 2); R('#e8c04a', 7, 2, 2, 2); break;
-    case 'c': ground(); R('#e8e2d6', 4, 1, 8, 15); R('#d0c8b8', 9, 1, 3, 15); R('#f6f2ea', 5, 1, 2, 15); R('#c8c0b0', 3, 0, 10, 2); R('#c8c0b0', 3, 14, 10, 2); break;
-    case 'r': ground(); R('#c8c0b0', 2, 8, 6, 6); R('#b0a898', 8, 10, 6, 5); R('#e0d8c8', 2, 8, 6, 1); R('#d8d0c0', 9, 10, 5, 1); break;
-    case 'u': ground(); R('#a8a8b0', 4, 12, 8, 4); R('#d8d8e0', 6, 3, 4, 9); x.fillStyle = '#d8d8e0'; x.beginPath(); x.arc(8, 3, 2.5, 0, 7); x.fill(); break;
-    case 'k': ground(); R(shade(T.g, -0.25), 0, 10, 16, 3); R(shade(T.g, -0.4), 0, 12, 16, 1); break;
+    case '#': pmap(x, TM.cliff, pal); break;
+    case '^': R('#9890a0', 0, 0, 16, 16); x.fillStyle = '#b8b0c0'; for (let y = 0; y < 16; y++) x.fillRect(Math.max(0, 6 - (y >> 1)), y, Math.min(16, (y >> 1) * 2 + 2), 1); x.fillStyle = '#f8f8ff'; x.fillRect(5, 1, 3, 2); x.fillRect(4, 3, 5, 1); x.fillStyle = '#706878'; for (let y = 6; y < 16; y++) x.fillRect(10 + ((16 - y) >> 1), y, 16, 1); break;
+    case 'f': ground(); pmap(x, TM.fence, pal); break;
+    case 'S': ground(); pmap(x, TM.sign, pal); break;
+    case 'R': ground(); for (const [r1, r2, col] of [[7, 4, '#584858'], [6, 3, '#786878'], [4, 2, '#281828']]) { x.fillStyle = col; for (let y = -r2; y <= r2; y++) { const hw = Math.round(r1 * Math.sqrt(1 - (y / (r2 + 0.5)) ** 2)); x.fillRect(8 - hw, 10 + y, hw * 2, 1); } } break;
+    case 'L': R('#c83818', 0, 0, 16, 16); x.fillStyle = frame ? '#ff8828' : '#f86018'; for (let i = 0; i < 4; i++) x.fillRect((i * 5 + frame * 2) % 14, i * 4 + 1, 4, 2); R('#ffd848', (frame * 5 + 3) % 12, 7, 2, 1); break;
+    case 'V': ground(); R('#805830', 3, 4, 1, 12); R('#805830', 12, 4, 1, 12); R('#3a8030', 0, 1, 16, 6); R('#58a048', 0, 1, 16, 2); R('#285820', 0, 6, 16, 1); for (const [a, b] of [[2, 7], [8, 8], [13, 7]]) { R('#683068', a, b, 3, 3); R('#a058a0', a, b, 1, 1); } break;
+    case 'G': { const gc = MapState.gymColor || '#c8c0b0'; R(shade(gc, 0.6), 0, 0, 16, 16); R(shade(gc, 0.4), 0, 0, 8, 8); R(shade(gc, 0.4), 8, 8, 8, 8); R(shade(gc, 0.75), 0, 0, 8, 1); R(shade(gc, 0.75), 8, 8, 8, 1); break; }
+    case '_': R('#c03838', 0, 0, 16, 16); R('#e0a840', 0, 1, 16, 1); R('#e0a840', 0, 14, 16, 1); R('#d85050', 0, 3, 16, 1); break;
+    case 'x': R('#605868', 0, 0, 16, 16); R('#787080', 0, 0, 16, 11); R('#888090', 0, 0, 16, 1); R('#484050', 0, 15, 16, 1); break;
+    case 'F': R('#d8d0c0', 0, 0, 16, 16); pmap(x, ['....oooooooo....', '..ooKKKKKKKKoo..', '.oKKWWWWWWWWKKo.', '.oKWWwWWWWwWWKo.', 'oKWWWWWKKWWWWWKo', 'oKWWWWKllKWWWWKo', 'oKWwWWKllKWWwWKo', 'oKWWWWWKKWWWWWKo', 'oKWWWWWWWWWWWWKo', '.oKWWwWWWWWwWKo.', '.oKKWWWWWWWWKKo.', '..ooKKKKKKKKoo..', '....oooooooo....'], { o: '#908878', K: '#f0ece0', W: '#5898e8', w: frame ? '#ffffff' : '#a8d8f8', l: '#ffffff' }, 0, 2); break;
+    case 'A': ground(); R('#a8a090', 3, 7, 10, 9); R('#d8d0c0', 2, 5, 12, 3); R('#f0e8d8', 2, 5, 12, 1); R('#888070', 3, 14, 10, 2); R('#e8c048', 7, 2, 2, 3); break;
+    case 'c': ground(); R('#f0ece0', 4, 1, 8, 15); R('#d0c8b8', 9, 1, 3, 15); R('#ffffff', 5, 1, 2, 15); R('#c0b8a8', 3, 0, 10, 2); R('#c0b8a8', 3, 14, 10, 2); break;
+    case 'r': ground(); R('#c8c0b0', 2, 8, 6, 6); R('#a8a090', 8, 10, 6, 5); R('#e8e0d0', 2, 8, 6, 1); R('#d8d0c0', 9, 10, 5, 1); break;
+    case 'u': ground(); R('#909098', 4, 12, 8, 4); R('#d8d8e0', 6, 4, 4, 8); R('#b8b8c8', 8, 4, 2, 8); R('#d8d8e0', 6, 1, 4, 3); break;
+    case 'k': ground(); R(T.g, 0, 10, 16, 2); R(shade(T.g, -0.25), 0, 12, 16, 1); break;
     default: ground();
   }
   TileCache[key] = c; return c;

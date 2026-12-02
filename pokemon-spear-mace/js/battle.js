@@ -65,35 +65,34 @@ class Battle {
   }
   draw() {
     const boss2 = this.o.boss === 2;
-    // 배경
-    const skies = { grass: ['#a8d8f8', '#e8f6ff'], forest: ['#7ab87a', '#c8e8b8'], snow: ['#b8d0e8', '#f2f8ff'], volcano: ['#5a3a3a', '#c87050'], beach: ['#78c0f0', '#f8f0c0'], wheat: ['#b8e0f8', '#fff4c8'], tomato: ['#ffd890', '#fff8e0'], city: ['#c8d8f0', '#f8f4ec'], ruins: ['#f0c890', '#fff0d8'], indoor: ['#d8c8a8', '#f8f0e0'] };
-    let [s1, s2] = skies[this.bg] || skies.grass;
-    if (this.o.boss) { s1 = boss2 ? '#0a0418' : '#1a0a30'; s2 = boss2 ? '#3a0a4a' : '#5a2a6a'; }
-    if (this.weather && this.weather.t === 'sun') s2 = '#fff2a0';
-    if (this.weather && this.weather.t === 'rain') { s1 = '#5a6a80'; s2 = '#a8b8c8'; }
-    const gr = ctx.createLinearGradient(0, 0, 0, 144); gr.addColorStop(0, s1); gr.addColorStop(1, s2); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, 144);
-    if (this.o.boss) { for (let i = 0; i < 40; i++) { const x = (i * 97 + this.t * 0.01 * (i % 3 + 1)) % W, y = (i * 53) % 140; rect(x, y, 1, 1, i % 4 ? '#ffffff' : '#ff8ae8'); } }
-    if (this.weather && this.weather.t === 'rain') { ctx.strokeStyle = 'rgba(220,230,255,0.6)'; ctx.lineWidth = 0.6; ctx.beginPath(); for (let i = 0; i < 40; i++) { const x = (i * 37 + this.t * 0.2) % W, y = (i * 61 + this.t * 0.3) % 144; ctx.moveTo(x, y); ctx.lineTo(x - 2, y + 6); } ctx.stroke(); }
-    if (this.weather && this.weather.t === 'sun') { ctx.globalAlpha = 0.25; ctx.fillStyle = '#fff7a0'; ctx.beginPath(); ctx.arc(230, 10, 40 + Math.sin(this.t / 300) * 3, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
-    const plat = this.o.boss ? '#6a3a8a' : ({ snow: '#dfe8f2', volcano: '#7a6a64', beach: '#e8d090', indoor: '#c8b898', city: '#c8c0b0', ruins: '#d8c8a0' }[this.bg] || '#88c868');
-    const ent = this.intro; // 등장 슬라이드
-    ctx.fillStyle = shade(plat, -0.15); ctx.beginPath(); ctx.ellipse(188 + ent * 120, 74, 46, 11, 0, 0, 7); ctx.fill(); ctx.fillStyle = plat; ctx.beginPath(); ctx.ellipse(188 + ent * 120, 72, 44, 9, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = shade(plat, -0.15); ctx.beginPath(); ctx.ellipse(62 - ent * 120, 140, 56, 12, 0, 0, 7); ctx.fill(); ctx.fillStyle = plat; ctx.beginPath(); ctx.ellipse(62 - ent * 120, 138, 54, 10, 0, 0, 7); ctx.fill();
-    if (this.o.boss === 2 && this.intro === 0) { const leg = G.version === 'spear' ? 'lancea' : 'majesta'; ctx.save(); ctx.globalAlpha = 0.9; const gl = ctx.createRadialGradient(124, 66, 4, 124, 66, 40); gl.addColorStop(0, G.version === 'spear' ? 'rgba(122,240,255,0.55)' : 'rgba(255,138,58,0.55)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(84, 26, 80, 80); ctx.drawImage(buildSprite(leg), 98, 38 + Math.sin(this.t / 400) * 2, 52, 52); ctx.restore(); }
+    // 배경: GBA 시절처럼 옅은 바탕 + 가로 줄무늬
+    const BG = { grass: ['#f0f8e0', '#d8f0c0'], forest: ['#e0f0d0', '#c0e0a8'], snow: ['#f0f8ff', '#d8e8f8'], volcano: ['#f8e0d0', '#e8c0a8'], beach: ['#fff8e0', '#f0e0b0'], wheat: ['#f8f8e0', '#e8e8b8'], tomato: ['#fff0d8', '#f8d8b0'], city: ['#f8f8f0', '#e0e0d8'], ruins: ['#fff4e0', '#f0dcb8'], indoor: ['#f0e8d8', '#e0d0b8'] };
+    let [b1, b2] = BG[this.bg] || BG.grass;
+    if (this.o.boss) { b1 = boss2 ? '#180828' : '#281040'; b2 = boss2 ? '#30104a' : '#40205a'; }
+    if (this.weather && this.weather.t === 'sun') { b1 = '#fff8d0'; b2 = '#f8e8a0'; }
+    if (this.weather && this.weather.t === 'rain') { b1 = '#d8e0e8'; b2 = '#b8c8d8'; }
+    rect(0, 0, W, 144, b1);
+    for (let y = 2; y < 144; y += 4) rect(0, y, W, y > 80 ? 2 : 1, b2);
+    if (this.o.boss) { for (let i = 0; i < 40; i++) { const x = (i * 97 + this.t * 0.01 * (i % 3 + 1)) % W, y = (i * 53) % 140; rect(Math.round(x), y, 1, 1, i % 4 ? '#ffffff' : '#ff8ae8'); } }
+    if (this.weather && this.weather.t === 'rain') { for (let i = 0; i < 40; i++) { const x = Math.round((i * 37 + this.t * 0.2) % W), y = Math.round((i * 61 + this.t * 0.3) % 144); rect(x, y, 1, 4, '#90a8c8'); } }
+    const PL = this.o.boss ? ['#6a3a8a', '#8a5aaa', '#4a2a6a'] : ({ snow: ['#c8d8e8', '#e8f0f8', '#98b0c8'], volcano: ['#a08070', '#c0a090', '#705848'], beach: ['#e0c888', '#f0e0a8', '#b89858'], indoor: ['#c8b090', '#e0c8a8', '#987858'], city: ['#c0b8a8', '#d8d0c0', '#908878'], ruins: ['#d0b888', '#e8d0a0', '#a08858'] }[this.bg] || ['#88c868', '#b0e088', '#589848']);
+    const ent = this.intro;
+    const plat = (cx, cy, rx, ry) => { pell(cx, cy + 1, rx + 1, ry + 1, PL[2]); pell(cx, cy, rx, ry, PL[0]); pell(cx - 4, cy - 2, rx - 10, ry - 4, PL[1]); for (let i = 0; i < 7; i++) rect(Math.round(cx - rx * 0.6 + i * rx * 0.2), Math.round(cy - 1 + (i % 3)), 3, 1, PL[2]); };
+    plat(188 + ent * 120, 72, 50, 12);
+    plat(66 - ent * 120, 140, 62, 14);
+    if (this.o.boss === 2 && this.intro === 0) { const leg = G.version === 'spear' ? 'lancea' : 'majesta'; for (let r = 30; r > 0; r -= 6) pell(124, 64, r, r, G.version === 'spear' ? 'rgba(122,240,255,0.12)' : 'rgba(255,138,58,0.12)'); ctx.drawImage(buildSprite(leg), 98, Math.round(38 + Math.sin(this.t / 400) * 2), 52, 52); }
     // 상대
-    if (this.showTrainer && this.trainerImg) { const img = trainerBig(this.trainerImg, TRAINERS[this.o.trainer].over); ctx.drawImage(img, 164 + ent * 120 + (this.trSlide || 0), 12, 48, 60); }
+    if (this.showTrainer && this.trainerImg) { const img = trainerBig(this.trainerImg, TRAINERS[this.o.trainer].over); ctx.drawImage(img, Math.round(164 + ent * 120 + (this.trSlide || 0)), 14, 48, 60); }
     else this.drawMon(this.F, 'f', 156 + ent * 120, 12, 1);
     if (this.showPlayer && this.P.mon && this.anim.p.vis && this.playerOut) this.drawMon(this.P, 'p', 22 - ent * 120, 62, 1.25);
-    else if (!this.playerOut) { const img = trainerBig('player'); ctx.drawImage(img, 30 - ent * 120 - (this.plSlide || 0), 78, 48, 60); }
-    // 볼
-    if (this.ball) { const b = this.ball; ctx.fillStyle = '#20202a'; ctx.beginPath(); ctx.arc(b.x, b.y, 4.5, 0, 7); ctx.fill(); ctx.fillStyle = b.col || '#e83a3a'; ctx.beginPath(); ctx.arc(b.x, b.y, 3.6, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#f6f6f6'; ctx.beginPath(); ctx.arc(b.x, b.y, 3.6, 0, Math.PI); ctx.fill(); rect(b.x - 3.6, b.y - 0.4, 7.2, 0.8, '#20202a'); rect(b.x - 1, b.y - 1, 2, 2, '#fff'); }
-    for (const s of this.sparkles) { ctx.globalAlpha = Math.min(1, s.life / 300); ctx.fillStyle = s.c; const k = 1 + (s.life % 200 < 100 ? 1 : 0); ctx.fillRect(s.x - k, s.y, k * 2 + 1, 1); ctx.fillRect(s.x, s.y - k, 1, k * 2 + 1); ctx.globalAlpha = 1; }
-    // 상태 창
+    else if (!this.playerOut) { const img = trainerBig('player'); ctx.drawImage(img, Math.round(30 - ent * 120 - (this.plSlide || 0)), 80, 48, 60); }
+    if (this.ball) pball(this.ball.x, this.ball.y, this.ball.col || '#e83a3a');
+    for (const s of this.sparkles) { ctx.globalAlpha = Math.min(1, s.life / 300); ctx.fillStyle = s.c; const k = 1 + (s.life % 200 < 100 ? 1 : 0); const X = Math.round(s.x), Y = Math.round(s.y); ctx.fillRect(X - k, Y, k * 2 + 1, 1); ctx.fillRect(X, Y - k, 1, k * 2 + 1); ctx.globalAlpha = 1; }
     if (!this.showTrainer && this.intro === 0) this.drawFoeBox();
     if (this.playerOut && this.intro === 0) this.drawPlayerBox();
-    // 하단 패널
-    rect(0, 144, W, 48, '#2a2e40'); rect(0, 144, W, 2, THEME.main);
-    if (this.weather && this.intro === 0) txt(this.weather.t === 'sun' ? '☀ 쾌청' : '☂ 비', 4, 132, '#ffffff', 7, 'left', 'rgba(0,0,0,0.5)');
+    // 하단 패널(빈 상태)
+    box(0, 144, 256, 48, 'battle');
+    if (this.weather && this.intro === 0) txt(this.weather.t === 'sun' ? '쾌청' : '비', 4, 133, '#404048', 7);
   }
   drawMon(b, side, x, y, scale) {
     const a = this.anim[side]; if (!a.vis) return;
@@ -122,29 +121,34 @@ class Battle {
     if (a.tint) { ctx.globalAlpha = a.tint; ctx.globalCompositeOperation = 'source-atop'; ctx.restore(); }
     ctx.restore();
   }
+  // GBA풍 상태 상자: 회색 외곽, 크림색 바탕, 꼬리처럼 뻗은 밑줄
+  hpStrip(x, y, w, frac) { rrect(x, y, w + 18, 7, '#404850', 2); txt('HP', x + 3, y, '#f8b030', 7, 'left', null); hpBar(x + 15, y + 1, w, frac); }
   drawFoeBox() {
-    const m = this.F.mon; box(4, 6, 118, 32);
-    txt(monName(m), 11, 11, '#222', 8);
-    txt('Lv' + m.lv, 112, 11, '#222', 7, 'right');
-    if (this.F.dimini) txt(m.inf ? '∞MINI' : 'MINI', 112, 21, m.inf ? '#d02a9a' : '#2a9ab0', 6, 'right', null);
-    if (m.status) this.statusTag(m.status, 11, 21);
-    txt('HP', 34, 23, '#d0a020', 6, 'left', null);
-    hpBar(46, 24, 62, this.hpShow.f / m.st[0]);
-    if (this.o.wild && G.caught[m.sp]) { ctx.fillStyle = '#e83a3a'; ctx.beginPath(); ctx.arc(100, 14, 2.4, 0, 7); ctx.fill(); }
+    const m = this.F.mon, x = 8, y = 10, w = 108, h = 31;
+    rrect(x, y, w, h, '#404850', 3); rrect(x + 1, y + 1, w - 2, h - 2, '#f8f8e0', 2); rect(x + 2, y + h - 3, w - 4, 1, '#d8d8b8');
+    rect(x + 6, y + h, w + 2, 2, '#404850'); for (let i = 0; i < 6; i++) rect(x + w - 3 + i, y + h - 6 + i, 2, 1, '#404850');
+    txt(monName(m), x + 7, y + 3, '#404048', 10);
+    txt('Lv' + m.lv, x + w - 6, y + 4, '#404048', 9, 'right');
+    if (this.o.wild && G.caught[m.sp]) pball(x + w - 6, y - 1, '#e83a3a');
+    if (m.status) this.statusTag(m.status, x + 6, y + 19);
+    else if (this.F.dimini) txt(m.inf ? '∞MINI' : 'MINI', x + 6, y + 19, m.inf ? '#d02a9a' : '#1a8aa8', 7, 'left', null);
+    this.hpStrip(x + 34, y + 18, 50, this.hpShow.f / m.st[0]);
   }
   drawPlayerBox() {
-    const m = this.P.mon; box(130, 96, 122, 44);
-    txt(monName(m), 137, 101, '#222', 8);
-    txt('Lv' + m.lv, 244, 101, '#222', 7, 'right');
-    if (this.P.dimini) txt((m.mini && SPECIES[m.sp].gm ? 'MINIMI ' : 'MINI ') + (this.P.dimini > 90 ? '∞' : this.P.dimini), 137, 122, '#1a8aa8', 7, 'left', null);
-    if (m.status) this.statusTag(m.status, 137, 111);
-    txt('HP', 160, 113, '#d0a020', 6, 'left', null);
-    hpBar(172, 114, 70, this.hpShow.p / m.st[0]);
-    txt(Math.ceil(this.hpShow.p) + ' / ' + m.st[0], 244, 120, '#333', 7, 'right');
+    const m = this.P.mon, x = 136, y = 94, w = 114, h = 44;
+    rrect(x, y, w, h, '#404850', 3); rrect(x + 1, y + 1, w - 2, h - 2, '#f8f8e0', 2);
+    rect(x - 10, y + h, w + 4, 2, '#404850'); for (let i = 0; i < 6; i++) rect(x + 1 - i, y + h - 6 + i, 2, 1, '#404850');
+    txt(monName(m), x + 8, y + 3, '#404048', 10);
+    txt('Lv' + m.lv, x + w - 6, y + 4, '#404048', 9, 'right');
+    if (m.status) this.statusTag(m.status, x + 6, y + 18);
+    else if (this.P.dimini) txt((m.mini && SPECIES[m.sp].gm ? 'MINIMI ' : 'MINI ') + (this.P.dimini > 90 ? '∞' : this.P.dimini), x + 6, y + 18, '#1a8aa8', 7, 'left', null);
+    this.hpStrip(x + 40, y + 17, 54, this.hpShow.p / m.st[0]);
+    txt(Math.ceil(this.hpShow.p) + '/ ' + m.st[0], x + w - 8, y + 25, '#404048', 9, 'right');
     const e0 = expAt(m.lv), e1 = expAt(m.lv + 1); const f = m.lv >= 100 ? 1 : clamp((m.exp - e0) / (e1 - e0), 0, 1);
-    rect(150, 132, 94, 3, '#3a3a3a'); rect(151, 133, 92 * f, 1, '#48a8f8');
+    rrect(x + 14, y + 36, w - 20, 5, '#404850', 1); txt('EXP', x + 16, y + 35, '#f8b030', 7, 'left', null);
+    rect(x + 32, y + 37, w - 40, 3, '#485868'); rect(x + 32, y + 37, Math.round((w - 40) * f), 1, '#88e8f8'); rect(x + 32, y + 38, Math.round((w - 40) * f), 2, '#40c8f8');
   }
-  statusTag(s, x, y) { rect(x, y, 18, 8, STATUS_COL[s]); txt(STATUS_KO[s], x + 9, y, '#fff', 6, 'center', null); }
+  statusTag(s, x, y) { rrect(x, y, 22, 9, STATUS_COL[s], 2); txt(STATUS_KO[s], x + 11, y + 1, '#f8f8f8', 7, 'center', null); }
 
   // ---------- 연출 ----------
   async lunge(side) { const a = this.anim[side]; const dx = side === 'p' ? 8 : -8; for (let i = 0; i < 6; i++) { a.x = dx * Math.sin(i / 5 * Math.PI); await wait(16); } a.x = 0; }
@@ -553,10 +557,10 @@ class ActionMenu {
     if (Input.p('a')) { Sfx.play('ok'); this.b.lastAct = this.i; UI.close(this, this.i); }
   }
   draw() {
-    box(2, 146, 132, 44); txt(josa(monName(this.b.P.mon), '은', '는') + '', 10, 153, '#222', 9); txt('무엇을 할까?', 10, 168, '#222', 9);
-    box(134, 146, 120, 44);
-    const L = ['싸운다', '가방', '포켓몬', '도망간다'];
-    L.forEach((s, k) => { const x = 150 + (k % 2) * 54, y = 153 + Math.floor(k / 2) * 17; txt(s, x, y, '#222', 9); if (k === this.i) cursor(x - 9, y + 2); });
+    box(0, 144, 256, 48, 'battle');
+    txt(josa(monName(this.b.P.mon), '은', '는'), 11, 151, '#f8f8f8', 11); txt('무엇을 할까?', 11, 167, '#f8f8f8', 11);
+    box(130, 144, 126, 48);
+    ['싸운다', '가방', '포켓몬', '도망간다'].forEach((s, k) => { const x = 146 + (k % 2) * 54, y = 152 + Math.floor(k / 2) * 16; txt(s, x, y, '#404048', 11); if (k === this.i) cursor(x - 8, y + 2); });
   }
 }
 class MoveMenu {
@@ -575,19 +579,24 @@ class MoveMenu {
     }
   }
   draw() {
-    box(2, 146, 168, 44); box(170, 146, 84, 44);
-    this.mv.forEach((m, k) => { const M = this.b.wantDimini || this.b.P.dimini ? (this.b.P.mon.mini && SPECIES[this.b.P.mon.sp].gm ? this.b.moveFor({ dimini: 1, mon: this.b.P.mon, sp: SPECIES[this.b.P.mon.sp] }, m.id) : MOVES[m.id]) : MOVES[m.id]; const x = 18 + (k % 2) * 76, y = 153 + Math.floor(k / 2) * 17; txt(M.name, x, y, m.pp ? '#222' : '#aaa', 8); if (k === this.i) cursor(x - 9, y + 2); });
+    const P = this.b.P, gm = this.b.wantDimini || P.dimini;
+    box(0, 144, 172, 48); box(172, 144, 84, 48);
+    this.mv.forEach((m, k) => {
+      const M = gm && P.mon.mini && SPECIES[P.mon.sp].gm ? this.b.moveFor({ dimini: 1, mon: P.mon, sp: SPECIES[P.mon.sp] }, m.id) : MOVES[m.id];
+      const x = 16 + (k % 2) * 78, y = 153 + Math.floor(k / 2) * 16;
+      txt(M.name, x, y, m.pp ? '#404048' : '#a0a0a0', 9); if (k === this.i) cursor(x - 8, y + 1);
+    });
+    for (let k = this.mv.length; k < 4; k++) txt('-', 16 + (k % 2) * 78, 153 + Math.floor(k / 2) * 16, '#a0a0a0', 9);
     const m = this.mv[this.i]; const M = MOVES[m.id];
-    txt('PP  ' + m.pp + '/' + M.pp, 178, 153, '#222', 8);
-    rect(178, 168, 40, 10, TYPES[M.type].c); txt(TYPES[M.type].n, 198, 169, '#fff', 7, 'center', null);
-    txt(M.cat === 'p' ? '물리' : M.cat === 's' ? '특수' : '변화', 246, 169, '#555', 7, 'right');
+    txt('PP', 181, 152, '#404048', 9); txt(m.pp + '/' + M.pp, 246, 152, m.pp <= M.pp / 4 ? '#e05040' : '#404048', 9, 'right');
+    txt('타입/', 181, 168, '#404048', 9); txt(TYPES[M.type].n, 246, 168, '#404048', 9, 'right');
     if (this.b.canDimini()) {
-      const on = this.b.wantDimini; box(2, 126, 128, 20);
-      txt((isTouch ? 'MENU' : 'C키') + ': 다이미니 ' + (on ? 'ON ✦' : 'OFF'), 10, 131, on ? '#1a8aa8' : '#555', 8);
+      const on = this.b.wantDimini; box(0, 124, 132, 20);
+      txt((isTouch ? 'MENU' : 'C키') + ': 다이미니 ' + (on ? 'ON' : 'OFF'), 9, 130, on ? '#1a8aa8' : '#707078', 9);
+      if (on && (Date.now() / 200 | 0) % 2) { rect(122, 132, 3, 3, '#8af0ff'); }
     }
   }
 }
-
 // ===== 기술 배우기 / 진화 =====
 async function learnNewMoves(m, battle) {
   const sp = SPECIES[m.sp];

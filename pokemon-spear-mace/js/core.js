@@ -45,8 +45,8 @@ function mix(a, b, t) { const A = hex2rgb(a), B = hex2rgb(b); return rgb2hex(A[0
 
 // ----- 버전 테마 -----
 const THEMES = {
-  spear: { name: '스피어', main: '#2f6fd6', dark: '#13306b', light: '#dbe9ff', accent: '#f0c94a', bg1: '#0b1d44', bg2: '#3f8ef0', text: '#14223f' },
-  mace: { name: '메이스', main: '#c43a2c', dark: '#5c1410', light: '#ffe2d8', accent: '#d99a3c', bg1: '#3a0d09', bg2: '#e0583f', text: '#3a1410' },
+  spear: { name: '스피어', ring: '#7aa0e0', ring2: '#c8dcf8', bring: '#6890c8', main: '#2f6fd6', dark: '#13306b', light: '#dbe9ff', accent: '#f0c94a', bg1: '#0b1d44', bg2: '#3f8ef0', text: '#14223f' },
+  mace: { name: '메이스', ring: '#e08870', ring2: '#f8d0c0', bring: '#d07050', main: '#c43a2c', dark: '#5c1410', light: '#ffe2d8', accent: '#d99a3c', bg1: '#3a0d09', bg2: '#e0583f', text: '#3a1410' },
 };
 let THEME = THEMES.spear;
 
@@ -119,12 +119,28 @@ window.addEventListener('keydown', () => Sfx.unlock(), { once: true });
 window.addEventListener('pointerdown', () => Sfx.unlock(), { once: true });
 
 // ----- 텍스트 -----
-const FONT = '"Galmuri11","DungGeunMo","Neo둥근모","Nanum Gothic","NanumGothic","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
-function setFont(size = 8, bold = true) { ctx.font = `${bold ? '700' : '400'} ${size}px ${FONT}`; }
-function txt(s, x, y, color = '#202020', size = 8, align = 'left', shadow = 'rgba(0,0,0,0.18)') {
-  setFont(size); ctx.textAlign = align; ctx.textBaseline = 'top';
-  if (shadow) { ctx.fillStyle = shadow; ctx.fillText(s, x + 0.6, y + 0.6); }
-  ctx.fillStyle = color; ctx.fillText(s, x, y);
+// 한글 도트 폰트(Galmuri, OFL) — 크기마다 설계 크기에 맞춰 선명하게 그린다
+const FONT_FALLBACK = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+function fontFor(size) {
+  if (size >= 18) return ['22px "GalmuriB11",' + FONT_FALLBACK, 22];
+  if (size >= 10) return ['11px "GalmuriB11",' + FONT_FALLBACK, 11];
+  if (size >= 8) return ['9px "Galmuri9",' + FONT_FALLBACK, 9];
+  return ['7px "Galmuri7",' + FONT_FALLBACK, 7];
+}
+function setFont(size = 8) { ctx.font = fontFor(size)[0]; }
+function lum(hex) { if (!hex || hex[0] !== '#') return 0.5; const [r, g, b] = hex2rgb(hex); return (r * 0.3 + g * 0.59 + b * 0.11) / 255; }
+function txt(s, x, y, color = '#404048', size = 8, align = 'left', shadow) {
+  s = String(s); setFont(size); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  let w = ctx.measureText(s).width;
+  let X = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  X = Math.round(X); const Y = Math.round(y);
+  if (shadow === undefined) shadow = lum(color) < 0.55 ? '#d0d0c8' : '#606878';
+  if (shadow) {
+    ctx.fillStyle = shadow;
+    if (fontFor(size)[1] >= 11) { ctx.fillText(s, X + 1, Y); ctx.fillText(s, X, Y + 1); }
+    ctx.fillText(s, X + 1, Y + 1);
+  }
+  ctx.fillStyle = color; ctx.fillText(s, X, Y);
 }
 function wrapText(s, maxW, size = 8) {
   setFont(size); const out = [];
@@ -135,7 +151,7 @@ function wrapText(s, maxW, size = 8) {
       const test = line + wd;
       if (ctx.measureText(test).width > maxW && line.trim()) {
         out.push(line.trimEnd()); line = wd.trimStart();
-        while (ctx.measureText(line).width > maxW) { // 매우 긴 단어는 글자 단위로
+        while (ctx.measureText(line).width > maxW) {
           let i = line.length; while (i > 1 && ctx.measureText(line.slice(0, i)).width > maxW) i--;
           out.push(line.slice(0, i)); line = line.slice(i);
         }
@@ -148,15 +164,33 @@ function wrapText(s, maxW, size = 8) {
 
 // ----- 창 그리기 -----
 function rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
+// 안티앨리어싱 없는 도트 타원
+function pell(cx, cy, rx, ry, c) {
+  ctx.fillStyle = c; cx = Math.round(cx); cy = Math.round(cy);
+  for (let y = -ry; y <= ry; y++) { const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / (ry + 0.5)) ** 2))); if (hw > 0) ctx.fillRect(cx - hw, cy + y, hw * 2, 1); }
+}
+function pball(x, y, col) { pell(x, y, 4, 4, '#303038'); pell(x, y, 3, 3, '#f8f8f8'); ctx.fillStyle = col; for (let yy = -3; yy < 0; yy++) { const hw = Math.round(3 * Math.sqrt(1 - ((yy + 0.5) / 3.5) ** 2)); ctx.fillRect(Math.round(x) - hw, Math.round(y) + yy, hw * 2, 1); } rect(Math.round(x) - 3, Math.round(y), 6, 1, '#303038'); rect(Math.round(x) - 1, Math.round(y) - 1, 2, 2, '#f8f8f8'); rect(Math.round(x) - 2, Math.round(y) - 3, 1, 1, shade(col, 0.5)); }
+// 모서리를 깎은 도트 사각형
+function rrect(x, y, w, h, c, r = 2) {
+  ctx.fillStyle = c;
+  for (let i = 0; i < r; i++) { const cut = r - i - (i === r - 1 ? 0 : 0); ctx.fillRect(x + cut, y + i, w - cut * 2, 1); ctx.fillRect(x + cut, y + h - 1 - i, w - cut * 2, 1); }
+  ctx.fillRect(x, y + r, w, h - r * 2);
+}
+// GBA 시절 말풍선처럼: 회색 외곽 + 색 테두리 + 흰 바탕
 function box(x, y, w, h, style = 'normal') {
   const t = THEME;
-  if (style === 'dark') { rect(x, y, w, h, '#1b1e2b'); rect(x + 1, y + 1, w - 2, h - 2, '#2c3146'); return; }
-  rect(x + 1, y, w - 2, h, t.dark); rect(x, y + 1, w, h - 2, t.dark);
-  rect(x + 1, y + 1, w - 2, h - 2, t.main);
-  rect(x + 3, y + 3, w - 6, h - 6, t.light);
-  rect(x + 4, y + 4, w - 8, h - 8, '#fbfbf8');
+  if (style === 'battle') { rrect(x, y, w, h, '#303840', 3); rrect(x + 1, y + 1, w - 2, h - 2, t.bring, 2); rrect(x + 3, y + 3, w - 6, h - 6, '#283850', 1); rect(x + 4, y + 4, w - 8, 1, '#3a4a68'); return; }
+  if (style === 'dark') { rrect(x, y, w, h, '#202838', 2); rrect(x + 1, y + 1, w - 2, h - 2, '#38485e', 2); return; }
+  rrect(x, y, w, h, '#585868', 3);
+  rrect(x + 1, y + 1, w - 2, h - 2, t.ring, 2);
+  rrect(x + 3, y + 3, w - 6, h - 6, t.ring2, 1);
+  rrect(x + 4, y + 4, w - 8, h - 8, '#f8f8f8', 1);
 }
-function cursor(x, y) { ctx.fillStyle = THEME.dark; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 5, y + 3.5); ctx.lineTo(x, y + 7); ctx.fill(); }
+function cursor(x, y) {
+  x = Math.round(x); y = Math.round(y);
+  for (let i = 0; i < 4; i++) { rect(x, y + i, i + 1, 1, '#404048'); rect(x, y + 6 - i, i + 1, 1, '#404048'); }
+  rect(x, y + 3, 4, 1, '#404048'); rect(x + 1, y + 7, 3, 1, '#c8c8c0');
+}
 
 // ----- 위젯 시스템 -----
 const UI = {
@@ -169,7 +203,7 @@ const UI = {
 // 메시지 상자
 class TextBox {
   constructor(text, opt = {}) {
-    this.lines = wrapText(text, 226, 9);
+    this.lines = wrapText(text, 228, 11);
     this.page = 0; this.chars = 0; this.opt = opt; this.t = 0;
   }
   pageLines() { return this.lines.slice(this.page * 2, this.page * 2 + 2); }
@@ -186,14 +220,16 @@ class TextBox {
     else UI.close(this);
   }
   draw() {
-    box(2, 144, 252, 46);
+    const inBattle = typeof Battle !== 'undefined' && Game.scene instanceof Battle;
+    if (inBattle) box(0, 144, 256, 48, 'battle'); else box(2, 142, 252, 48);
     let n = Math.floor(this.chars);
     this.pageLines().forEach((l, i) => {
       const s = l.slice(0, Math.max(0, n)); n -= l.length;
-      txt(s, 12, 152 + i * 15, '#2a2a2a', 9);
+      txt(s, inBattle ? 11 : 12, (inBattle ? 151 : 150) + i * 16, inBattle ? '#f8f8f8' : '#404048', 11);
     });
     if (this.chars >= this.pageLines().join('').length && !this.opt.auto && (Date.now() / 300 | 0) % 2) {
-      ctx.fillStyle = THEME.main; ctx.beginPath(); ctx.moveTo(240, 179); ctx.lineTo(246, 179); ctx.lineTo(243, 183); ctx.fill();
+      const c = inBattle ? '#f8f8f8' : '#e05040';
+      for (let i = 0; i < 4; i++) rect(239 + i, 178 + i, 7 - i * 2, 1, c);
     }
   }
 }
@@ -204,14 +240,14 @@ async function sayAll(arr) { for (const t of arr) await say(t); }
 class Menu {
   constructor(items, opt = {}) {
     this.items = items; this.i = opt.start || 0; this.opt = opt;
-    setFont(9);
+    setFont(10);
     const mw = Math.max(...items.map(s => ctx.measureText(typeof s === 'string' ? s : s.label).width));
-    this.w = opt.w || Math.ceil(mw) + 28;
-    this.rowH = 14;
-    this.maxRows = opt.rows || Math.min(items.length, 9);
+    this.w = opt.w || Math.ceil(mw) + 30;
+    this.rowH = 16;
+    this.maxRows = opt.rows || Math.min(items.length, 8);
     this.h = this.maxRows * this.rowH + 12;
-    this.x = opt.x !== undefined ? opt.x : W - this.w - 4;
-    this.y = opt.y !== undefined ? opt.y : (opt.above ? 142 - this.h : 4);
+    this.x = opt.x !== undefined ? Math.max(2, Math.min(opt.x, W - this.w - 2)) : W - this.w - 4;
+    this.y = opt.y !== undefined ? Math.min(opt.y, 140 - this.h) : (opt.above ? 140 - this.h : 4);
     this.scroll = 0;
   }
   label(it) { return typeof it === 'string' ? it : it.label; }
@@ -233,8 +269,8 @@ class Menu {
     for (let r = 0; r < this.maxRows; r++) {
       const k = r + this.scroll; const it = this.items[k]; if (it === undefined) break;
       const y = this.y + 7 + r * this.rowH;
-      txt(this.label(it), this.x + 15, y, it.disabled ? '#999' : '#2a2a2a', 9);
-      if (k === this.i) cursor(this.x + 7, y + 2);
+      txt(this.label(it), this.x + 16, y, it.disabled ? '#a0a0a0' : '#404048', 10);
+      if (k === this.i) cursor(this.x + 8, y + 2);
     }
     if (this.scroll > 0) txt('▲', this.x + this.w - 12, this.y + 3, THEME.main, 7);
     if (this.scroll + this.maxRows < this.items.length) txt('▼', this.x + this.w - 12, this.y + this.h - 10, THEME.main, 7);
@@ -266,8 +302,9 @@ function tickWaits(dt) { for (let i = Waits.length - 1; i >= 0; i--) { Waits[i].
 
 // HP 막대
 function hpBar(x, y, w, frac) {
-  rect(x, y, w + 2, 4, '#3a3a3a');
-  rect(x + 1, y + 1, w, 2, '#5d5d5d');
-  const c = frac > 0.5 ? '#48d068' : frac > 0.2 ? '#f0c030' : '#f05038';
-  rect(x + 1, y + 1, Math.max(0, Math.round(w * frac)), 2, c);
+  x = Math.round(x); y = Math.round(y);
+  rect(x, y, w + 2, 5, '#384048'); rect(x + 1, y + 1, w, 3, '#485868');
+  const [c1, c2] = frac > 0.5 ? ['#70f8a8', '#58d080'] : frac > 0.2 ? ['#f8e038', '#c8a808'] : ['#f85838', '#a84048'];
+  const fw = Math.max(frac > 0 ? 1 : 0, Math.round(w * clamp(frac, 0, 1)));
+  rect(x + 1, y + 1, fw, 1, c1); rect(x + 1, y + 2, fw, 2, c2);
 }

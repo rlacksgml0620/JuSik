@@ -281,10 +281,12 @@ class Overworld {
       if (c === ',' && x === G.x && y === G.y && !this.moving) { }
     }
     for (const b of RT.m.b || []) ctx.drawImage(buildingImg(b[0], b[3] || {}), b[1] * 16 - cx, b[2] * 16 - cy);
-    // 캐릭터 정렬
+    // 캐릭터 + 나무 정렬 (나무는 윗칸을 덮어 깊이감을 준다)
     const ents = RT.npcs.filter(npcVisible).map(n => ({ y: n.y * 16 + n.oy, n })); ents.push({ y: this.py, p: true });
+    for (let y = Math.max(0, y0); y <= Math.min(RT.h - 1, y0 + 13); y++) for (let x = Math.max(0, x0); x <= Math.min(RT.w - 1, x0 + 17); x++) { const ch = RT.tiles[y][x]; if (OBJ_TILES.has(ch)) ents.push({ y: y * 16 + 0.5, obj: ch, x, ty: y }); }
     ents.sort((a, b) => a.y - b.y);
     for (const e of ents) {
+      if (e.obj) { ctx.drawImage(objImg(e.obj, theme), e.x * 16 - cx, e.ty * 16 - cy - 12); continue; }
       if (e.p) { ctx.drawImage(charImg('player', G.dir, this.frame), Math.round(this.px - cx), Math.round(this.py - cy - 4)); const t = RT.tiles[G.y][G.x]; if (t === ',' && !this.moving && theme !== 'tomato') ctx.drawImage(tileImg(',', theme, 0), 0, 10, 16, 6, Math.round(this.px - cx), Math.round(this.py - cy) + 10, 16, 6); continue; }
       const n = e.n, X = Math.round(n.x * 16 + n.ox - cx), Y = Math.round(n.y * 16 + n.oy - cy);
       if (n.item) { ctx.fillStyle = '#20202a'; ctx.beginPath(); ctx.arc(X + 8, Y + 9, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#e83a3a'; ctx.beginPath(); ctx.arc(X + 8, Y + 9, 4, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#f6f6f6'; ctx.beginPath(); ctx.arc(X + 8, Y + 9, 4, 0, Math.PI); ctx.fill(); rect(X + 4, Y + 8.6, 8, 0.8, '#20202a'); continue; }
@@ -643,6 +645,7 @@ class HallScene {
 async function hallOfFame() { Sfx.play('lvl'); await UI.push(new HallScene()); }
 
 // ===== 시작 =====
+try { ['11px GalmuriB11', '9px Galmuri9', '7px Galmuri7'].forEach(f => document.fonts.load(f, '가A')); } catch (e) { }
 Game.scene = new Title();
 THEME = THEMES.spear;
 requestAnimationFrame(loop);
