@@ -3,6 +3,7 @@
 // 템플릿은 64 좌표계로 쓰고, 96x96 격자(1.5배)에 그려 픽셀 밀도를 높인다.
 // 5단계 음영 + 경계 디더 + 부위 색에 맞춘 외곽선(sel-out) + 큰 눈.
 const SN = 96, K = SN / 64;
+let SQ = 4; // 도형 각짐 정도(2=원, 클수록 네모)
 class Grid {
   constructor() { this.c = new Uint16Array(SN * SN); this.part = new Uint16Array(SN * SN); this.pid = 1; this.pal = [null]; this.idx = {}; this.base = [null]; this.fixed = new Uint8Array(SN * SN); }
   col(hex, baseHex) { const k = hex + '|' + (baseHex || hex); if (this.idx[k] === undefined) { this.idx[k] = this.pal.length; this.pal.push(hex); this.base.push(baseHex || hex); } return this.idx[k]; }
@@ -21,14 +22,14 @@ class Pen {
     const T = o.flat ? [0, 0, 0, 0, 0].map(() => g.col(hex, hex)) : g.tones(hex);
     const X = this.X(cx), Y = this.Y(cy), RX = Math.max(0.7, rx * this.s * this.w * K), RY = Math.max(0.7, ry * this.s * K);
     for (let y = Math.floor(Y - RY); y <= Math.ceil(Y + RY); y++) for (let x = Math.floor(X - RX); x <= Math.ceil(X + RX); x++) {
-      const nx = (x + 0.5 - X) / RX, ny = (y + 0.5 - Y) / RY; const r2 = nx * nx + ny * ny;
+      const nx = (x + 0.5 - X) / RX, ny = (y + 0.5 - Y) / RY; const q = o.round ? 2 : SQ; const r2 = Math.abs(nx) ** q + Math.abs(ny) ** q;
       if (r2 > 1) continue;
-      if (o.hole && ((x + 0.5 - X) / (RX * o.hole)) ** 2 + ((y + 0.5 - Y) / (RY * o.hole)) ** 2 < 1) continue;
+      if (o.hole && Math.abs((x + 0.5 - X) / (RX * o.hole)) ** q + Math.abs((y + 0.5 - Y) / (RY * o.hole)) ** q < 1) continue;
       const lx = this.flip ? -nx : nx; const d = lx * 0.5 + ny * 0.85; const dith = (x + y) & 1;
       let t = 0;
-      if (d > 0.7 && r2 > 0.6) t = 4;
+      if (d > 0.62 && r2 > 0.5) t = 4;
       else if (d > 0.34 || (d > 0.27 && dith)) t = 1;
-      else if (((lx + 0.36) / 0.24) ** 2 + ((ny + 0.5) / 0.17) ** 2 < 1) t = 3;
+      else if (Math.abs((lx + 0.4) / 0.22) ** 4 + Math.abs((ny + 0.55) / 0.14) ** 4 < 1) t = 3;
       else if (d < -0.42 || (d < -0.36 && dith)) t = 2;
       g.put(x, y, T[t]);
     }
@@ -123,9 +124,9 @@ function drawEyes(P, A, style, C, side) {
       const rx = R * (style === 'cyclops' ? 1.25 : 0.82), ry = R * (style === 'cyclops' ? 1.25 : 1.12);
       const Ri = Math.ceil(Math.max(rx, ry)) + 1;
       for (let y = -Ri; y <= Ri; y++) for (let x = -Ri; x <= Ri; x++) {
-        const nx = (x + 0.5) / (rx + 0.5), ny = (y + 0.5) / (ry + 0.5); const r2 = nx * nx + ny * ny; if (r2 > 1) continue;
-        let c = r2 > 0.62 ? dark : ny > 0.05 ? iris : shade(iris, -0.5);
-        if (ny > 0.45 && r2 <= 0.62) c = shade(iris, 0.35);
+        const nx = (x + 0.5) / (rx + 0.5), ny = (y + 0.5) / (ry + 0.5); const r2 = Math.abs(nx) ** 3.2 + Math.abs(ny) ** 3.2; if (r2 > 1) continue;
+        let c = r2 > 0.55 ? dark : ny > 0.05 ? iris : shade(iris, -0.5);
+        if (ny > 0.45 && r2 <= 0.55) c = shade(iris, 0.35);
         if (style === 'owl' && r2 > 0.2) c = r2 > 0.75 ? dark : '#f8d838';
         put(x, y, c);
       }
@@ -688,6 +689,120 @@ const LEGEND = {
   },
 };
 
+// ----- 직접 디자인한 포켓몬 (각진 다각형 위주) -----
+const CUSTOM = {
+  basilling(P, C, A) {
+    const G = '#58c048', Gd = '#3f9a3a', Cr = '#eaf5b8', Lf = '#7ae05a', Ld = '#2f8a3a';
+    A.front = true; A.head = { x: 32, y: 28, r: 12 }; A.eyes = [[26.5, 29, 3.4], [37.5, 29, 3.4]]; A.mouth = [32, 35.6]; A.cheek = true;
+    P.poly([[38, 50], [48, 47], [54, 40], [53, 48], [45, 55]], Gd);
+    P.poly([[52, 42], [60, 32], [59.5, 43], [55, 46]], Lf); P.line(53, 44, 59, 34, Ld, 0.3);
+    P.poly([[22, 55], [29, 55], [29.5, 60.6], [20.6, 60.6]], Gd); P.poly([[35, 55], [42, 55], [43.4, 60.6], [34.5, 60.6]], Gd);
+    P.poly([[23, 40], [41, 40], [43, 56], [21, 56]], G);
+    P.poly([[27, 43], [37, 43], [38.5, 55], [25.5, 55]], Cr);
+    P.poly([[18.5, 42], [24, 41], [24.5, 48], [18.5, 49]], G); P.poly([[45.5, 42], [40, 41], [39.5, 48], [45.5, 49]], G);
+    P.poly([[16, 24.5], [21, 27], [20.5, 33], [14.5, 31]], Lf); P.poly([[48, 24.5], [43, 27], [43.5, 33], [49.5, 31]], Lf);
+    P.poly([[19, 22], [24, 16], [40, 16], [45, 22], [45, 35], [41, 41], [23, 41], [19, 35]], G);
+    P.line(32, 16.5, 32, 10.5, Ld, 0.7);
+    P.poly([[32, 11], [38.5, 4], [41.5, 9], [34, 13]], Lf); P.poly([[32, 11], [25.5, 5], [22.5, 9], [30, 13]], shade(Lf, 0.12));
+  },
+  pestodon(P, C, A) {
+    const G = '#46a845', Gd = '#2e7f36', Cr = '#e3f2a4', Lf = '#78d858', Cl = '#f4f0dc';
+    A.front = true; A.head = { x: 32, y: 22, r: 12 }; A.eyes = [[26, 23, 3], [38, 23, 3]]; A.mouth = [32, 32.5];
+    P.poly([[42, 50], [54, 48], [61, 39], [59, 50], [48, 56]], Gd); P.poly([[58, 41], [63, 30], [63.5, 43]], Lf);
+    for (const sg of [-1, 1]) { const m = x => 32 + (x - 32) * sg; P.poly([[m(18), 30], [m(9), 25], [m(16), 36]], Lf); P.poly([[m(18), 40], [m(9), 40], [m(17), 47]], Lf); }
+    P.poly([[20, 53], [29, 53], [30, 60.6], [18, 60.6]], Gd); P.poly([[35, 53], [44, 53], [46, 60.6], [34, 60.6]], Gd);
+    P.poly([[21, 35], [43, 35], [46, 54], [18, 54]], G);
+    P.poly([[26, 38], [38, 38], [40, 53], [24, 53]], Cr);
+    for (const sg of [-1, 1]) { const m = x => 32 + (x - 32) * sg; P.poly([[m(14.5), 38], [m(21), 37], [m(22), 47], [m(15.5), 48]], G); for (const k of [0, 2]) P.poly([[m(15.5 + k), 48], [m(16.5 + k), 51], [m(17.5 + k), 48]], Cl); }
+    P.poly([[18, 18], [24, 11], [40, 11], [46, 18], [47, 29], [42, 36], [22, 36], [17, 29]], G);
+    P.poly([[22, 29], [42, 29], [40, 35.5], [24, 35.5]], shade(G, 0.18));
+    for (const [x, h] of [[26, 6], [32, 3], [38, 6]]) P.poly([[x - 2.5, 11.5], [x, h], [x + 2.5, 11.5]], Lf);
+  },
+  basilisk(P, C, A) {
+    const G = '#2f9a42', Gd = '#1f7032', Cr = '#d9f08a', Lf = '#7be36b', Au = '#e8b83a';
+    A.side = true; A.head = { x: 14, y: 26, r: 9 }; A.eyes = [[14.5, 25.5, 2.8]]; A.mouth = [6, 31];
+    P.poly([[46, 37], [56, 33], [61, 23], [60, 35], [50, 44]], Gd); P.poly([[59, 25], [63, 13], [63.6, 27]], Lf);
+    P.poly([[40, 44], [45, 44], [46, 59], [40.5, 59]], Gd); P.poly([[24, 44], [29, 44], [28.5, 59], [23.5, 59]], Gd);
+    P.poly([[22, 31], [48, 29], [53, 38], [48, 48], [24, 48], [18, 40]], G);
+    P.poly([[24, 44], [46, 44], [44, 48], [26, 48]], Cr);
+    for (const x of [27, 33, 39, 45]) P.poly([[x - 2.6, 31], [x + 0.5, 23.5], [x + 2.6, 30.5]], Au);
+    P.poly([[20, 44], [26, 44], [26, 59.5], [19, 59.5]], G); P.poly([[37, 45], [43, 45], [44, 59.5], [37, 59.5]], G);
+    for (const [x, y] of [[19, 59.5], [37, 59.5]]) for (const k of [0, 2.2, 4.4]) P.poly([[x + k, y - 1], [x + k - 1, y + 1], [x + k + 1, y - 1]], '#f4f0dc');
+    P.poly([[19, 25], [11, 17], [15, 28]], Lf); P.poly([[22, 23], [18, 11], [25, 19]], Lf); P.poly([[26, 24], [28, 13], [30, 25]], Lf); P.poly([[22, 34], [14, 38], [24, 38]], Lf);
+    P.poly([[3, 26], [9, 19.5], [21, 19], [25, 24], [24.5, 32.5], [17, 35.5], [5, 33.5]], G);
+    P.line(5, 31, 15, 32, Gd, 0.35);
+    P.poly([[10, 19.6], [11, 13], [14, 17], [16.5, 11.5], [19, 17], [21.5, 13], [22.5, 19.6]], Au); P.dot(16.5, 16.5, '#e83040', 1.2);
+  },
+  mokaccino(P, C, A) {
+    const Br = '#9a6a44', Bd = '#6e4830', Cr = '#f2dcc0', Fl = '#ff7b22', St = '#c4c8d6', Sd = '#8a8ea0';
+    A.front = true; A.head = { x: 32, y: 27, r: 12 }; A.eyes = [[27.5, 28.8, 2.8], [36.5, 28.8, 2.8]]; A.mouth = [32, 32.6];
+    for (const [x, y, r] of [[9, 4, 2.5], [6, 0, 2]]) P.ell(x, y, r, r, '#f2f2f6', { flat: true });
+    for (const sg of [-1, 1]) { const m = x => 32 + (x - 32) * sg; P.poly([[m(21), 56], [m(29), 56], [m(29.5), 60.6], [m(20), 60.6]], Fl); P.poly([[m(22.5), 53], [m(28.5), 53], [m(28.5), 56.5], [m(22.5), 56.5]], Bd); }
+    P.poly([[22, 34], [42, 34], [44, 54], [20, 54]], Br);
+    P.poly([[26, 37], [38, 37], [39, 53], [25, 53]], Cr);
+    for (const sg of [-1, 1]) { const m = x => 32 + (x - 32) * sg; P.poly([[m(16.5), 35], [m(22), 35], [m(21), 45], [m(14.5), 43]], Br); }
+    P.poly([[20, 21], [44, 21], [45, 35], [19, 35]], Br);
+    P.poly([[23.5, 25], [40.5, 25], [39.5, 35], [24.5, 35]], Cr);
+    P.poly([[44, 10], [50, 11.5], [49, 20], [45, 19]], Sd);
+    P.poly([[19, 13], [11, 8.5], [13, 15], [20, 17]], St);
+    P.poly([[22, 8], [42, 8], [45, 21], [19, 21]], St);
+    P.poly([[18, 19.5], [46, 19.5], [46, 22.5], [18, 22.5]], Sd);
+    P.poly([[30, 3.5], [34, 3.5], [34, 8], [30, 8]], '#3a3a48');
+  },
+  espressimo(P, C, A) {
+    const St = '#c6cad8', Sd = '#868a9c', Br = '#6a4430', Cp = '#c8401a', Fl = '#ff7b22', Y = '#ffd84a', Dk = '#2a2030';
+    A.front = true; A.eyes = [];
+    P.poly([[20, 22], [44, 22], [53, 58], [11, 58]], Cp); P.poly([[24, 36], [40, 36], [46, 58], [18, 58]], shade(Cp, -0.25));
+    for (const sg of [-1, 1]) { const m = x => 32 + (x - 32) * sg; P.poly([[m(25), 40], [m(31), 40], [m(31), 56], [m(24), 56]], St); P.poly([[m(23), 55], [m(31), 55], [m(31.5), 60.6], [m(21.5), 60.6]], Br); P.poly([[m(24.5), 46], [m(31), 46], [m(31), 48.5], [m(24.5), 48.5]], Sd); }
+    P.poly([[26, 33], [38, 33], [37, 41], [27, 41]], Br);
+    P.poly([[22, 20], [42, 20], [40.5, 30], [37, 35], [27, 35], [23.5, 30]], St);
+    P.poly([[29, 24], [35, 24], [35, 30], [29, 30]], Br); P.line(32, 24.5, 32, 29.5, Dk, 0.3);
+    for (const sg of [-1, 1]) {
+      const m = x => 32 + (x - 32) * sg;
+      P.poly([[m(16.5), 19.5], [m(24), 18.5], [m(25), 26], [m(15.5), 27]], St); P.poly([[m(18), 20], [m(20), 16], [m(22), 20]], Fl);
+      P.poly([[m(16.5), 27], [m(21.5), 27], [m(21.5), 36], [m(16.5), 36]], Br);
+      P.poly([[m(15.5), 35.5], [m(22.5), 35.5], [m(22.5), 42], [m(15.5), 42]], St);
+    }
+    P.poly([[41.5, 41], [46, 32], [49.5, 39], [46.5, 46]], Fl); P.poly([[43.5, 41], [46, 36], [47.5, 40], [45.5, 44]], Y, { flat: true });
+    P.poly([[21, 8], [13, 4], [15, 10], [22, 12]], St);
+    P.poly([[24, 4], [40, 4], [43, 19.5], [21, 19.5]], St);
+    P.poly([[23.5, 11], [40.5, 11], [40.5, 14.5], [23.5, 14.5]], Dk);
+    P.poly([[26, 12], [30.5, 12.4], [30.5, 13.6], [26, 13.4]], Fl, { flat: true }); P.poly([[38, 12], [33.5, 12.4], [33.5, 13.6], [38, 13.4]], Fl, { flat: true });
+    P.poly([[30, 0.6], [34, 0.6], [34, 4.2], [30, 4.2]], Dk);
+    for (const [x, y, r] of [[11, 2, 2.4], [8, -1, 1.8]]) P.ell(x, y, r, r, '#f2f2f6', { flat: true });
+  },
+  sepino(P, C, A) {
+    const B = '#7d8fe0', Bd = '#5a68c0', Lt = '#e6eaff', Pk = '#f2a6c6';
+    A.front = true; A.head = { x: 32, y: 26, r: 12 }; A.eyes = [[27, 29, 3.4], [37, 29, 3.4]]; A.mouth = [32, 36.4]; A.cheek = true;
+    [22, 27, 32, 37, 42].forEach((x, i) => { const c = (i - 2) * 1.6; P.poly([[x - 1.6, 40], [x + 1.6, 40], [x + 1 + c, 58.5], [x - 1 + c, 58.5]], i % 2 ? Bd : B); });
+    for (const sg of [-1, 1]) { const m = x => 32 + (x - 32) * sg; P.poly([[m(14), 24], [m(20.5), 21], [m(20.5), 39], [m(13), 35]], Lt); }
+    P.poly([[20, 14], [26, 8], [38, 8], [44, 14], [44, 36], [40, 42], [24, 42], [20, 36]], B);
+    P.poly([[26, 10], [38, 10], [36, 15], [28, 15]], Lt);
+  },
+  neropia(P, C, A) {
+    const B = '#5a68c4', Bd = '#3e4aa0', Lt = '#e6e8ff', Rd = '#d84a5a', Ink = '#1a1a2e', Wd = '#a8784a';
+    A.front = true; A.head = { x: 32, y: 26, r: 12 }; A.eyes = [[27, 28, 3], [37, 28, 3]]; A.mouth = [32, 35];
+    [21, 26, 31, 36].forEach((x, i) => { const c = (i - 1.5) * 1.8; P.poly([[x - 1.7, 40], [x + 1.7, 40], [x + 1 + c, 59], [x - 1 + c, 59]], i % 2 ? Bd : B); });
+    P.line(41, 41, 50, 30, B, 1.6); P.line(50, 30, 54, 16, Wd, 0.6); P.poly([[52.5, 15], [55.5, 9.5], [57, 15.5]], Ink);
+    for (const sg of [-1, 1]) { const m = x => 32 + (x - 32) * sg; P.poly([[m(13), 23], [m(20.5), 20], [m(20.5), 40], [m(12), 36]], Lt); }
+    P.poly([[20, 15], [26, 9], [38, 9], [44, 15], [44, 36], [40, 42], [24, 42], [20, 36]], B);
+    for (const [x, y] of [[24, 37], [40, 18], [38, 39]]) P.poly([[x - 1.5, y - 1], [x + 1.5, y - 1.5], [x + 1, y + 1.5], [x - 1.5, y + 1]], Ink);
+    P.poly([[18, 11], [38, 5.5], [47, 10], [42, 13.5], [21, 15]], Rd); P.poly([[30, 5], [32, 2.5], [34, 5]], Rd);
+  },
+  sepiarone(P, C, A) {
+    const B = '#3a3f8a', Bd = '#262a66', Lt = '#d8dcff', Au = '#d0a83a', Ink = '#121220', Nv = '#1a1e48';
+    A.front = true; A.head = { x: 32, y: 24, r: 12 }; A.eyes = [[26.5, 27, 3], [37.5, 27, 3]]; A.mouth = [32, 33];
+    P.poly([[15, 20], [49, 20], [57, 58], [7, 58]], Au); P.poly([[19, 24], [45, 24], [51, 58], [13, 58]], Nv);
+    [19, 24.5, 30, 34, 39.5, 45].forEach((x, i) => { const c = (i - 2.5) * 2.2; P.poly([[x - 1.9, 38], [x + 1.9, 38], [x + 1 + c, 60], [x - 1 + c, 60]], i % 2 ? Bd : B); });
+    P.line(46, 38, 55, 24, B, 1.7); P.line(55, 24, 58, 6, Au, 0.6); P.poly([[56.5, 6], [58.5, 0], [60.5, 6], [58.5, 9]], Ink);
+    for (const sg of [-1, 1]) { const m = x => 32 + (x - 32) * sg; P.poly([[m(11), 18], [m(19.5), 15], [m(19.5), 38], [m(10), 34]], Lt); }
+    P.poly([[19, 12], [25, 5], [39, 5], [45, 12], [45, 34], [40, 40], [24, 40], [19, 34]], B);
+    P.poly([[25, 7], [39, 7], [37, 12], [27, 12]], shade(B, 0.25));
+    P.poly([[16, 8], [38, 2], [49, 7], [43, 11], [19, 12]], Nv); P.dot(40, 6, Au, 1.6);
+  },
+};
+BODY.custom = (P, C, A, F) => CUSTOM[A.o](P, C, A, F);
+
 // ----- 특징(부품) -----
 // 각 특징은 [레이어, 그리기] (레이어: back=몸 뒤, body=몸 위, head=머리 위)
 const FEAT = {
@@ -826,7 +941,7 @@ function buildSprite(spId, opt = {}) {
       else if (es === 'angry') { for (let dx = -2; dx <= 2; dx++) P.px(mx + dx, my, dk); P.px(mx - 1, my + 1, '#ffffff'); P.px(mx + 1, my + 1, '#ffffff'); }
       else { for (let dx = -1; dx <= 1; dx++) P.px(mx + dx, my, dk); }
     }
-    if ((cute || feats.includes('cheeks')) && A.eyes && A.eyes.length >= 2 && !A.side) for (const [ex, ey, er] of A.eyes.slice(0, 2)) {
+    if ((cute || A.cheek || feats.includes('cheeks')) && A.eyes && A.eyes.length >= 2 && !A.side) for (const [ex, ey, er] of A.eyes.slice(0, 2)) {
       const X = Math.round(P.X(ex + (ex < 32 ? -1.6 : 1.6))), Y = Math.round(P.Y(ey + (er || 2.6) * 1.4));
       for (const [dx, dy] of [[-1, 0], [0, 0], [1, 0], [0, 1], [-1, 1], [1, 1], [2, 0], [-2, 0]]) if (g.get(X + dx, Y + dy)) P.px(X + dx, Y + dy, (dx + dy) & 1 ? '#ff9ab8' : '#ff7aa0');
     }
