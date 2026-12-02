@@ -1,7 +1,7 @@
 'use strict';
 // ===== 공용 화면들 =====
 function typeTag(t, x, y, w = 34) { rect(x, y, w, 10, TYPES[t].c); rect(x, y + 9, w, 1, shade(TYPES[t].c, -0.3)); txt(TYPES[t].n, x + w / 2, y + 1, '#fff', 7, 'center', 'rgba(0,0,0,0.35)'); }
-function monIcon(m, x, y, size = 28) { const img = buildSprite(m.sp || m, { shiny: m.shiny }); ctx.drawImage(img, x, y, size, size); }
+function monIcon(m, x, y, size = 32) { y -= 3; const img = buildSprite(m.sp || m, { shiny: m.shiny }); ctx.drawImage(img, x, y, size, size); }
 function bgPanel(c1, c2) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, c1 || THEME.bg2); g.addColorStop(1, c2 || THEME.bg1); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
 
 // ---------- 파티 ----------
@@ -69,7 +69,7 @@ class SummaryScreen {
     bgPanel(shade(TYPES[sp.types[0]].c, 0.2), shade(TYPES[sp.types[0]].c, -0.45));
     rect(0, 0, W, 16, 'rgba(0,0,0,0.35)'); txt(this.page ? '기술' : '포켓몬 정보', 8, 4, '#fff', 8); txt('◀ ▶', 248, 4, '#fff', 7, 'right');
     rect(6, 22, 92, 92, 'rgba(255,255,255,0.85)');
-    ctx.drawImage(buildSprite(m.sp, { shiny: m.shiny }), 14, 26, 76, 76);
+    ctx.drawImage(buildSprite(m.sp, { shiny: m.shiny }), 20, 34, 64, 64);
     if (m.shiny) txt('★', 90, 24, '#e8a020', 8, 'left', null);
     txt('No.' + String(sp.no).padStart(3, '0'), 8, 118, '#fff', 7); txt(monName(m), 8, 128, '#fff', 9);
     txt('Lv' + m.lv, 96, 128, '#fff', 8, 'right');
@@ -213,7 +213,7 @@ class BoxList {
   draw() {
     bgPanel('#4a7a5a', '#1a3a2a'); txt('PC 박스  (' + G.box.length + ')', 8, 6, '#fff', 9);
     for (let r = 0; r < 8; r++) { const k = this.scroll + r; const m = G.box[k]; if (!m) break; const y = 22 + r * 20; rect(6, y, 140, 18, k === this.i ? THEME.accent : '#e8f0e8'); monIcon(m, 8, y - 4, 22); txt(monName(m), 34, y + 5, '#222', 8); txt('Lv' + m.lv, 140, y + 5, '#444', 7, 'right'); }
-    const m = G.box[this.i]; if (m) { rect(156, 22, 92, 92, 'rgba(255,255,255,0.85)'); ctx.drawImage(buildSprite(m.sp, { shiny: m.shiny }), 162, 26, 80, 80); SPECIES[m.sp].types.forEach((t, j) => typeTag(t, 160 + j * 40, 120)); }
+    const m = G.box[this.i]; if (m) { rect(156, 22, 92, 92, 'rgba(255,255,255,0.85)'); ctx.drawImage(buildSprite(m.sp, { shiny: m.shiny }), 170, 36, 64, 64); SPECIES[m.sp].types.forEach((t, j) => typeTag(t, 160 + j * 40, 120)); }
   }
 }
 
@@ -235,7 +235,7 @@ class DexScreen {
     const id = DEX[this.i], sp = SPECIES[id], seen = G.seen[id], caught = G.caught[id];
     if (this.detail) {
       rect(0, 0, W, H, '#f6f2ea'); rect(0, 0, W, 18, '#e84a3a'); txt('No.' + String(sp.no).padStart(3, '0') + '  ' + sp.name, 8, 4, '#fff', 9);
-      rect(8, 24, 100, 100, '#fff'); ctx.drawImage(buildSprite(id), 14, 28, 90, 90);
+      rect(8, 24, 100, 100, '#fff'); ctx.drawImage(buildSprite(id), 10, 26, 96, 96);
       sp.types.forEach((t, j) => typeTag(t, 120 + j * 40, 28));
       const names = ['HP', '공', '방', '특공', '특방', '스피드'];
       if (caught) names.forEach((n, k) => { txt(n, 120, 46 + k * 12, '#555', 7); rect(148, 48 + k * 12, Math.min(96, sp.base[k] * 0.6), 6, TYPES[sp.types[0]].c); txt(String(sp.base[k]), 248, 46 + k * 12, '#333', 7, 'right'); });
@@ -247,7 +247,7 @@ class DexScreen {
     }
     const sc = Object.keys(G.seen).length, cc = Object.keys(G.caught).length;
     txt('비탈리아 도감', 8, 5, '#fff', 9); txt('발견 ' + sc + '  포획 ' + cc + ' / ' + DEX.length, 248, 6, '#fff', 7, 'right');
-    rect(130, 22, 120, 120, '#f6f2ea'); if (seen) ctx.drawImage(buildSprite(id), 136, 26, 108, 108); else { ctx.globalAlpha = 0.25; ctx.drawImage(silhouette(buildSprite(id), '#000'), 136, 26, 108, 108); ctx.globalAlpha = 1; }
+    rect(130, 22, 120, 120, '#f6f2ea'); if (seen) ctx.drawImage(buildSprite(id), 142, 34, 96, 96); else { ctx.globalAlpha = 0.25; ctx.drawImage(silhouette(buildSprite(id), '#000'), 142, 34, 96, 96); ctx.globalAlpha = 1; }
     for (let r = 0; r < 10; r++) {
       const k = this.scroll + r; const sid = DEX[k]; if (!sid) break; const y = 22 + r * 15;
       rect(6, y, 120, 14, k === this.i ? THEME.accent : '#f6f2ea');

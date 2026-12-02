@@ -80,11 +80,11 @@ class Battle {
     const plat = (cx, cy, rx, ry) => { pell(cx, cy + 1, rx + 1, ry + 1, PL[2]); pell(cx, cy, rx, ry, PL[0]); pell(cx - 4, cy - 2, rx - 10, ry - 4, PL[1]); for (let i = 0; i < 7; i++) rect(Math.round(cx - rx * 0.6 + i * rx * 0.2), Math.round(cy - 1 + (i % 3)), 3, 1, PL[2]); };
     plat(188 + ent * 120, 72, 50, 12);
     plat(66 - ent * 120, 140, 62, 14);
-    if (this.o.boss === 2 && this.intro === 0) { const leg = G.version === 'spear' ? 'lancea' : 'majesta'; for (let r = 30; r > 0; r -= 6) pell(124, 64, r, r, G.version === 'spear' ? 'rgba(122,240,255,0.12)' : 'rgba(255,138,58,0.12)'); ctx.drawImage(buildSprite(leg), 98, Math.round(38 + Math.sin(this.t / 400) * 2), 52, 52); }
+    if (this.o.boss === 2 && this.intro === 0) { const leg = G.version === 'spear' ? 'lancea' : 'majesta'; for (let r = 30; r > 0; r -= 6) pell(124, 64, r, r, G.version === 'spear' ? 'rgba(122,240,255,0.12)' : 'rgba(255,138,58,0.12)'); ctx.drawImage(buildSprite(leg), 92, Math.round(30 + Math.sin(this.t / 400) * 2), 64, 64); }
     // 상대
     if (this.showTrainer && this.trainerImg) { const img = trainerBig(this.trainerImg, TRAINERS[this.o.trainer].over); ctx.drawImage(img, Math.round(164 + ent * 120 + (this.trSlide || 0)), 14, 48, 60); }
     else this.drawMon(this.F, 'f', 156 + ent * 120, 12, 1);
-    if (this.showPlayer && this.P.mon && this.anim.p.vis && this.playerOut) this.drawMon(this.P, 'p', 22 - ent * 120, 62, 1.25);
+    if (this.showPlayer && this.P.mon && this.anim.p.vis && this.playerOut) this.drawMon(this.P, 'p', 14 - ent * 120, 48, 1.5);
     else if (!this.playerOut) { const img = trainerBig('player'); ctx.drawImage(img, Math.round(30 - ent * 120 - (this.plSlide || 0)), 80, 48, 60); }
     if (this.ball) pball(this.ball.x, this.ball.y, this.ball.col || '#e83a3a');
     for (const s of this.sparkles) { ctx.globalAlpha = Math.min(1, s.life / 300); ctx.fillStyle = s.c; const k = 1 + (s.life % 200 < 100 ? 1 : 0); const X = Math.round(s.x), Y = Math.round(s.y); ctx.fillRect(X - k, Y, k * 2 + 1, 1); ctx.fillRect(X, Y - k, 1, k * 2 + 1); ctx.globalAlpha = 1; }
@@ -633,7 +633,7 @@ class EvoScene {
     const showNew = this.done ? !this.cancel : sw && ph > 0.15;
     const img = buildSprite(showNew ? this.to : this.m.sp, { shiny: this.m.shiny });
     const flash = ph > 0.15 && ph < 1 && !this.done;
-    ctx.drawImage(flash ? silhouette(img, '#ffffff') : img, 96, 40, 64, 64);
+    ctx.drawImage(flash ? silhouette(img, '#ffffff') : img, 80, 24, 96, 96);
     if (flash) { ctx.globalAlpha = 0.15 + 0.15 * sw; rect(0, 0, W, 144, '#ffffff'); ctx.globalAlpha = 1; }
     for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28 + this.t / 500; const r = 50 - (this.t / 40) % 50; rect(128 + Math.cos(a) * r, 72 + Math.sin(a) * r, 2, 2, '#ffe8a0'); }
   }

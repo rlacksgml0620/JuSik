@@ -59,7 +59,7 @@ class Title {
     ctx.fillStyle = shade(T.bg1, -0.15); for (let i = 0; i < 14; i++) { ctx.fillRect(4 + i * 18, 160, 10, 32); ctx.beginPath(); ctx.arc(9 + i * 18, 160, 5, Math.PI, 0); ctx.fill(); }
     const leg = this.v === 'spear' ? 'lancea' : 'majesta';
     const bob = Math.sin(this.t / 500) * 2;
-    ctx.drawImage(buildSprite(leg), 80, 54 + bob, 96, 96);
+    ctx.drawImage(buildSprite(leg), 80, Math.round(54 + bob), 96, 96);
     txt('포켓몬스터', 128, 10, '#ffffff', 12, 'center', 'rgba(0,0,0,0.5)');
     txt(T.name.toUpperCase() === T.name ? T.name : T.name, 128, 26, T.accent, 26, 'center', 'rgba(0,0,0,0.6)');
     txt(this.v === 'spear' ? 'SPEAR' : 'MACE', 128, 52, '#ffffff', 9, 'center', 'rgba(0,0,0,0.5)');
@@ -93,7 +93,7 @@ class IntroScene {
     ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.beginPath(); ctx.ellipse(128, 128, 60, 12, 0, 0, 7); ctx.fill();
     if (this.show === 'prof') ctx.drawImage(trainerBig('prof'), 104, 58, 48, 60);
     if (this.show === 'mon') ctx.drawImage(buildSprite('dinomini'), 96, 40, 64, 64);
-    if (this.show === 'legend') ctx.drawImage(buildSprite(G.version === 'spear' ? 'lancea' : 'majesta'), 88, 30, 80, 80);
+    if (this.show === 'legend') ctx.drawImage(buildSprite(G.version === 'spear' ? 'lancea' : 'majesta'), 80, 24, 96, 96);
     if (this.show === 'player') ctx.drawImage(trainerBig('player'), 104, 58, 48, 60);
   }
 }
@@ -290,7 +290,7 @@ class Overworld {
       if (e.p) { ctx.drawImage(charImg('player', G.dir, this.frame), Math.round(this.px - cx), Math.round(this.py - cy - 4)); const t = RT.tiles[G.y][G.x]; if (t === ',' && !this.moving && theme !== 'tomato') ctx.drawImage(tileImg(',', theme, 0), 0, 10, 16, 6, Math.round(this.px - cx), Math.round(this.py - cy) + 10, 16, 6); continue; }
       const n = e.n, X = Math.round(n.x * 16 + n.ox - cx), Y = Math.round(n.y * 16 + n.oy - cy);
       if (n.item) { ctx.fillStyle = '#20202a'; ctx.beginPath(); ctx.arc(X + 8, Y + 9, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#e83a3a'; ctx.beginPath(); ctx.arc(X + 8, Y + 9, 4, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#f6f6f6'; ctx.beginPath(); ctx.arc(X + 8, Y + 9, 4, 0, Math.PI); ctx.fill(); rect(X + 4, Y + 8.6, 8, 0.8, '#20202a'); continue; }
-      if (n.mon) { const bob = Math.sin(RT.t / 250 + n.x) * 1.5; const s = n.big || 28; ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(X + 8, Y + 15, s / 3, 2.5, 0, 0, 7); ctx.fill(); ctx.drawImage(buildSprite(n.mon), X + 8 - s / 2, Y + 16 - s + bob, s, s); continue; }
+      if (n.mon) { const bob = Math.sin(RT.t / 250 + n.x) * 1.5; const s = n.big ? 64 : 32; ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(X + 8, Y + 15, s / 3, 2.5, 0, 0, 7); ctx.fill(); ctx.drawImage(buildSprite(n.mon), X + 8 - s / 2, Y + 16 - s + bob, s, s); continue; }
       ctx.drawImage(charImg(n.look, n.dir, n.frame, n.over), X, Y - 4);
       if (n.bubble) { rect(X + 4, Y - 16, 9, 11, '#fff'); rect(X + 4, Y - 16, 9, 1, '#222'); txt('!', X + 8.5, Y - 15, '#e83a3a', 9, 'center', null); }
     }
@@ -683,7 +683,7 @@ class HallScene {
     bgPanel(THEME.bg2, '#000');
     txt('명예의 전당', 128, 10, THEME.accent, 14, 'center', 'rgba(0,0,0,0.6)');
     txt('챔피언 ' + G.name, 128, 30, '#fff', 9, 'center');
-    G.party.forEach((m, k) => { const x = 8 + (k % 3) * 82, y = 46 + Math.floor(k / 3) * 66; const show = this.t > k * 400; if (!show) return; ctx.drawImage(buildSprite(m.sp, { shiny: m.shiny }), x + 9, y, 52, 52); txt(monName(m) + ' Lv' + m.lv, x + 35, y + 52, '#fff', 7, 'center'); });
+    G.party.forEach((m, k) => { const x = 8 + (k % 3) * 82, y = 46 + Math.floor(k / 3) * 66; const show = this.t > k * 400; if (!show) return; ctx.drawImage(buildSprite(m.sp, { shiny: m.shiny }), x + 3, y - 10, 64, 64); txt(monName(m) + ' Lv' + m.lv, x + 35, y + 52, '#fff', 7, 'center'); });
     if (this.t > 2500) txt('축하합니다! 포켓몬스터 ' + THEMES[G.version].name + ' 클리어!', 128, 178, '#fff', 8, 'center');
   }
 }
