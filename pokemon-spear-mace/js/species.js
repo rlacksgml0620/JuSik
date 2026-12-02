@@ -147,6 +147,9 @@ S('lancea', '란체아', ['steel', 'flying'], [92, 150, 95, 80, 95, 158], { leg:
 S('majesta', '마제스타', ['fighting', 'ground'], [105, 140, 130, 70, 130, 95], { leg: 2, sig: 'macequake', ex: 'mace', sh: { b: 'legend', o: 'majesta' }, dex: '[메이스의 전설] 대지를 가르는 철퇴의 화신. 그 일격은 산을 평지로 만든다고 전해진다.' });
 S('dinomini', '다이노미니', ['dragon', 'psychic'], [110, 85, 95, 145, 95, 160], { leg: 3, sig: 'diminicannon', sh: { b: 'legend', o: 'dinomini' }, dex: '2만 년 전 비탈리아에 떨어진 운석에서 태어났다. 주위의 모든 것을 작게 응축시키는 힘을 가졌다.' });
 
+// ---- 초전설 (엔딩 후: 베수비오 편) ----
+S('vulcanus', '불카누스', ['fire', 'steel'], [100, 150, 120, 120, 90, 100], { leg: 2, sig: 'divineforge', sh: { b: 'legend', o: 'vulcanus' }, dex: '[초전설] 베수비오 화산 깊은 곳의 대장간에 사는 신. 란체아의 창과 마제스타의 철퇴를 이 포켓몬이 벼려 냈다고 전해진다.' });
+
 // 진화 이전 단계 계산
 for (const id of DEX) { const s = SPECIES[id]; if (s.evo) SPECIES[s.evo[0]].pre = id; }
 for (const id of DEX) { let s = SPECIES[id], st = 1; while (s.pre) { st++; s = SPECIES[s.pre]; } SPECIES[id].stage = st; const n = (() => { let k = SPECIES[id], c = 0; while (k.evo) { c++; k = SPECIES[k.evo[0]]; } return c; })(); SPECIES[id].left = n; }
@@ -189,6 +192,7 @@ function buildLearnset(sp) {
   add(58, pickOne(byPow(t2 || 'normal', 95, 150)));
   if (sp.sig) add(sp.leg ? 1 : 42, MOVES[sp.sig]);
   if (sp.leg === 3) add(1, MOVES.quantumshrink);
+  if (sp.id === 'vulcanus') add(1, MOVES.ashstorm);
   return list.sort((a, b) => a[0] - b[0]);
 }
 for (const id of DEX) SPECIES[id].learn = buildLearnset(SPECIES[id]);

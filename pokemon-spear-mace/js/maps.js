@@ -384,7 +384,7 @@ addMap('route6', {
     '#.........,,,,,,,,.........#',
     '#..###....,,,,,,,,....###..#',
     '#..###....,,,,,,,,....###..#',
-    '#.............S............#',
+    '#.............S.............',
     '#,,,,....LLLLL.....,,,,,,..#',
     '#,,,,....LLLLL.....,,,,,,..#',
     '#..........................#',
@@ -395,7 +395,8 @@ addMap('route6', {
     '#sssssssssssss==sssssssssss#',
     '#############==#############',
   ],
-  warps: [{ x: 13, y: 0, to: 'napoli', tx: 11, ty: 14 }, { x: 14, y: 0, to: 'napoli', tx: 12, ty: 14 }, { x: 13, y: 17, to: 'palermo', tx: 11, ty: 1 }, { x: 14, y: 17, to: 'palermo', tx: 12, ty: 1 }],
+  warps: [{ x: 13, y: 0, to: 'napoli', tx: 11, ty: 14 }, { x: 14, y: 0, to: 'napoli', tx: 12, ty: 14 }, { x: 13, y: 17, to: 'palermo', tx: 11, ty: 1 }, { x: 14, y: 17, to: 'palermo', tx: 12, ty: 1 },
+    { x: 27, y: 8, to: 'vesuvio1', tx: 1, ty: 8, req: 9, msg: '뜨거운 연기가 앞을 가로막고 있다… (챔피언이 된 뒤에 갈 수 있다)' }],
   signs: { '14,8': '베수비오 화산길\n↓ 메시나 대교를 건너 팔레르나 시티' },
   enc: [['vesuvino', 37, 41, 14], ['pizzarino', 37, 41, 12], ['muranino', 37, 41, 10], ['charmeleon_v', 38, 42, 8], ['chimera', 39, 42, 6], ['lucciola', 38, 42, 10], ['trevino', 37, 41, 10], ['polpo', 37, 41, 10], ['pesceto', 37, 41, 10], ['partenope', 40, 42, 3], ['scirocco', 40, 42, 3]],
   npcs: [
@@ -404,6 +405,61 @@ addMap('route6', {
     { id: 'r6_t3', x: 3, y: 11, look: 'fan', dir: 'right', trainer: 'r6_fan', sight: 5 },
     { id: 'r6_i1', x: 26, y: 1, item: 'rarecandy', n: 1 }, { id: 'r6_i2', x: 1, y: 11, item: 'maxpotion', n: 2 },
   ],
+});
+
+// ---------- [엔딩 후] 베수비오 산기슭 ----------
+addMap('vesuvio1', {
+  name: '베수비오 산기슭', theme: 'volcano', lv: [58, 65], region: '잠에서 깨어나는 화산',
+  rows: [
+    '#########aa###############',
+    '#,,,,....aa.....LLLL..,,,#',
+    '#,,,,....aa.....LLLL..,,,#',
+    '#........aa...........,,,#',
+    '#..LLL...aaaaaaa.........#',
+    '#..LLL.........a....###..#',
+    '#..............a....###..#',
+    '#,,,,,,........a.........#',
+    'aaaaaaaaaaaaaaaa..,,,,,..#',
+    'aaaaaaaaaaaaaaaa..,,,,,..#',
+    '#,,,,,,..........,,,,,...#',
+    '#..###.....LLLL..........#',
+    '#..###.....LLLL....,,,,..#',
+    '#..................,,,,..#',
+    '##########################',
+  ],
+  warps: [{ x: 0, y: 8, to: 'route6', tx: 26, ty: 8 }, { x: 0, y: 9, to: 'route6', tx: 26, ty: 8 }, { x: 9, y: 0, to: 'crater', tx: 9, ty: 13 }, { x: 10, y: 0, to: 'crater', tx: 10, ty: 13 }],
+  enc: [['vesuvione', 58, 63, 14], ['margherito', 58, 63, 12], ['charizard_v', 60, 64, 8], ['chimera', 60, 64, 8], ['cerbero', 60, 64, 8], ['vetrofenice', 60, 64, 10], ['polifemo', 60, 65, 10], ['scirocco', 60, 65, 8], ['tempesta', 60, 64, 8], ['luparoma', 60, 64, 6]],
+  npcs: [
+    { id: 'v1_t1', x: 13, y: 4, look: 'fan', dir: 'down', trainer: 'ash1', sight: 4, over: { shirt: '#3a2a2a', scarf: '#ff6a1a', hair: '#c83a1a' } },
+    { id: 'v1_t2', x: 18, y: 9, look: 'fan', dir: 'left', trainer: 'ash2', sight: 5, over: { shirt: '#3a2a2a', scarf: '#ff6a1a', hair: '#2a2a2a' } },
+    { id: 'v1_t3', x: 6, y: 13, look: 'hiker', dir: 'right', trainer: 'ash3', sight: 5 },
+    { id: 'v1_i1', x: 24, y: 1, item: 'maxpotion', n: 2 }, { id: 'v1_i2', x: 1, y: 13, item: 'ultraball', n: 5 }, { id: 'v1_i3', x: 24, y: 13, item: 'rarecandy', n: 2 },
+  ],
+});
+// ---------- [엔딩 후] 베수비오 분화구 ----------
+addMap('crater', {
+  name: '베수비오 분화구', theme: 'volcano', lv: [62, 68], region: '신의 대장간',
+  rows: [
+    '####################',
+    '#LLLLLLLLLLLLLLLLLL#',
+    '#LLLLLLLLLLLLLLLLLL#',
+    '#LLLLLaaaaaaaLLLLLL#',
+    '#LLLLaaaaaaaaaLLLLL#',
+    '#LLLLaaaaAaaaaLLLLL#',
+    '#LLLLaaaaaaaaaLLLLL#',
+    '#LLLLLaaaaaaaLLLLLL#',
+    '#LLLLLLLLaaLLLLLLLL#',
+    '#LLLLLLLLaaLLLLLLLL#',
+    '#LLLLLLLLaaLLLLLLLL#',
+    '#aaaaaaaaaaaaaaaaaa#',
+    '#aaa,,,aaaaaa,,,aaa#',
+    '#aaaaaaaaaaaaaaaaaa#',
+    '#########aa#########',
+  ],
+  warps: [{ x: 9, y: 14, to: 'vesuvio1', tx: 9, ty: 1 }, { x: 10, y: 14, to: 'vesuvio1', tx: 10, ty: 1 }],
+  enc: [['vesuvione', 62, 66, 10], ['polifemo', 62, 66, 10], ['charizard_v', 63, 67, 8], ['vetrofenice', 63, 67, 8], ['margherito', 62, 66, 8]],
+  npcs: [],
+  onEnter: 'craterEnter',
 });
 
 // ---------- 팔레르나 시티 (바위 체육관) ----------
@@ -587,6 +643,10 @@ const TRAINERS = {
   // 라이벌 (팀은 스타팅에 따라 결정)
   rival1: { name: '라이벌 로렌초', look: 'rival', rival: 1 }, rival2: { name: '라이벌 로렌초', look: 'rival', rival: 2 }, rival3: { name: '라이벌 로렌초', look: 'rival', rival: 3 }, rival4: { name: '라이벌 로렌초', look: 'rival', rival: 4, dimini: true },
   chairman: { name: '회장 아우구스토', look: 'chairman', team: [['galileo', 55], ['leonardo', 55], ['aquila', 56], ['margherito', 56]], dimini: true, intro: '비탈리아의 천 년 미래를 위해서라면, 나는 악당이 되어도 상관없다!', lose: '…그래도, 다이노미니는 이미 깨어났다!' },
+  ash1: { name: '재의 결사 단원', team: [['vesuvione', 62], ['cerbero', 62]], intro: '플리니우스 님의 연구를 방해하지 마라! 화산은 곧 눈을 뜬다!', lose: '재가 되어 흩어졌다…' },
+  ash2: { name: '재의 결사 단원', team: [['chimera', 63], ['margherito', 63], ['scirocco', 63]], intro: '분화구까지 가겠다고? 어림없지!', lose: '불씨가 꺼졌다…' },
+  ash3: { name: '화산학자 엘리오', team: [['vesuvione', 63], ['polifemo', 64]], intro: '자네도 화산의 진동을 느끼고 왔나? 한 판 겨뤄 보세!', lose: '꼭대기의 플리니우스 박사를 막아 주게!' },
+  pliny: { name: '재의 결사 수장 플리니우스', look: 'chairman', over: { shirt: '#3a2a2a', tie: '#ff6a1a', hair: '#e8e8e8' }, team: [['vesuvione', 66], ['polifemo', 66], ['chimera', 67], ['vetrofenice', 67], ['margherito', 68], ['charizard_v', 70]], dimini: true, gmaxAce: true, intro: '이천 년 전 이 산은 도시 하나를 삼켰지. 그날의 기록을 남긴 것이 나의 선조다. 이번에는 내가 신의 대장간을 연다!', lose: '…신을 깨우는 열쇠는, 처음부터 자네였던가.' },
   champion: { name: '챔피언 율리아', look: 'champ', team: [['luparoma', 58], ['aquila', 59], ['gelatone', 59], ['partenope', 60], ['gladiatore', 61], ['charizard_v', 62]], dimini: true, gmaxAce: true, intro: '비탈리아를 구한 영웅이 내 앞에 서다니… 그래도 봐주지 않아. 챔피언 율리아, 전력으로 간다!', lose: '…졌어. 오늘부터 네가 비탈리아의 챔피언이야!' },
 };
 for (const gid in GYMS) for (const [tid, name, look, team] of GYMS[gid].trainers) TRAINERS[tid] = { name, look, team, intro: '관장님께 가기 전에 나를 넘어야지!', lose: '관장님은 나보다 훨씬 강해!' };

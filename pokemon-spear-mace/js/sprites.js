@@ -561,6 +561,30 @@ const LEGEND = {
     P.poly([[24, 12], [26, 4], [29, 9], [32, 2], [35, 9], [38, 4], [40, 12]], gld);
     P.rect(25, 13, 14, 2, dk);
   },
+  vulcanus(P, C, A, F) {
+    const rock = '#3e3436', rock2 = '#5a4a48', lava = '#ff6a1a', mag = '#ffd23a', iron = '#8a8a98';
+    A.front = true; A.head = { x: 32, y: 14, r: 7 }; A.eyes = [[29, 15, 1.6], [35, 15, 1.6]]; A.eyeStyle = 'glow'; A.eyeCol = mag;
+    // 등 뒤 연기와 불꽃
+    P.ell(18, 8, 6, 5, '#6a6066', { flat: true }); P.ell(46, 6, 7, 5, '#6a6066', { flat: true });
+    // 다리
+    P.poly([[22, 40], [30, 40], [29, 60], [19, 60]], rock); P.poly([[34, 40], [42, 40], [45, 60], [35, 60]], rock, { same: true });
+    P.line(24, 46, 26, 56, lava, 0.6); P.line(40, 46, 39, 56, lava, 0.6);
+    // 몸통
+    P.ell(32, 32, 13, 12, rock);
+    P.poly([[26, 24], [32, 30], [38, 24], [36, 40], [28, 40]], rock2);
+    P.ell(32, 31, 4, 4, lava, { flat: true }); P.ell(32, 31, 2, 2, mag, { flat: true });
+    P.line(22, 28, 27, 36, lava, 0.6); P.line(42, 28, 37, 36, lava, 0.6);
+    // 화산 어깨
+    for (const sx of [17, 47]) { P.poly([[sx - 8, 28], [sx - 3, 16], [sx + 3, 16], [sx + 8, 28]], rock2); P.ell(sx, 16, 3, 1.5, lava, { flat: true }); P.ell(sx, 12, 2, 3, mag, { flat: true }); }
+    // 팔과 망치
+    P.ell(14, 36, 4, 8, rock); P.ell(50, 36, 4, 8, rock, { same: true });
+    P.line(52, 44, 56, 16, '#6a4a2a', 1.3);
+    P.rect(48, 8, 16, 9, iron); P.rect(48, 15, 16, 2, '#5a5a68', { same: true }); P.rect(53, 9, 6, 2, lava, { flat: true });
+    // 머리 (뿔 투구)
+    P.poly([[25, 12], [20, 2], [28, 9]], rock2); P.poly([[39, 12], [44, 2], [36, 9]], rock2, { same: true });
+    P.ell(32, 15, 7.5, 7, rock);
+    P.rect(25, 18, 14, 2, iron);
+  },
   dinomini(P, C, A, F) {
     const body = '#3a2668', core = '#ff4ac8', ring = '#8af0ff', bone = '#e8e0f8';
     A.front = true; A.head = { x: 32, y: 14, r: 7 }; A.eyes = [[28.5, 15, 1.6], [35.5, 15, 1.6]]; A.eyeStyle = 'glow'; A.eyeCol = core;
@@ -731,6 +755,7 @@ const THEME_COL = {
   tomato: { G: '#98d870', g: '#78c058', h: '#b0e890', L: '#78c060', M: '#409838', D: '#286828' },
   indoor: { G: '#e0d8c8', g: '#c8c0b0', h: '#f0e8d8', L: '#c0b8a8', M: '#a09888', D: '#807868' },
 };
+function speckle(x, seed, cols, n) { const r = seeded(seed); for (let i = 0; i < n; i++) { x.fillStyle = cols[i % cols.length]; x.fillRect(Math.floor(r() * 16), Math.floor(r() * 16), 1, 1); } }
 function pmap(x, rows, pal, ox = 0, oy = 0) {
   for (let y = 0; y < rows.length; y++) { const r = rows[y]; for (let i = 0; i < r.length; i++) { const c = pal[r[i]]; if (c) { x.fillStyle = c; x.fillRect(ox + i, oy + y, 1, 1); } } }
 }

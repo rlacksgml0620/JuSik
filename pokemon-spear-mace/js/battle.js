@@ -205,6 +205,7 @@ class Battle {
     if (g === 'aldente') { await this.msg('파스타로네의 면발이 전장을 휘감았다! 도망치거나 교체할 수 없다!'); }
     if (g === 'aging') await this.msg('파르마돈에게서 진한 숙성 향이 퍼진다… 시간이 지날수록 단단해질 것 같다!');
     if (g === 'aroma') await this.msg('타르투포의 그윽한 향기가 퍼진다… 정신이 아득해진다!');
+    if (g === 'eruption') { this.weather = { t: 'sun', n: 999 }; await this.msg('베수비오가 분화했다! 하늘이 붉게 타오르고 햇살이 강해졌다!'); }
     if (this.o.boss === 2) { await this.msg(G.version === 'spear' ? '하늘을 가르며 란체아가 나타났다!' : '대지를 울리며 마제스타가 나타났다!'); await this.msg('전설의 힘이 공명한다! 다이미니를 사용할 수 있다!'); }
     if (this.o.raid) { this.F.dimini = 99; }
     if (this.o.boss === 2) { this.F.dimini = 99; this.diminiUsed = true; await this.shrinkFx(this.P); this.P.dimini = 99; await this.msg('전설의 힘으로 ' + josa(monName(this.P.mon), '이', '가') + ' 다이미니했다! 이 배틀 동안 계속 유지된다!'); }
@@ -419,6 +420,7 @@ class Battle {
     if (this.P.mon.hp > 0 && g === 'aldente') { this.P.mon.hp = Math.max(0, this.P.mon.hp - Math.max(1, Math.floor(this.P.mon.st[0] / 16))); await this.hpWait(); await this.msg('알덴테 면발이 ' + ul(monName(this.P.mon)) + ' 조이고 있다!', { auto: 700 }); }
     if (this.F.mon.hp > 0 && g === 'aging') { let up = false; for (const k of ['def', 'spd']) if (this.F.stg[k] < 6) { this.F.stg[k]++; up = true; } if (up) await this.msg('숙성이 진행되었다! 파르마돈의 방어와 특수방어가 올랐다!', { auto: 900 }); }
     if (this.F.mon.hp > 0 && g === 'oil' && this.F.mon.hp < this.F.mon.st[0]) { this.F.mon.hp = Math.min(this.F.mon.st[0], this.F.mon.hp + Math.floor(this.F.mon.st[0] / 16)); await this.hpWait(); await this.msg('올레오라는 황금 기름으로 체력을 회복했다!', { auto: 800 }); }
+    if (g === 'eruption' && this.P.mon.hp > 0 && !this.P.types.includes('fire')) { this.P.mon.hp = Math.max(0, this.P.mon.hp - Math.max(1, Math.floor(this.P.mon.st[0] / 16))); await this.hpWait(); await this.msg('화산탄이 ' + josa(monName(this.P.mon), '에게', '에게') + ' 쏟아진다!', { auto: 700 }); }
     if (this.o.boss === 2 && this.F.mon.hp > 0) {
       const leg = G.version === 'spear' ? ['란체아', '천공의 창'] : ['마제스타', '대지의 철퇴'];
       await this.msg(josa(leg[0], '의', '의') + ' ' + leg[1] + '!', { auto: 700 }); Sfx.play('super'); await this.blink('f');

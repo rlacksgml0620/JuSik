@@ -179,6 +179,8 @@ const MOVE_LIST = [
   ['gm_gnocchi', '미니미 뇨키산사태', 'normal', 'p', 130, 0, 3, { st: ['s', 'def', 2], gmax: 1 }],
   ['gm_gelato', '미니미 트리플콘', 'ice', 's', 130, 0, 3, { frz: 30, gmax: 1 }],
   ['gm_vinci', '미니미 르네상스', 'steel', 'p', 130, 0, 3, { st: ['s', 'atk', 1], st2: ['s', 'spa', 1], gmax: 1 }],
+  ['divineforge', '신의단조', 'fire', 'p', 120, 100, 5, { st: ['s', 'def', 1] }],
+  ['ashstorm', '화산재폭풍', 'ground', 's', 100, 95, 10, { st: ['f', 'acc', -1, 30] }],
   ['struggle', '발버둥', 'normal', 'p', 50, 0, 1, { recoil: 0.25 }],
 ];
 const MOVES = {};

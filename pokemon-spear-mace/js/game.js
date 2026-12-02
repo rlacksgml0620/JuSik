@@ -564,6 +564,51 @@ const SCRIPTS = {
 };
 MAPS.veneto.onEnter = 'venetoEnter';
 MAPS.route5.onEnter = 'route5Enter';
+MAPS.napoli.onEnter = 'napoliEnter';
+// ===== 엔딩 후 이야기: 베수비오 편 =====
+Object.assign(SCRIPTS, {
+  async napoliEnter() {
+    if (!G.flags.champion || G.flags.ves_start) return;
+    G.flags.ves_start = 1;
+    const ow = Game.scene; const v = ow.spawnNpc({ id: 'vitt', x: G.x, y: G.y + 3, look: 'leader', over: GYMS.napoli.over, dir: 'up' });
+    await walkNpc(v, 'up', 2);
+    Sfx.play('boss');
+    await sayAll(['비토리오: 오오, 챔피언! 마침 잘 왔어!', '비토리오: 요즘 베수비오가 심상치 않아. 밤마다 산꼭대기에서 쇠를 두드리는 소리가 들린다고!', '비토리오: 게다가 "재의 결사"라는 수상한 놈들이 화산으로 올라갔다는 소문이야. 우두머리는 화산학자 플리니우스래.', '비토리오: 베수비오 화산길 동쪽, 연기에 막혀 있던 길이 열렸어. 부탁한다, 챔피언!']);
+    await walkNpc(v, 'down', 2); ow.removeNpc('vitt');
+    await say('(베수비오 화산길 동쪽 끝에서 베수비오 산기슭으로 갈 수 있다.)');
+  },
+  async craterEnter() {
+    const ow = Game.scene;
+    RT.weather = 'sun';
+    if (!G.flags.pliny) {
+      ow.spawnNpc({ id: 'pliny', x: 9, y: 9, look: 'chairman', over: TRAINERS.pliny.over, dir: 'down', script: async (n) => {
+        await sayAll(['플리니우스: 왔군, 챔피언. 이 분화구 한가운데에 신의 대장간이 잠들어 있네.', '플리니우스: 전설의 창과 철퇴를 벼려 낸 대장장이 신, 불카누스. 그 망치가 다시 움직이면 비탈리아는 새로운 무기를 얻게 되지.', '플리니우스: …물론, 화산이 터지겠지만 말일세. 2천 년 전처럼!']);
+        const res = await trainerBattle('pliny', { bg: 'volcano' });
+        if (res !== 'win') return;
+        G.flags.pliny = 1;
+        await sayAll(['플리니우스: …졌군. 그런데 이 진동은? 내가 깨운 것이 아니야…!', '쿠구구구구구―!!', '분화구의 용암이 갈라지며 거대한 그림자가 솟아올랐다!']);
+        ow.removeNpc('pliny'); Sfx.play('boss'); await fadeOut(150, '#ff6a1a'); await fadeIn(400, '#ff6a1a');
+        SCRIPTS.spawnVulcanus();
+        await sayAll(['플리니우스: 불카누스…! 대장간의 신이 스스로 깨어났어!', '플리니우스: 신은 강한 자를 시험한다고 했지. 챔피언, 자네가 상대해 주게!']);
+        saveGame();
+      } });
+    } else SCRIPTS.spawnVulcanus();
+  },
+  spawnVulcanus() {
+    if (G.flags.c_vulcanus || RT.npcs.some(n => n.id === 'vulcanus')) return;
+    Game.scene.spawnNpc({ id: 'vulcanus', x: 9, y: 6, mon: 'vulcanus', big: 44, script: async () => {
+      await say('용암보다 뜨거운 눈동자가 이쪽을 내려다본다… 망치를 든 거인이 천천히 일어선다!');
+      Sfx.play('boss'); await say('불카누스: 그오오오오―!!');
+      const m = makeMon('vulcanus', 75, { shiny: false, moves: ['divineforge', 'ashstorm', 'ironhead', 'earthquake'] });
+      const res = await startBattle({ wild: true, foes: [m], gimmick: 'eruption', canDimini: true, bg: 'volcano' });
+      if (res === 'caught') {
+        G.flags.c_vulcanus = 1; Game.scene.removeNpc('vulcanus');
+        await sayAll(['분화구의 용암이 서서히 식어 간다…', '플리니우스: 신이 자네를 주인으로 인정했군. 화산도 다시 잠들 걸세.', '플리니우스: 나는 선조의 기록을 다시 읽어 봐야겠어. 화산은 깨우는 것이 아니라, 지켜보는 것이었나 보군.', '― 베수비오 편 완결 ―']);
+        saveGame();
+      } else if (res !== 'lose') { await say('불카누스는 용암 속으로 가라앉았다… 다시 찾아오면 만날 수 있을 것 같다.'); Game.scene.removeNpc('vulcanus'); }
+    } });
+  },
+});
 // 출발 전에 포켓몬 없이 마을 밖으로 나가지 못하게
 MAPS.portino.warps.forEach(w => { w.req = 0; w.needStarter = true; });
 
