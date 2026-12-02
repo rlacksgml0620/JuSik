@@ -253,7 +253,7 @@ async function ask(text, yes = '예', no = '아니오') {
 
 // ----- 화면 전환(페이드) -----
 const Fade = { a: 0, target: 0, speed: 0.004, res: null, color: '#000',
-  to(t, ms = 250, color = '#000') { if (this.res) { const r = this.res; this.res = null; r(); } this.color = color; this.target = t; this.speed = 1 / ms; if (this.a === t) return Promise.resolve(); return new Promise(r => { this.res = r; }); },
+  to(t, ms = 250, color = '#000') { if (this.res) { const r = this.res; this.res = null; r(); } this.color = color; this.target = t; this.speed = 1 / ms; if (this.a === t) return Promise.resolve(); return new Promise(r => { this.res = r; setTimeout(() => { if (this.res === r) { this.a = this.target; this.res = null; r(); } }, ms + 200); }); },
   update(dt) { if (this.a !== this.target) { const d = this.speed * dt; if (Math.abs(this.target - this.a) <= d) { this.a = this.target; const r = this.res; this.res = null; r && r(); } else this.a += Math.sign(this.target - this.a) * d; } },
   draw() { if (this.a > 0) { ctx.globalAlpha = this.a; rect(0, 0, W, H, this.color); ctx.globalAlpha = 1; } },
 };

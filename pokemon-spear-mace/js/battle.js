@@ -136,7 +136,7 @@ class Battle {
     const m = this.P.mon; box(130, 96, 122, 44);
     txt(monName(m), 137, 101, '#222', 8);
     txt('Lv' + m.lv, 244, 101, '#222', 7, 'right');
-    if (this.P.dimini) txt((m.mini && SPECIES[m.sp].gm ? 'MINIMI ' : 'MINI ') + (this.P.dimini > 90 ? '∞' : this.P.dimini), 244, 111, '#2a9ab0', 6, 'right', null);
+    if (this.P.dimini) txt((m.mini && SPECIES[m.sp].gm ? 'MINIMI ' : 'MINI ') + (this.P.dimini > 90 ? '∞' : this.P.dimini), 137, 122, '#1a8aa8', 7, 'left', null);
     if (m.status) this.statusTag(m.status, 137, 111);
     txt('HP', 160, 113, '#d0a020', 6, 'left', null);
     hpBar(172, 114, 70, this.hpShow.p / m.st[0]);
@@ -203,7 +203,7 @@ class Battle {
     if (g === 'aroma') await this.msg('타르투포의 그윽한 향기가 퍼진다… 정신이 아득해진다!');
     if (this.o.boss === 2) { await this.msg(G.version === 'spear' ? '하늘을 가르며 란체아가 나타났다!' : '대지를 울리며 마제스타가 나타났다!'); await this.msg('전설의 힘이 공명한다! 다이미니를 사용할 수 있다!'); }
     if (this.o.raid) { this.F.dimini = 99; }
-    if (this.o.boss === 2) { this.F.dimini = 99; }
+    if (this.o.boss === 2) { this.F.dimini = 99; this.diminiUsed = true; await this.shrinkFx(this.P); this.P.dimini = 99; await this.msg('전설의 힘으로 ' + josa(monName(this.P.mon), '이', '가') + ' 다이미니했다! 이 배틀 동안 계속 유지된다!'); }
   }
   canDimini() { return G.flags.band && this.o.canDimini && !this.diminiUsed && !this.P.dimini; }
   async foeAutoDimini() {
@@ -418,7 +418,7 @@ class Battle {
     if (this.o.boss === 2 && this.F.mon.hp > 0) {
       const leg = G.version === 'spear' ? ['란체아', '천공의 창'] : ['마제스타', '대지의 철퇴'];
       await this.msg(josa(leg[0], '의', '의') + ' ' + leg[1] + '!', { auto: 700 }); Sfx.play('super'); await this.blink('f');
-      this.F.mon.hp = Math.max(0, this.F.mon.hp - Math.floor(this.F.mon.st[0] / 10)); await this.hpWait();
+      this.F.mon.hp = Math.max(0, this.F.mon.hp - Math.floor(this.F.mon.st[0] / 8)); await this.hpWait();
     }
     await this.checkFaints();
   }
@@ -465,7 +465,7 @@ class Battle {
     if (voluntary && this.P.mon.hp > 0) { await this.msg(monName(this.P.mon) + ', 돌아와!', { auto: 500 }); const a = this.anim.p; for (let i = 0; i < 8; i++) { a.sc = 1 - i * 0.12; await wait(16); } }
     const keepDimini = this.o.boss === 2 && this.P.dimini;
     this.pi = idx; this.P = new Battler(this.party[idx], 'p'); this.hpShow.p = this.P.mon.hp; this.anim.p = { x: 0, y: 0, vis: 1, sc: 1, flash: 0, slide: 0 };
-    if (keepDimini) this.P.dimini = 99;
+    if (this.o.boss === 2) this.P.dimini = 99;
     this.participants.add(this.P.mon.uid);
     Sfx.play('ball'); await this.msg('가랏! ' + monName(this.P.mon) + '!', { auto: 500 }); await this.appear('p');
   }

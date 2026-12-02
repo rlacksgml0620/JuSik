@@ -568,6 +568,7 @@ MAPS.portino.warps.forEach(w => { w.req = 0; w.needStarter = true; });
 // ===== 챔피언 컵 & 다이노미니 =====
 async function colosseumScript() {
   const ow = Game.scene;
+  G.lastCenter = { map: 'roma', x: 5, y: 6 };
   if (G.flags.champion) {
     await say('안내원: 챔피언 ' + G.name + '님, 어서 오세요! 오늘도 관중석이 가득 찼답니다.');
     if (await ask('전 챔피언 율리아와 다시 겨뤄 보시겠습니까?')) { const res = await trainerBattle('champion'); if (res === 'win') await say('율리아: 역시 넌 진짜 챔피언이야!'); }

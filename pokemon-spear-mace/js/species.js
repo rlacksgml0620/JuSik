@@ -152,7 +152,7 @@ for (const id of DEX) { const s = SPECIES[id]; if (s.evo) SPECIES[s.evo[0]].pre 
 for (const id of DEX) { let s = SPECIES[id], st = 1; while (s.pre) { st++; s = SPECIES[s.pre]; } SPECIES[id].stage = st; const n = (() => { let k = SPECIES[id], c = 0; while (k.evo) { c++; k = SPECIES[k.evo[0]]; } return c; })(); SPECIES[id].left = n; }
 
 // 무한다이미니 폼 (보스 전용)
-const INF_DINOMINI = { name: '다이노미니', types: ['dragon', 'psychic'], base: [255, 115, 200, 170, 200, 200] };
+const INF_DINOMINI = { name: '다이노미니', types: ['dragon', 'psychic'], base: [255, 100, 150, 140, 150, 140] };
 
 // ===== 기술 습득표 자동 생성 =====
 const POOL = {}; // 타입별 기술 목록 (전용기 제외)
