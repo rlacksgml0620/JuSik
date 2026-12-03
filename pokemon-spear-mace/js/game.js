@@ -203,6 +203,20 @@ class Title {
     txt('팬 메이드', 252, 2, 'rgba(255,255,255,0.55)', 7, 'right', null);
   }
 }
+// 테스트용: 배지 8개 + 준결승 승리, 콜로세움 입구에서 시작 (안에 들어가면 회장 → 다이노미니)
+function makeBossTestSave(v, n) {
+  const prevG = G; G = newState(v);
+  const g = G; g.slot = n; g.name = '테스터'; g.money = 50000; g.badges = 8; g.time = 20 * 3600000;
+  Object.assign(g.flags, { starter: 'basilling', band: 1, tutorial: 1, rival2: 1, rival3: 1, cup_semi: 1 });
+  for (const id in GYMS) g.flags['gym_' + id] = 1;
+  for (const t of TOWNS) g.visited[t] = 1;
+  g.party = [['basilisk', 60, true], ['galvano', 58], ['charizard_v', 59, true], ['gladiatore', 58, true], [verSp('luparoma'), 58], ['gelatone', 58]].map(([sp, lv, mini]) => makeMon(sp, lv, { mini: !!mini, shiny: false }));
+  g.bag = { hyperpotion: 10, maxpotion: 5, revive: 5, fullheal: 5, ether: 3, ultraball: 20, pokeball: 10, rarecandy: 3 };
+  for (const id of DEX.slice(0, 80)) g.seen[id] = 1;
+  for (const m of g.party) g.caught[m.sp] = g.seen[m.sp] = 1;
+  g.map = 'roma'; g.x = 14; g.y = 20; g.dir = 'up'; g.lastCenter = { map: 'roma', x: 5, y: 6 };
+  G = prevG; return g;
+}
 // 슬롯 선택 화면
 class SlotScreen {
   constructor(v) { this.v = v; this.i = 0; this.refresh(); }
@@ -240,6 +254,13 @@ async function startFromTitle(v) {
     const n = await UI.push(scr);
     if (n < 0) return;
     let mode = 'new';
+    if (!hasSave(v, n)) {
+      const keep = { update() { }, draw() { scr.draw(); } }; UI.stack.push(keep);
+      const r = await menu(['새 게임', '테스트: 보스전 직전', '취소'], { x: 140, y: 30 + (n - 1) * 32 });
+      UI.close(keep);
+      if (r === 1) { lsSet(SAVE_KEY(v, n), JSON.stringify(makeBossTestSave(v, n))); Sfx.play('catch'); await say(n + '번 슬롯에 보스전 직전 테스트 데이터를 만들었다! 슬롯을 골라 이어서 하면 된다.'); continue; }
+      if (r !== 0) continue;
+    }
     if (hasSave(v, n)) {
       const keep = { update() { }, draw() { scr.draw(); } }; UI.stack.push(keep);
       const r = await menu(['이어서 하기', '이 슬롯에 새 게임', '슬롯 지우기', '취소'], { x: 150, y: 30 + (n - 1) * 32 });
