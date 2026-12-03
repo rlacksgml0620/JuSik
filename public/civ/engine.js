@@ -98,7 +98,7 @@
       lesson: null, coin: null,
       forecast: [], genYear: -1, harsh: null, drought: null, plague: null,
       mods: { research: 0, disease: 0 },
-      listen: false, utterGap: 1, lastUtter: -99,
+      listen: false, auto: { warn: false, repair: false }, utterGap: 1, lastUtter: -99,
       research: { target: null, pts: 0 },
       cd: {},
       flags: {},
@@ -270,6 +270,7 @@
     coinTick(S, F);
     techTick(S, F);
     researchTick(S, F);
+    autoTick(S, F);
     omenTick(S, F);
     randomEvents(S, F);
     ambient(S, s);
@@ -855,6 +856,31 @@
     norm(S.target);
   }
   function toggleListen(S) { S.listen = !S.listen; return { ok: true }; }
+  // ---------- 자동 행동 ----------
+  const AUTO_WARN_DAYS = 120;
+  function autoTick(S, F) {
+    const A = S.auto || (S.auto = { warn: false, repair: false });
+    if (A.warn && S.trust >= 15) {
+      for (const o of visibleOmens(S)) {
+        if (o.warned || o.day - S.day > AUTO_WARN_DAYS) continue;
+        if (S.energy < COST.warn) break;
+        warn(S, o.id);
+      }
+    }
+    if (A.repair && (F.repair || F.bigRepair) && S.trust >= 40 && S.energy >= COST.repair) {
+      const cd = F.bigRepair ? 360 : 720;
+      const capI = F.bigRepair ? 100 : 60;
+      const gain = F.bigRepair ? 40 : 10;
+      const ready = !S.cd.repair || S.day - S.cd.repair >= cd;
+      if (ready && (S.integrity <= capI - gain || S.integrity < 30) && S.integrity < capI) repair(S);
+    }
+  }
+  function toggleAuto(S, k) {
+    if (!S.auto) S.auto = { warn: false, repair: false };
+    S.auto[k] = !S.auto[k];
+    return { ok: true };
+  }
+
   function repair(S) {
     const F = fx(S);
     if (!F.repair && !F.bigRepair) return fail('당신을 고칠 도구가 없다 (청동/철기 필요).');
@@ -1070,7 +1096,7 @@
   const api = {
     YEAR, SEASON, SEASONS, COST, ENERGY_MAX, CONCEPT, TECH, TECHS, ERAS, OMENS, NATIVE_IDS, COINED_IDS,
     newGame, step, dateStr, yearOf, seasonOf, ageOf, fx, era, knowers, blendTrust, trustStage,
-    showPicture, converse, startCoin, canCoin, startLesson, canTeach, techStatus, lessonEff, toggleListen, setTarget, warn, visibleOmens, repair, miracle, hint,
+    toggleAuto, AUTO_WARN_DAYS, showPicture, converse, startCoin, canCoin, startLesson, canTeach, techStatus, lessonEff, toggleListen, setTarget, warn, visibleOmens, repair, miracle, hint,
     eventView, resolveEvent, lexView, tribeComp, seenComp, realComp, utter, word, aptOf,
     cancelLesson(S) { if (S.lesson) { const st = S.techs[S.lesson.tid]; st.saved = S.lesson.prog * 0.5; log(S, 'sys', `수업을 멈췄다. 진도의 절반은 학생이 기억한다.`); S.lesson = null; } },
     cancelCoin(S) { if (S.coin) { log(S, 'sys', '정의를 멈췄다.'); S.coin = null; } },

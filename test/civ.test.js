@@ -67,4 +67,19 @@ for (const seed of [11, 12, 13]) {
   assert(found, '착각이 한 번도 일어나지 않았다');
 }
 
+// 6) 자동 경고 / 자동 수리
+{
+  const S = E.newGame(21); S.modal = []; S.trust = 60;
+  E.toggleAuto(S, 'warn'); E.toggleAuto(S, 'repair');
+  S.forecast = [{ id: 9991, type: 'flood', day: S.day + 100, warned: false, prep: false }];
+  S.genYear = 99;
+  S.energy = 100; E.step(S);
+  assert(S.forecast.find((o) => o.id === 9991).warned, '120일 안의 일은 자동으로 경고해야 한다');
+  S.techs.bronze.st = 'est'; S.techs.bronze.others = 5; S.integrity = 45; S.energy = 100; S.modal = [];
+  E.step(S);
+  assert(S.integrity > 50, '청동이 있으면 자동으로 고쳐야 한다');
+  const before = S.integrity; S.integrity = 45; S.energy = 100; E.step(S);
+  assert(S.integrity < 46, '재사용 대기 중에는 고치지 않는다');
+}
+
 console.log('civ tests ok');

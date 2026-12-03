@@ -128,6 +128,8 @@
 
   // ---------- 예언 ----------
   function renderOmens() {
+    const on = S.auto && S.auto.warn;
+    setHTML($('#auto-warn-slot'), `<button data-act="autoWarn" class="${on ? 'on' : ''}" title="앞날이 ${E.AUTO_WARN_DAYS}일 안으로 다가오면 에너지가 될 때 알아서 경고한다">📢 자동 경고 ${on ? '켜짐' : '꺼짐'}</button>`);
     const list = E.visibleOmens(S);
     if (!list.length) { setHTML($('#omens'), '<div class="empty">가까운 앞날에 큰일은 보이지 않는다.</div>'); return; }
     const chief = S.people.find((p) => p.role === '족장');
@@ -208,7 +210,8 @@
     h += `<div class="card"><h4>✨ 기타</h4><div class="row">
       <button data-act="miracle" ${S.energy < E.COST.miracle ? 'disabled' : ''} title="신뢰를 얻는다. 신뢰가 낮을수록 효과가 크다">🌈 기적 ⚡${E.COST.miracle}</button>
       <button data-act="repair" ${!(F.repair || F.bigRepair) ? 'disabled' : ''} title="청동/철기: 무결성 60까지, 전기: 100까지">🔧 수리 ⚡${E.COST.repair}</button>
-    </div><small>무결성은 매일 닳는다. 시간이 흐를수록 더 빨리 닳는다.</small></div>`;
+      <button data-act="autoRepair" class="${S.auto && S.auto.repair ? 'on' : ''}" title="수리할 수 있게 되면 (재사용 대기 끝, 신뢰 40 이상, 손상이 충분할 때) 알아서 고친다">🔧 자동 수리 ${S.auto && S.auto.repair ? '켜짐' : '꺼짐'}</button>
+    </div>${S.auto && S.auto.repair && !(F.repair || F.bigRepair) ? '<small>자동 수리는 청동이나 철기가 정착하면 시작된다.</small><br>' : ''}<small>무결성은 매일 닳는다. 시간이 흐를수록 더 빨리 닳는다.</small></div>`;
     const F2 = F;
     h += `<div class="card"><h4>📊 부족 현황</h4><div class="kv">
       <span>하루 생산 / 소비</span><b>${Math.round(S.lastProd || 0)} / ${S.pop}</b>
@@ -470,6 +473,8 @@
     if (d.act === 'listen') return act(E.toggleListen(S));
     if (d.act === 'miracle') return act(E.miracle(S));
     if (d.act === 'repair') return act(E.repair(S));
+    if (d.act === 'autoRepair') { E.toggleAuto(S, 'repair'); toast(S.auto.repair ? '자동 수리 켜짐' : '자동 수리 꺼짐'); return act(); }
+    if (d.act === 'autoWarn') { E.toggleAuto(S, 'warn'); toast(S.auto.warn ? '자동 경고 켜짐' : '자동 경고 꺼짐'); return act(); }
     if (d.act === 'hint') return act(E.hint(S));
     if (b.id === 'btn-new') {
       // 두 번 눌러 확인 (임베드 환경에서는 confirm()이 막혀 있다)
