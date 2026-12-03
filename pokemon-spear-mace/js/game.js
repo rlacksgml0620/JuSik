@@ -751,12 +751,22 @@ const SCRIPTS = {
     if (G.flags['c_' + leg]) return;
     Game.scene.spawnNpc({ id: 'legend', x: 7, y: 5, mon: leg, big: 40, script: async () => {
       await say(iga(SPECIES[leg].name) + ' 조용히 이쪽을 바라보고 있다…');
-      await say('함께 싸워 준 그 전설의 포켓몬이다. 너의 힘을 시험하려는 것 같다!');
+      await say('함께 싸워 준 그 전설의 포켓몬이다. 너의 힘을 시험하려는 것 같다! (쓰러뜨리거나 잡으면 시험 통과)');
       Sfx.play('boss');
       const m = makeMon(leg, 70, { shiny: false, moves: leg === 'lancea' ? ['spearofsky', 'skyrend', 'closecombat', 'swordsdance'] : ['macequake', 'champsmash', 'ironhead', 'bulkup'] });
       const res = await startBattle({ wild: true, foes: [m], canDimini: true });
       if (res === 'caught') { G.flags['c_' + leg] = 1; Game.scene.removeNpc('legend'); saveGame(); }
-      else if (res !== 'lose') await say(josa(SPECIES[leg].name, '은', '는') + ' 다시 제단 앞으로 돌아갔다. 다시 도전할 수 있을 것 같다.');
+      else if (res === 'win') {
+        // 쓰러뜨리면 시험 통과: 힘을 인정받아 확정으로 동료가 된다
+        const nm = SPECIES[leg].name;
+        await sayAll([josa(nm, '은', '는') + ' 천천히 몸을 일으켰다…', josa(nm, '은', '는') + ' ' + G.name + '의 힘을 인정한 것 같다!', '시험을 통과했다! ' + josa(nm, '이', '가') + ' 함께 가고 싶어 한다.']);
+        const mon = makeMon(leg, 70, { shiny: false, moves: m.moves.map(x => x.id) }); healMon(mon);
+        Sfx.play('catch'); G.caught[leg] = G.seen[leg] = 1;
+        await say(josa(nm, '이', '가') + ' 동료가 되었다!');
+        await addMonToParty(mon);
+        G.flags['c_' + leg] = 1; Game.scene.removeNpc('legend'); saveGame();
+      }
+      else if (res === 'run') await say(josa(SPECIES[leg].name, '은', '는') + ' 다시 제단 앞으로 돌아갔다. 다시 도전할 수 있을 것 같다.');
     } });
   },
   async colosseumEnter() { await colosseumScript(); },
