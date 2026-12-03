@@ -594,7 +594,7 @@ class MoveMenu {
     txt('타입/', 181, 168, '#404048', 9); txt(TYPES[M.type].n, 246, 168, '#404048', 9, 'right');
     if (this.b.canDimini()) {
       const on = this.b.wantDimini; box(0, 124, 132, 20);
-      txt((isTouch ? 'MENU' : 'C키') + ': 다이미니 ' + (on ? 'ON' : 'OFF'), 9, 130, on ? '#1a8aa8' : '#707078', 9);
+      txt('C키' + ': 다이미니 ' + (on ? 'ON' : 'OFF'), 9, 130, on ? '#1a8aa8' : '#707078', 9);
       if (on && (Date.now() / 200 | 0) % 2) { rect(122, 132, 3, 3, '#8af0ff'); }
     }
   }

@@ -43,30 +43,157 @@ function loop(ts) {
 async function runScript(fn) { Game.busy++; try { await fn(); } catch (e) { console.error(e); } finally { Game.busy--; } }
 
 // ===== 타이틀 =====
+// ===== 타이틀 일러스트 (한 장의 그림으로 그린다) =====
+const TitleArtCache = {};
+function titleArt(v) {
+  if (TitleArtCache[v]) return TitleArtCache[v];
+  const sp = v === 'spear';
+  const [c, x] = mkCanvas(W, H);
+  const R = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(Math.round(a), Math.round(b), Math.round(w), Math.round(h)); };
+  const px = (col, a, b) => R(col, a, b, 1, 1);
+  const ell = (cx, cy, rx, ry, col) => { x.fillStyle = col; for (let y = -ry; y <= ry; y++) { const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / (ry + 0.5)) ** 2))); if (hw > 0) x.fillRect(Math.round(cx - hw), Math.round(cy + y), hw * 2, 1); } };
+  const poly = (pts, col) => {
+    x.fillStyle = col; const ys = pts.map(p => p[1]); const y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys));
+    for (let y = y0; y <= y1; y++) { const yc = y + 0.5, xs = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if ((a[1] <= yc) !== (b[1] <= yc)) xs.push(a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } xs.sort((a, b) => a - b); for (let k = 0; k + 1 < xs.length; k += 2) { const l = Math.round(xs[k]), r = Math.round(xs[k + 1]); if (r > l) x.fillRect(l, y, r - l, 1); } }
+  };
+  const mir = pts => pts.map(([a, b]) => [W - a, b]);
+  // 하늘: 색 띠 + 경계 디더
+  const sky = sp ? ['#071431', '#0b1d44', '#13306b', '#1f4f9a', '#3f8ef0', '#8ac0f0', '#f0d89a', '#ffe9b0'] : ['#1a0508', '#2e0a0c', '#4e1010', '#7a1c16', '#b0321f', '#d8582c', '#f08a3a', '#ffc070'];
+  const bh = 128 / sky.length;
+  for (let i = 0; i < sky.length; i++) { R(sky[i], 0, i * bh, W, bh + 1); if (i > 0) for (let y = 0; y < 3; y++) for (let xx = (y % 2); xx < W; xx += 2) px(sky[i - 1], xx, i * bh + y * 2 - 2); }
+  // 별
+  const rnd2 = seeded(sp ? 11 : 23);
+  for (let i = 0; i < 46; i++) { const sx = rnd2() * W, sy = rnd2() * 50; px(rnd2() < 0.8 ? '#ffffff' : '#ffe8a0', sx, sy); }
+  // 해(뒤에서 비추는 빛)
+  const sunC = sp ? ['#fff6d0', '#ffe29a', '#f8c860', '#f0a848'] : ['#ffe0a0', '#ffb060', '#f87838', '#e04828'];
+  for (let i = 3; i >= 0; i--) { const r = 26 + i * 9; x.globalAlpha = i ? 0.22 : 1; ell(176, 112, r, r, sunC[i]); }
+  x.globalAlpha = 1;
+  for (let i = 0; i < 16; i++) { const a = Math.PI + i / 15 * Math.PI; x.globalAlpha = 0.12; poly([[176, 112], [176 + Math.cos(a - 0.05) * 300, 112 + Math.sin(a - 0.05) * 300], [176 + Math.cos(a + 0.05) * 300, 112 + Math.sin(a + 0.05) * 300]], sunC[0]); }
+  x.globalAlpha = 1;
+  // 베수비오 화산 (왼쪽 먼 산)
+  const mt = sp ? '#2a3f78' : '#3a1418', mt2 = sp ? '#36508e' : '#4e1c1c';
+  poly([[0, 122], [18, 104], [40, 86], [56, 82], [70, 86], [96, 108], [118, 122]], mt);
+  poly([[40, 86], [56, 82], [70, 86], [60, 98], [48, 96]], mt2);
+  poly([[150, 122], [180, 106], [200, 100], [226, 108], [256, 102], [256, 122]], mt);
+  if (sp) { for (const [a, b, r] of [[60, 74, 6], [66, 66, 7], [74, 58, 8], [84, 50, 7]]) ell(a, b, r, r - 2, '#4a5f98'); }
+  else { for (const [a, b, r] of [[58, 72, 6], [62, 62, 8], [70, 52, 9], [80, 42, 9]]) ell(a, b, r, r - 2, '#5a2a26'); ell(56, 82, 7, 2, '#ff7a2a'); for (const [a, b] of [[50, 88], [48, 96], [62, 90], [66, 98]]) R('#ff6a1a', a, b, 1, 5); }
+  // ---- 전설의 실루엣 (따로 그린 뒤 오른쪽에 배치) ----
+  const mainX = x; const [Lc, Lx] = mkCanvas(W, 140); { const x = Lx;
+  const poly = (pts, col) => { x.fillStyle = col; const ys = pts.map(p => p[1]); const y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys)); for (let y = y0; y <= y1; y++) { const yc = y + 0.5, xs = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if ((a[1] <= yc) !== (b[1] <= yc)) xs.push(a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } xs.sort((a, b) => a - b); for (let k = 0; k + 1 < xs.length; k += 2) { const l = Math.round(xs[k]), r = Math.round(xs[k + 1]); if (r > l) x.fillRect(l, y, r - l, 1); } } };
+  const ell = (cx, cy, rx, ry, col) => { x.fillStyle = col; for (let y = -ry; y <= ry; y++) { const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / (ry + 0.5)) ** 2))); if (hw > 0) x.fillRect(Math.round(cx - hw), Math.round(cy + y), hw * 2, 1); } };
+  const R = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(Math.round(a), Math.round(b), Math.round(w), Math.round(h)); };
+  const sil = sp ? '#10244e' : '#2e0c0c', rim = sp ? '#7af0ff' : '#ffb04a', glow = sp ? '#c8fbff' : '#ffd23a';
+  const shapes = [];
+  if (sp) {
+    const capeL = [[118, 58], [72, 38], [50, 70], [64, 66], [56, 104], [82, 84], [92, 118], [108, 78]];
+    const capeL2 = [[120, 66], [94, 70], [84, 118], [100, 96], [106, 118], [114, 84]];
+    shapes.push(capeL, mir(capeL), capeL2, mir(capeL2));
+    shapes.push([[110, 50], [146, 50], [142, 82], [134, 100], [122, 100], [114, 82]]);
+    shapes.push([[112, 50], [92, 38], [98, 56], [112, 62]], mir([[112, 50], [92, 38], [98, 56], [112, 62]]));
+    shapes.push([[110, 58], [103, 88], [109, 90], [115, 62]]);
+    shapes.push([[142, 56], [151, 60], [156, 74], [150, 77]]);
+    shapes.push([[120, 34], [106, 22], [112, 38]], mir([[120, 34], [106, 22], [112, 38]]));
+    shapes.push([[128, 8], [132, 26], [128, 30], [124, 26]]);
+    shapes.push([[150, 0], [155, 0], [155, 118], [150, 118]]);
+    shapes.push([[152.5, -6], [160, 10], [152.5, 26], [145, 10]]);
+    shapes.push([[143, 26], [162, 26], [159, 31], [146, 31]]);
+  } else {
+    shapes.push([[108, 56], [148, 56], [178, 120], [78, 120]]);
+    shapes.push([[110, 52], [146, 52], [143, 76], [136, 92], [120, 92], [113, 76]]);
+    for (const bx of [92, 100, 108, 148, 156, 164]) shapes.push([[bx - 3, 50], [bx, 36], [bx + 3, 50]]);
+    shapes.push([[150, 56], [168, 38], [175, 44], [158, 64]]);
+    shapes.push([[172, 42], [176, 42], [186, 12], [182, 12]]);
+    shapes.push([[118, 36], [103, 28], [99, 14], [109, 24], [121, 30]], mir([[118, 36], [103, 28], [99, 14], [109, 24], [121, 30]]));
+    shapes.push([[116, 32], [118, 18], [123, 26], [128, 12], [133, 26], [138, 18], [140, 32]]);
+    shapes.push([[124, 46], [132, 46], [133, 54], [123, 54]]);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; shapes.push([[185 + Math.cos(a - 0.25) * 10, 10 + Math.sin(a - 0.25) * 10], [185 + Math.cos(a) * 17, 10 + Math.sin(a) * 17], [185 + Math.cos(a + 0.25) * 10, 10 + Math.sin(a + 0.25) * 10]]); }
+  }
+  const ells = sp ? [[128, 40, 10, 11]] : [[128, 40, 11, 11], [100, 56, 13, 8], [156, 56, 13, 8], [94, 78, 6, 16], [185, 10, 11, 11], [94, 96, 5, 4]];
+  // 테두리 빛 → 실루엣
+  for (const sh of shapes) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) poly(sh.map(([a, b]) => [a + dx, b + dy]), rim);
+  for (const [a, b, c, d] of ells) ell(a, b, c + 1, d + 1, rim);
+  for (const sh of shapes) poly(sh, sil);
+  for (const [a, b, c, d] of ells) ell(a, b, c, d, sil);
+  if (!sp) { ell(100, 53, 9, 3, '#5a1c14'); ell(156, 53, 9, 3, '#5a1c14'); }
+  // 눈과 코어
+  if (sp) { R(glow, 121, 40, 5, 2); R(glow, 130, 40, 5, 2); poly([[128, 60], [134, 64], [134, 70], [128, 74], [122, 70], [122, 64]], rim); R('#ffffff', 127, 65, 2, 4); poly([[152.5, -2], [157, 10], [152.5, 22], [148, 10]], rim); R('#ffffff', 152, 4, 1, 12); }
+  else { R(glow, 120, 41, 5, 2); R(glow, 131, 41, 5, 2); ell(128, 66, 5, 5, rim); ell(128, 66, 2, 2, '#ffffff'); ell(185, 10, 4, 4, '#ff8a3a'); poly([[118, 94], [138, 94], [154, 118], [102, 118]], shade(sil, 0.22)); }
+  }
+  mainX.drawImage(Lc, 48, 16);
+  // ---- 콜로세움 (한 픽셀씩 쌓아 올린 정면) ----
+  const st = sp ? ['#f2d8a0', '#d4b078', '#a8844e', '#6e5230', '#2a1a12'] : ['#f0b880', '#c8885a', '#9a6040', '#5e3422', '#200a08'];
+  const top = xx => xx < 50 ? 102 + (50 - xx) * 1.3 : xx > 206 ? 102 + (xx - 206) * 1.3 : xx > 168 ? 102 + Math.min(16, (xx - 168) * 0.8) + ((xx * 7) % 3) : 102;
+  for (let xx = 32; xx <= 224; xx++) {
+    const t0 = Math.round(top(xx)); const edge = Math.min(xx - 32, 224 - xx);
+    for (let y = t0; y < 166; y++) {
+      let col = st[1];
+      const tiers = [[102, 118, 'attic'], [118, 134, 'arch'], [134, 150, 'arch'], [150, 166, 'arch']];
+      for (const [a, b, kind] of tiers) if (y >= a && y < b) {
+        const u = ((xx - 34) % 14 + 14) % 14, ly = y - a;
+        if (ly === 0) col = st[0]; else if (ly === 1 || ly === b - a - 1) col = st[2];
+        else if (kind === 'attic') { col = st[1]; if (u >= 5 && u <= 8 && ly >= 6 && ly <= 10 && ((xx - 34) / 14 | 0) % 2 === 0) col = st[4]; }
+        else {
+          const inArch = u >= 3 && u <= 10 && ly >= 4 && (ly >= 7 || ((u - 6.5) ** 2 + (ly - 7) ** 2 <= 13));
+          if (inArch) col = (y < 124 && xx > 170) ? sky[6] : (ly < 6 ? st[3] : st[4]);
+          else if (u <= 1) col = st[0]; else if (u >= 11) col = st[2]; else col = st[1];
+        }
+      }
+      if (y === t0) col = st[0];
+      if (edge < 18 && col !== st[4] && col !== sky[6] && ((xx + y) % 2 || edge < 9)) col = shade(col, -0.18);
+      px(col, xx, y);
+    }
+  }
+  // 땅과 길
+  const gr = sp ? ['#1a3a2a', '#24503a', '#2e6448'] : ['#2a120c', '#3a1a12', '#4a2418'];
+  R(gr[0], 0, 164, W, 28); for (let y = 164; y < 192; y += 2) for (let xx = (y / 2) % 2; xx < W; xx += 6) px(gr[1], xx, y);
+  poly([[112, 166], [144, 166], [170, 192], [86, 192]], sp ? '#c8a878' : '#8a5a3a'); for (let y = 168; y < 192; y += 4) R(sp ? '#a88858' : '#6a4028', 128 - (y - 150) * 0.85, y, (y - 150) * 1.7, 1);
+  // 사이프러스
+  const cy = sp ? ['#0e2a1e', '#1e4a34', '#3a7a50'] : ['#1a0a06', '#2e140c', '#5a2a18'];
+  for (const [bx, h] of [[12, 74], [30, 58], [226, 62], [244, 80]]) { poly([[bx, 168 - h], [bx + 8, 168 - h * 0.55], [bx + 9, 160], [bx + 5, 170], [bx - 5, 170], [bx - 9, 160], [bx - 8, 168 - h * 0.55]], cy[0]); poly([[bx, 168 - h + 4], [bx + 3, 168 - h * 0.6], [bx + 2, 158], [bx - 1, 158]], cy[1]); R(cy[2], bx - 3, 168 - h * 0.7, 1, h * 0.4); }
+  // 아래쪽 글씨 영역 어둡게
+  for (let y = 140; y < 192; y++) { x.globalAlpha = Math.min(0.55, (y - 140) / 70); R('#000000', 0, y, W, 1); }
+  x.globalAlpha = 1;
+  TitleArtCache[v] = c; return c;
+}
+function logoText(s, cx, y, size, fill, light, dark) {
+  setFont(size); const w = ctx.measureText(s).width; const X = Math.round(cx - w / 2); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillStyle = dark; for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 3; dy++) if (Math.abs(dx) + Math.abs(dy) <= 3) ctx.fillText(s, X + dx, y + dy);
+  ctx.fillStyle = fill; ctx.fillText(s, X, y);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, y, W, fontFor(size)[1] * 0.45); ctx.clip(); ctx.fillStyle = light; ctx.fillText(s, X, y); ctx.restore();
+}
 class Title {
-  constructor() { this.v = 'spear'; this.t = 0; this.stage = 0; }
+  constructor() { this.v = 'spear'; this.t = 0; }
   update(dt, inp) {
     this.t += dt; if (!inp || this.locked) return;
     if (Input.p('left') || Input.p('right') || Input.p('up') || Input.p('down')) { this.v = this.v === 'spear' ? 'mace' : 'spear'; THEME = THEMES[this.v]; Sfx.play('sel'); }
     if (Input.p('a')) { Sfx.unlock(); Sfx.play('ok'); this.locked = true; runScript(() => startFromTitle(this.v).finally(() => { this.locked = false; })); }
   }
   draw() {
-    const T = THEMES[this.v];
-    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, T.bg1); g.addColorStop(1, T.bg2); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.globalAlpha = 0.18; for (let i = 0; i < 9; i++) { ctx.fillStyle = '#fff'; const a = this.t / 4000 + i * 0.7; ctx.beginPath(); ctx.moveTo(128, 200); ctx.lineTo(128 + Math.cos(a) * 300, 200 + Math.sin(a) * 300 - 200); ctx.lineTo(128 + Math.cos(a + 0.12) * 300, 200 + Math.sin(a + 0.12) * 300 - 200); ctx.fill(); } ctx.globalAlpha = 1;
-    // 콜로세움 실루엣
-    ctx.fillStyle = shade(T.bg1, -0.3); ctx.beginPath(); ctx.ellipse(128, 200, 150, 52, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = shade(T.bg1, -0.15); for (let i = 0; i < 14; i++) { ctx.fillRect(4 + i * 18, 160, 10, 32); ctx.beginPath(); ctx.arc(9 + i * 18, 160, 5, Math.PI, 0); ctx.fill(); }
-    const leg = this.v === 'spear' ? 'lancea' : 'majesta';
-    const bob = Math.sin(this.t / 500) * 2;
-    ctx.drawImage(buildSprite(leg), 80, Math.round(54 + bob), 96, 96);
-    txt('포켓몬스터', 128, 10, '#ffffff', 12, 'center', 'rgba(0,0,0,0.5)');
-    txt(T.name.toUpperCase() === T.name ? T.name : T.name, 128, 26, T.accent, 26, 'center', 'rgba(0,0,0,0.6)');
-    txt(this.v === 'spear' ? 'SPEAR' : 'MACE', 128, 52, '#ffffff', 9, 'center', 'rgba(0,0,0,0.5)');
-    txt('◀  ' + (this.v === 'spear' ? '스피어 · 창의 전설' : '메이스 · 철퇴의 전설') + '  ▶', 128, 152, '#fff', 8, 'center', 'rgba(0,0,0,0.6)');
-    if ((this.t / 500 | 0) % 2) txt('A 버튼(Z / Enter)으로 시작', 128, 166, '#fff', 8, 'center', 'rgba(0,0,0,0.6)');
-    txt('이동: 방향키 · 결정: Z · 취소/달리기: X · 메뉴: C', 128, 180, 'rgba(255,255,255,0.75)', 6, 'center', null);
-    txt('팬 메이드 도트 게임', 252, 2, 'rgba(255,255,255,0.5)', 6, 'right', null);
+    const sp = this.v === 'spear', T = THEMES[this.v], t = this.t;
+    ctx.drawImage(titleArt(this.v), 0, 0);
+    // 흐르는 구름
+    const cl = sp ? '#c8dcf8' : '#f8a070';
+    ctx.globalAlpha = 0.55;
+    for (let i = 0; i < 5; i++) { const cx = ((i * 71 + t * 0.006 * (i % 2 + 1)) % 320) - 40, cy = 58 + i * 9; pell(cx, cy, 16, 3, cl); pell(cx + 9, cy - 2, 9, 3, cl); pell(cx - 8, cy - 1, 7, 2, cl); }
+    ctx.globalAlpha = 1;
+    // 빛나는 눈·창끝/철퇴
+    const tw = (Math.sin(t / 220) + 1) / 2;
+    ctx.globalAlpha = 0.35 + tw * 0.5;
+    if (sp) { pell(200, 26, 3, 6, '#ffffff'); rect(199, 0, 3, 112, 'rgba(200,251,255,0.25)'); pell(176, 83, 3, 4, '#ffffff'); }
+    else { pell(233, 26, 6, 6, '#ffe08a'); pell(176, 82, 3, 3, '#ffffff'); }
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < 10; i++) { const a = t / 900 + i * 0.63; const sx = (sp ? 200 : 233) + Math.cos(a) * (14 + i), sy = (sp ? 30 : 28) + Math.sin(a * 1.3) * (10 + i); if ((t / 120 + i) % 3 < 1.6) { rect(Math.round(sx), Math.round(sy), 1, 1, '#ffffff'); } }
+    if (!sp) for (let i = 0; i < 14; i++) { const ex = 40 + ((i * 37) % 60), ey = 90 - ((t * 0.02 + i * 23) % 70); rect(Math.round(ex), Math.round(ey), 1, 1, i % 2 ? '#ff8a3a' : '#ffd23a'); }
+    // 로고
+    txt('포켓몬스터', 66, 10, '#ffffff', 10, 'center', '#202040');
+    logoText(T.name, 66, 23, 22, T.accent, shade(T.accent, 0.45), sp ? '#0a1838' : '#3a0a06');
+    rect(36, 50, 60, 11, sp ? '#13306b' : '#5c1410'); rect(36, 50, 60, 1, T.accent); rect(36, 60, 60, 1, T.accent);
+    txt(sp ? 'SPEAR' : 'MACE', 66, 51, '#ffffff', 9, 'center', null);
+    // 안내
+    txt('◀ ' + (sp ? '스피어 · 창의 전설' : '메이스 · 철퇴의 전설') + ' ▶', 128, 158, '#ffffff', 9, 'center', '#000000');
+    if ((t / 500 | 0) % 2) txt(isTouch ? 'A 버튼을 눌러 시작' : 'Z 또는 Enter를 눌러 시작', 128, 171, T.accent, 9, 'center', '#000000');
+    txt(isTouch ? '결정 A · 취소 B · 달리기 X · 메뉴 C' : '이동 방향키 · 결정 Z · 취소/달리기 X · 메뉴 C', 128, 184, 'rgba(255,255,255,0.8)', 7, 'center', null);
+    txt('팬 메이드', 252, 2, 'rgba(255,255,255,0.55)', 7, 'right', null);
   }
 }
 async function startFromTitle(v) {
@@ -229,7 +356,7 @@ class Overworld {
     const dk = nx + ',' + ny;
     if (RT.door[dk] && d === 'up') { runScript(() => doorAction(RT.door[dk], nx, ny)); return; }
     if (blocked(nx, ny)) { if (!this.bumpT || this.t - this.bumpT > 300) { Sfx.play('bump'); this.bumpT = this.t; } return; }
-    const run = Input.h('b');
+    const run = Input.h('b') || Input.h('run');
     this.moving = { fx: G.x, fy: G.y, tx: nx, ty: ny, t: 0, dur: run ? 110 : 200 };
   }
   afterStep() {
@@ -486,7 +613,7 @@ const SCRIPTS = {
     await walkNpc(ch, 'down', 6); ch.dir = 'down';
     await sayAll(['???: 오오, 자네가 베아트리체 박사가 말하던 신인 트레이너로군!', '아우구스토: 나는 콜로세움 리그의 회장, 아우구스토일세.', '아우구스토: 비탈리아에서는 포켓몬이 작아지며 힘을 응축하는 "다이미니"를 배틀에 쓰지. 체육관과 레이드 굴 같은 특별한 장소에서만 가능하다네.', '아우구스토: 자, 이걸 받게. 리그가 인정하는 챌린저의 증표, 다이미니 밴드일세!']);
     G.flags.band = 1; Sfx.play('mini');
-    await sayAll([josa(G.name, '은', '는') + ' 다이미니 밴드를 받았다!', '(체육관 관장, 레이드, 특별한 배틀에서 기술 선택 중 C키(MENU)를 누르면 다이미니할 수 있다. 3턴 동안 스피드·공격·특수공격이 1.5배!)', '아우구스토: 곤돌라 택시도 마음껏 이용하게. 한 번 가 본 마을이라면 메뉴에서 바로 갈 수 있지.', '아우구스토: 동쪽 캄파냐 들판에는 다이미니한 포켓몬이 사는 빛나는 굴이 있다네. 그럼, 챔피언 컵에서 보세!']);
+    await sayAll([josa(G.name, '은', '는') + ' 다이미니 밴드를 받았다!', '(체육관 관장, 레이드, 특별한 배틀에서 기술 선택 중 C키(터치: C 버튼)를 누르면 다이미니할 수 있다. 3턴 동안 스피드·공격·특수공격이 1.5배!)', '아우구스토: 곤돌라 택시도 마음껏 이용하게. 한 번 가 본 마을이라면 메뉴에서 바로 갈 수 있지.', '아우구스토: 동쪽 캄파냐 들판에는 다이미니한 포켓몬이 사는 빛나는 굴이 있다네. 그럼, 챔피언 컵에서 보세!']);
     await walkNpc(ch, 'up', 6); ow.removeNpc('chairman_tmp'); saveGame();
   },
   async oliveGrove() {
