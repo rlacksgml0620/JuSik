@@ -272,6 +272,7 @@ async function startFromTitle(v) {
     }
     if (mode === 'load') {
       G = loadGame(v, n); G.slot = n; G.opt = G.opt || { shift: true };
+      G.party.concat(G.box).forEach(stripRecoil);
       UID = 1 + Math.max(0, ...G.party.concat(G.box).map(m => m.uid || 0));
       await fadeOut(300); Game.scene = new Overworld(); loadMap(G.map, G.x, G.y, G.dir); await fadeIn(300);
       return;

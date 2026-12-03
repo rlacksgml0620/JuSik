@@ -161,7 +161,7 @@ const INF_DINOMINI = { name: '다이노미니', types: ['dragon', 'psychic'], ba
 const POOL = {}; // 타입별 기술 목록 (전용기 제외)
 const SIGS = new Set(DEX.map(i => SPECIES[i].sig).filter(Boolean));
 for (const m of Object.values(MOVES)) {
-  if (m.eff.gmax || SIGS.has(m.id) || ['struggle', 'infiniteray', 'quantumshrink', 'diminicannon', 'spearofsky', 'macequake', 'skyrend', 'champsmash'].includes(m.id)) continue;
+  if (m.eff.gmax || m.eff.recoil || SIGS.has(m.id) || ['struggle', 'infiniteray', 'quantumshrink', 'diminicannon', 'spearofsky', 'macequake', 'skyrend', 'champsmash'].includes(m.id)) continue;
   (POOL[m.type] = POOL[m.type] || []).push(m);
 }
 const STATUS_BY_TYPE = { normal: 'growl', fire: 'willowisp', water: 'aquaring', grass: 'sleeppowder', electric: 'thunderwave', ice: 'icywind', fighting: 'bulkup', poison: 'toxic', ground: 'sandattack', flying: 'roost', psychic: 'calmmind', bug: 'stringshot', rock: 'rocktomb', ghost: 'confuseray', dragon: 'dragondance', dark: 'nastyplot', steel: 'irondefense', fairy: 'charm' };
@@ -201,4 +201,18 @@ for (const id of DEX) {
   const sp = SPECIES[id]; let p = sp.pre;
   while (p) { for (const [lv, m] of SPECIES[p].learn) if (!sp.learn.some(x => x[1] === m) && lv <= 20) sp.learn.push([lv, m]); p = SPECIES[p].pre; }
   sp.learn.sort((a, b) => a[0] - b[0]);
+}
+
+// 반동기(이판사판태클 등)는 쓰지 않는다: 예전 세이브의 포켓몬은 같은 타입의 다른 기술로 바꾼다
+function stripRecoil(mon) {
+  const sp = SPECIES[mon.sp]; if (!sp) return;
+  mon.moves.forEach((mv, i) => {
+    const M = MOVES[mv.id]; if (!M || !M.eff.recoil) return;
+    const known = new Set(mon.moves.map(x => x.id));
+    const fromLearn = sp.learn.filter(([lv, id]) => lv <= mon.lv && !known.has(id) && !MOVES[id].eff.recoil).map(x => MOVES[x[1]]);
+    const fromPool = (POOL[M.type] || []).filter(x => !known.has(x.id) && x.cat === M.cat && x.power <= M.power);
+    const cand = fromLearn.concat(fromPool).sort((a, b) => ((b.type === M.type) - (a.type === M.type)) || (b.power - a.power));
+    const rep = cand[0] || MOVES.tackle;
+    mon.moves[i] = { id: rep.id, pp: rep.pp };
+  });
 }
