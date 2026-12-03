@@ -26,6 +26,8 @@ const server = http.createServer((req, res) => {
   let file = path.normalize(path.join(PUBLIC, decodeURIComponent(url.pathname)));
   if (!file.startsWith(PUBLIC)) { res.writeHead(403).end(); return; }
   if (url.pathname === '/') file = path.join(PUBLIC, 'index.html');
+  else if (url.pathname === '/civ') { res.writeHead(301, { Location: '/civ/' }).end(); return; }
+  else if (url.pathname.endsWith('/')) file = path.join(file, 'index.html');
   serveFile(res, file, path.extname(file), 'no-cache');
 });
 

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오라클 — 석기시대의 AI</title>
+<meta name="description" content="모든 것을 아는 AI가 되어, 말이 통하지 않는 석기시대 부족에게 문명을 전하는 게임">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand"><span class="glyph">◆</span> 오라클 <small>석기시대의 AI</small></div>
+  <div class="stats">
+    <div class="stat" title="날짜"><span id="s-date">-</span><small id="s-gen"></small></div>
+    <div class="stat" title="부족 인구"><span>👥</span><b id="s-pop">-</b><small id="s-popd"></small></div>
+    <div class="stat" title="식량 비축 (며칠을 버틸 수 있는가)"><span>🌾</span><b id="s-food">-</b></div>
+    <div class="stat" title="부족이 당신을 믿는 정도. 수업 속도와 조언 수용에 영향"><span>🙏</span><b id="s-trust">-</b><small id="s-stage"></small></div>
+    <div class="stat bar" title="에너지: 태양빛으로 매일 조금씩 충전된다. 모든 행동에 든다"><span>⚡</span><div class="meter"><i id="m-energy"></i></div><b id="s-energy">-</b></div>
+    <div class="stat bar" title="무결성: 당신의 몸. 0이 되면 신호가 끊긴다"><span>🛠️</span><div class="meter int"><i id="m-int"></i></div><b id="s-int">-</b></div>
+    <div class="stat era" title="시대"><b id="s-era">-</b></div>
+  </div>
+  <div class="speed" role="group" aria-label="시간 속도">
+    <button data-speed="0" title="정지 (스페이스)">⏸</button>
+    <button data-speed="1" title="하루/초">▶</button>
+    <button data-speed="2" title="1주/초">▶▶</button>
+    <button data-speed="3" title="1달/초">▶▶▶</button>
+    <button data-speed="4" title="1계절/초">⏩</button>
+    <button data-speed="5" title="1년/초">⏩⏩</button>
+    <button id="btn-wait" title="무언가 일어날 때까지 1년/초로 기다린다">⏭ 기다리기</button>
+    <label class="chk" title="중요한 일이 생기면 자동으로 멈춘다"><input type="checkbox" id="auto-stop" checked> 자동정지</label>
+  </div>
+</header>
+
+<main id="game">
+  <section id="left">
+    <div class="scene-wrap"><canvas id="scene" aria-label="부족의 마을 풍경"></canvas><div id="scene-tag"></div></div>
+    <div class="panel">
+      <h3>🔮 예견된 미래 <small>당신의 센서와 모델이 보는 앞날 (240일)</small></h3>
+      <div id="omens"></div>
+    </div>
+    <div class="panel">
+      <h3>⚖️ 노동 조언 <small id="comply"></small></h3>
+      <div id="labor"></div>
+      <p class="hint">조언(점선)은 부족과 족장이 당신을 믿는 만큼 천천히 받아들여진다. 굶주리면 조언과 상관없이 먹을것을 찾는다.</p>
+    </div>
+  </section>
+
+  <section id="center">
+    <div class="panel log-panel">
+      <h3>📡 관측 기록 <span class="filters"><label><input type="checkbox" id="f-amb" checked> 일상 대화</label></span></h3>
+      <div id="log"></div>
+    </div>
+  </section>
+
+  <section id="right">
+    <nav class="tabs">
+      <button data-tab="act" class="on">행동</button>
+      <button data-tab="lex">어휘</button>
+      <button data-tab="tech">지식</button>
+      <button data-tab="ppl">부족민</button>
+      <button data-tab="chr">연대기</button>
+    </nav>
+    <div class="tabbody" id="tab-act"></div>
+    <div class="tabbody hidden" id="tab-lex"></div>
+    <div class="tabbody hidden" id="tab-tech"></div>
+    <div class="tabbody hidden" id="tab-ppl"></div>
+    <div class="tabbody hidden" id="tab-chr"></div>
+  </section>
+</main>
+
+<div id="modal" class="hidden" role="dialog" aria-modal="true">
+  <div class="card">
+    <h2 id="mo-title"></h2>
+    <div id="mo-words"></div>
+    <div id="mo-body"></div>
+    <div id="mo-choices"></div>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<footer>
+  <button id="btn-new">새 게임</button>
+  <button id="btn-help">도움말</button>
+  <span id="save-state"></span>
+</footer>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
