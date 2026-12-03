@@ -284,9 +284,9 @@ async function introScript() {
   await sayAll([G.version === 'spear' ? '먼 옛날, 하늘을 꿰뚫는 창을 든 전설의 포켓몬이 이 땅을 지켰다고 해.' : '먼 옛날, 대지를 가르는 철퇴를 든 전설의 포켓몬이 이 땅을 지켰다고 해.', '그리고 지금, 콜로세움 리그의 챔피언 컵이 다시 열리려 하고 있어.']);
   sc.show = 'player';
   await say('그럼 너에 대해 알려 줄래? 이름이 뭐니?');
-  const presets = ['레오', '마르코', '소피아', '루치아', '직접 입력'];
+  const presets = ['직접 입력', '레오', '마르코', '소피아', '루치아'];
   const r = await menu(presets, { x: 160, y: 30, cancel: false });
-  if (r === 4) { let n = null; try { n = window.prompt('이름을 입력하세요 (최대 6글자)', '레오'); } catch (e) { } G.name = (n || '레오').trim().slice(0, 6) || '레오'; }
+  if (r === 0) G.name = await askName('');
   else G.name = presets[r];
   await sayAll([G.name + '! 멋진 이름이야.', '네 앞에는 포켓몬과 함께하는 꿈과 모험의 비탈리아가 기다리고 있어!', '자, 출발하자!']);
   await fadeOut(500);

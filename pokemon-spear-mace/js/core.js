@@ -68,10 +68,12 @@ const Input = {
   clear() { this.pressed = {}; },
   p(k) { return !!this.pressed[k]; }, h(k) { return !!this.held[k]; }, r(k) { return !!(this.repeat && this.repeat[k]); },
 };
+const typing = e => e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
 window.addEventListener('keydown', e => {
+  if (typing(e)) return;
   const k = Input.keymap[e.code]; if (!k) return; e.preventDefault(); Input.down(k);
 });
-window.addEventListener('keyup', e => { const k = Input.keymap[e.code]; if (k) Input.up(k); });
+window.addEventListener('keyup', e => { if (typing(e)) return; const k = Input.keymap[e.code]; if (k) Input.up(k); });
 window.addEventListener('blur', () => { Input.held = {}; });
 document.querySelectorAll('#pad button').forEach(b => {
   const k = b.dataset.k;
@@ -308,3 +310,35 @@ function hpBar(x, y, w, frac) {
   const fw = Math.max(frac > 0 ? 1 : 0, Math.round(w * clamp(frac, 0, 1)));
   rect(x + 1, y + 1, fw, 1, c1); rect(x + 1, y + 2, fw, 2, c2);
 }
+
+// ----- 이름 입력 (게임 화면 위에 실제 입력칸을 띄운다: 한글·모바일 키보드 지원) -----
+class NameEntry {
+  constructor(def = '', max = 6) {
+    this.max = max; this.val = def; this.t = 0;
+    const r = cv.getBoundingClientRect(), k = r.width / W;
+    const wrap = document.createElement('div');
+    wrap.style.cssText = `position:fixed;left:${r.left + 28 * k}px;top:${r.top + 62 * k}px;width:${200 * k}px;display:flex;gap:${4 * k}px;z-index:10`;
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.value = def; inp.maxLength = max * 2; inp.autocomplete = 'off'; inp.spellcheck = false;
+    inp.setAttribute('aria-label', '이름');
+    inp.style.cssText = `flex:1;min-width:0;font:700 ${Math.round(13 * k)}px GalmuriB11,sans-serif;padding:${3 * k}px ${5 * k}px;border:${2 * k}px solid ${THEME.main};border-radius:${4 * k}px;background:#fbfbf8;color:#303040;outline:none`;
+    const ok = document.createElement('button');
+    ok.textContent = '확인';
+    ok.style.cssText = `font:700 ${Math.round(11 * k)}px GalmuriB11,sans-serif;padding:0 ${8 * k}px;border:0;border-radius:${4 * k}px;background:${THEME.main};color:#fff`;
+    wrap.append(inp, ok); document.body.appendChild(wrap);
+    this.wrap = wrap; this.inp = inp;
+    const submit = () => { const v = [...inp.value.trim()].slice(0, this.max).join(''); if (!v) { inp.focus(); Sfx.play('no'); return; } this.done(v); };
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } });
+    inp.addEventListener('input', () => { const a = [...inp.value]; if (a.length > this.max + 1) inp.value = a.slice(0, this.max + 1).join(''); this.val = inp.value; });
+    ok.addEventListener('click', submit); ok.addEventListener('touchend', e => { e.preventDefault(); submit(); });
+    setTimeout(() => { inp.focus(); inp.select(); }, 30);
+  }
+  done(v) { Sfx.play('ok'); this.wrap.remove(); UI.close(this, v); }
+  update(dt) { this.t += dt; }
+  draw() {
+    box(16, 34, 224, 74);
+    txt('이름을 입력해 주세요', 128, 42, '#404048', 10, 'center');
+    txt('최대 ' + this.max + '글자 · Enter 또는 확인', 128, 90, '#808088', 7, 'center');
+  }
+}
+function askName(def) { return UI.push(new NameEntry(def)); }
