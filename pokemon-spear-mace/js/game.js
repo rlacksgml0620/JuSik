@@ -4,10 +4,17 @@ let G = null;
 function newState(version) {
   return { version, name: '레오', money: 3000, badges: 0, party: [], box: [], bag: { potion: 3 }, flags: {}, seen: {}, caught: {}, map: 'portino', x: 4, y: 6, dir: 'down', time: 0, visited: {}, lastCenter: { map: 'portino', x: 4, y: 6 }, opt: { shift: true } };
 }
-const SAVE_KEY = v => 'pokemon_spear_mace_' + v;
-function saveGame() { try { localStorage.setItem(SAVE_KEY(G.version), JSON.stringify(G)); return true; } catch (e) { return false; } }
-function loadGame(v) { try { const s = localStorage.getItem(SAVE_KEY(v)); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
-function hasSave(v) { try { return !!localStorage.getItem(SAVE_KEY(v)); } catch (e) { return false; } }
+// ----- 세이브 슬롯 (버전마다 5칸) -----
+const SLOTS = 5;
+const SAVE_KEY = (v, n) => 'pokemon_spear_mace_' + v + '_' + n;
+const OLD_KEY = v => 'pokemon_spear_mace_' + v;
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { } }
+function migrateSaves(v) { const old = lsGet(OLD_KEY(v)); if (old && !lsGet(SAVE_KEY(v, 1))) { lsSet(SAVE_KEY(v, 1), old); lsDel(OLD_KEY(v)); } }
+function saveGame() { return lsSet(SAVE_KEY(G.version, G.slot || 1), JSON.stringify(G)); }
+function loadGame(v, n) { const s = lsGet(SAVE_KEY(v, n)); try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function hasSave(v, n) { return !!lsGet(SAVE_KEY(v, n)); }
 
 // 관장을 트레이너로 등록
 for (const id in GYMS) { const gy = GYMS[id]; TRAINERS['leader_' + id] = { name: '관장 ' + gy.leader, look: gy.look, over: gy.over, team: gy.team, intro: gy.intro, lose: gy.win, dimini: true, leader: true, money: 120 }; }
@@ -196,19 +203,63 @@ class Title {
     txt('팬 메이드', 252, 2, 'rgba(255,255,255,0.55)', 7, 'right', null);
   }
 }
+// 슬롯 선택 화면
+class SlotScreen {
+  constructor(v) { this.v = v; this.i = 0; this.refresh(); }
+  refresh() { migrateSaves(this.v); this.data = []; for (let n = 1; n <= SLOTS; n++) this.data.push(loadGame(this.v, n)); }
+  update() {
+    const o = this.i;
+    if (Input.r('up')) this.i = (this.i + SLOTS - 1) % SLOTS; if (Input.r('down')) this.i = (this.i + 1) % SLOTS;
+    if (o !== this.i) Sfx.play('sel');
+    if (Input.p('a')) { Sfx.play('ok'); UI.close(this, this.i + 1); }
+    if (Input.p('b')) { Sfx.play('sel'); UI.close(this, -1); }
+  }
+  draw() {
+    bgPanel(THEME.bg2, THEME.bg1);
+    txt('모험의 기록 · ' + THEMES[this.v].name, 128, 6, '#ffffff', 10, 'center', '#000000');
+    for (let k = 0; k < SLOTS; k++) {
+      const d = this.data[k], y = 22 + k * 32, sel = k === this.i;
+      box(8, y, 240, 30); if (sel) { rect(12, y + 4, 2, 22, THEME.accent); cursor(16, y + 11); }
+      txt(String(k + 1), 26, y + 9, THEME.main, 11);
+      if (!d) { txt('— 비어 있음 · 새 게임 —', 136, y + 10, '#a0a0a8', 9, 'center'); continue; }
+      const lead = d.party && d.party[0];
+      if (lead && SPECIES[lead.sp]) ctx.drawImage(buildSprite(lead.sp, { shiny: lead.shiny }), 38, y - 2, 32, 32);
+      txt(d.name || '???', 74, y + 4, '#404048', 10);
+      txt((MAPS[d.map] ? MAPS[d.map].name : ''), 74, y + 17, '#707078', 7);
+      const hrs = Math.floor((d.time || 0) / 3600000), mins = Math.floor((d.time || 0) / 60000) % 60;
+      txt('배지 ' + Math.min(8, d.badges || 0) + (d.flags && d.flags.champion ? ' ★' : ''), 236, y + 4, '#404048', 9, 'right');
+      txt('도감 ' + Object.keys(d.caught || {}).length + ' · ' + hrs + ':' + String(mins).padStart(2, '0'), 236, y + 17, '#707078', 7, 'right');
+    }
+    txt('A: 선택 · B: 돌아가기', 128, 184, 'rgba(255,255,255,0.8)', 7, 'center', null);
+  }
+}
 async function startFromTitle(v) {
   THEME = THEMES[v];
-  let cont = false;
-  if (hasSave(v)) { const r = await menu(['이어서 하기', '처음부터 하기'], { x: 90, y: 80, w: 80 }); if (r < 0) return; cont = r === 0; if (!cont && !(await ask('저장된 데이터를 지우고 처음부터 시작할까요?'))) return; }
-  if (cont) {
-    G = loadGame(v); G.opt = G.opt || { shift: true };
-    UID = 1 + Math.max(0, ...G.party.concat(G.box).map(m => m.uid || 0));
-    await fadeOut(300); Game.scene = new Overworld(); loadMap(G.map, G.x, G.y, G.dir); await fadeIn(300);
+  while (true) {
+    const scr = new SlotScreen(v);
+    const n = await UI.push(scr);
+    if (n < 0) return;
+    let mode = 'new';
+    if (hasSave(v, n)) {
+      const keep = { update() { }, draw() { scr.draw(); } }; UI.stack.push(keep);
+      const r = await menu(['이어서 하기', '이 슬롯에 새 게임', '슬롯 지우기', '취소'], { x: 150, y: 30 + (n - 1) * 32 });
+      if (r === 0) mode = 'load';
+      else if (r === 1) { if (!(await ask(n + '번 슬롯의 기록을 지우고 새 게임을 시작할까요?'))) { UI.close(keep); continue; } }
+      else if (r === 2) { if (await ask(n + '번 슬롯의 기록을 정말 지울까요?')) { lsDel(SAVE_KEY(v, n)); Sfx.play('no'); } UI.close(keep); continue; }
+      else { UI.close(keep); continue; }
+      UI.close(keep);
+    }
+    if (mode === 'load') {
+      G = loadGame(v, n); G.slot = n; G.opt = G.opt || { shift: true };
+      UID = 1 + Math.max(0, ...G.party.concat(G.box).map(m => m.uid || 0));
+      await fadeOut(300); Game.scene = new Overworld(); loadMap(G.map, G.x, G.y, G.dir); await fadeIn(300);
+      return;
+    }
+    G = newState(v); G.slot = n;
+    await fadeOut(300); Game.scene = new IntroScene(); await fadeIn(300);
+    await introScript();
     return;
   }
-  G = newState(v);
-  await fadeOut(300); Game.scene = new IntroScene(); await fadeIn(300);
-  await introScript();
 }
 
 // ===== 인트로 =====
@@ -580,7 +631,7 @@ async function mainMenu() {
     if (k === '가방') await openBag(null);
     if (k === '트레이너 카드') await UI.push(new CardScreen());
     if (k === '곤돌라 택시') { if (await taxi()) return; }
-    if (k === '리포트 저장') { if (await ask('지금까지의 모험을 리포트에 기록할까요?')) { const ok = saveGame(); Sfx.play(ok ? 'catch' : 'no'); await say(ok ? josa(G.name, '은', '는') + ' 리포트에 확실히 기록했다!' : '저장에 실패했다… (브라우저 저장소를 사용할 수 없음)'); } }
+    if (k === '리포트 저장') { if (await ask('지금까지의 모험을 리포트에 기록할까요?')) { const ok = saveGame(); Sfx.play(ok ? 'catch' : 'no'); await say(ok ? josa(G.name, '은', '는') + ' ' + (G.slot || 1) + '번 슬롯의 리포트에 확실히 기록했다!' : '저장에 실패했다… (브라우저 저장소를 사용할 수 없음)'); } }
   }
 }
 async function taxi() {
