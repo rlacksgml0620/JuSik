@@ -471,7 +471,12 @@
     if (d.act === 'miracle') return act(E.miracle(S));
     if (d.act === 'repair') return act(E.repair(S));
     if (d.act === 'hint') return act(E.hint(S));
-    if (b.id === 'btn-new') { if (confirm('지금 게임을 버리고 새로 시작할까요?')) newGame(); return; }
+    if (b.id === 'btn-new') {
+      // 두 번 눌러 확인 (임베드 환경에서는 confirm()이 막혀 있다)
+      if (b.dataset.armed) { delete b.dataset.armed; b.textContent = '새 게임'; newGame(); save(); toast('새 부족을 만났다'); }
+      else { b.dataset.armed = 1; b.textContent = '정말 새로 시작? 한 번 더 누르기'; setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = '새 게임'; } }, 3000); }
+      return;
+    }
     if (b.id === 'btn-help') { setSpeed(0); showHelp(); }
     if (b.id === 'help-close') { $('#modal').classList.add('hidden'); if (S.modal.length) showModal(); }
   }
