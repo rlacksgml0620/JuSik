@@ -89,7 +89,7 @@ addMap('route1', {
   ],
   warps: [{ x: 9, y: 24, to: 'portino', tx: 9, ty: 1 }, { x: 10, y: 24, to: 'portino', tx: 10, ty: 1 }, { x: 9, y: 0, to: 'veneto', tx: 11, ty: 16 }, { x: 10, y: 0, to: 'veneto', tx: 12, ty: 16 }],
   signs: { '8,16': '1번 도로\n↑ 베네토 시티  ↓ 포르티노 마을' },
-  enc: [['sorcino', 2, 4, 30], ['pidgey_v', 2, 4, 25], ['setino', 2, 4, 20], ['lucciolo', 3, 5, 15], ['canarino', 3, 5, 10], ['limone', 4, 5, 4]],
+  enc: [['sorcino', 2, 4, 28], ['pidgey_v', 2, 4, 24], ['setino', 2, 4, 18], ['ranella', 3, 5, 14], ['lucciolo', 3, 5, 12], ['canarino', 3, 5, 10], ['limone', 4, 5, 5]],
   npcs: [
     { id: 'r1_t1', x: 5, y: 11, look: 'kid', dir: 'right', trainer: 'r1_kid', sight: 3 },
     { id: 'r1_t2', x: 13, y: 16, look: 'bugkid', dir: 'left', trainer: 'r1_bug', sight: 3 },
@@ -122,7 +122,7 @@ addMap('veneto', {
     '~~~~~~~~~~~pp~~~~~~~~~~~',
   ],
   b: [['gym', 9, 1, { door: 'gym:veneto', color: '#4a8ae0' }], ['center', 2, 2, { door: 'center' }], ['shop', 17, 3, { door: 'shop' }],
-    ['house', 2, 11, { door: 'say', text: '"곤돌라 택시가 생긴 뒤로 여행이 정말 편해졌어요. 한 번 가 본 마을이라면 메뉴에서 바로 갈 수 있답니다."' }], ['house', 16, 11, { door: 'say', text: '"관장 마리나는 물 타입의 달인이야. 풀이나 전기 타입을 데려가렴."', roof: '#b84a3a' }]],
+    ['house', 2, 11, { door: 'say', text: '"곤돌라 택시가 생긴 뒤로 여행이 정말 편해졌어요. 한 번 가 본 마을이라면 메뉴에서 바로 갈 수 있답니다."' }], ['house', 16, 11, { door: 'say', text: '"관장 마리나는 물 타입의 달인이야. 1번 도로나 동쪽 캄파냐 들판에 사는 전기 타입 라넬라, 풀 타입 리모네를 데려가렴."', roof: '#b84a3a' }]],
   warps: [{ x: 11, y: 17, to: 'route1', tx: 9, ty: 1 }, { x: 12, y: 17, to: 'route1', tx: 10, ty: 1 }, { x: 23, y: 6, to: 'wildarea', tx: 1, ty: 6 }, { x: 23, y: 7, to: 'wildarea', tx: 1, ty: 7 }],
   npcs: [
     { id: 'v_gondolier', x: 13, y: 12, look: 'man', dir: 'down', say: '어서 오세요, 운하의 도시 베네토에! 이 도시에선 포켓몬도 곤돌라를 타고 다닌답니다.', over: { shirt: '#f2f2f2', hat: '#2a2a3a', style: 'cap' } },

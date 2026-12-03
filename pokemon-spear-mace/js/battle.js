@@ -187,6 +187,7 @@ class Battle {
     this.playerOut = true; this.plSlide = 0;
     Sfx.play('ball'); await this.msg('가랏! ' + monName(this.P.mon) + '!', { auto: 500 }); await this.appear('p');
     await this.startGimmicks();
+    if (this.o.tutorial) await sayAll(['박사: 좋아! 먼저 "싸운다"로 공격해서 체력을 조금 깎아 보렴.', '박사: 그다음 "가방"에서 몬스터볼을 골라 던지면 돼!']);
     while (!this.result) {
       this.turn++;
       const act = await this.chooseAction();
@@ -240,6 +241,7 @@ class Battle {
         continue;
       }
       if (r === 3) {
+        if (this.o.tutorial) { await this.msg('박사: 도망치지 말고 한번 잡아 보자!'); continue; }
         if (!this.o.wild || this.o.boss || this.o.raid) { await this.msg(this.o.wild ? '도망칠 수 없다!' : '트레이너와의 승부에서는 도망칠 수 없다!'); continue; }
         if (this.trapped()) { await this.msg('면발에 휘감겨 도망칠 수 없다!'); continue; }
         await this.msg('무사히 도망쳤다!'); this.result = 'run'; return null;
@@ -501,7 +503,7 @@ class Battle {
     const ok = await this.ballAnim(itemId, () => {
       if (this.o.boss === 1) return -1;
       const m = this.F.mon, sp = SPECIES[m.sp];
-      if (itemId === 'masterball') return 4;
+      if (itemId === 'masterball' || this.o.tutorial) return 4;
       let a = ((3 * m.st[0] - 2 * m.hp) * sp.rate * it.rate) / (3 * m.st[0]);
       if (m.status === 'slp' || m.status === 'frz') a *= 2.5; else if (m.status) a *= 1.5;
       if (this.o.raid) a *= 2;

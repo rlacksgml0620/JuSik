@@ -692,6 +692,26 @@ const SCRIPTS = {
 MAPS.veneto.onEnter = 'venetoEnter';
 MAPS.route5.onEnter = 'route5Enter';
 MAPS.napoli.onEnter = 'napoliEnter';
+MAPS.route1.onEnter = 'route1Enter';
+// 1번 도로: 포획 튜토리얼 (첫 야생 포켓몬은 라넬라로 고정)
+SCRIPTS.route1Enter = async function () {
+  if (!G.flags.starter || G.flags.tutorial) return;
+  const ow = Game.scene;
+  await walkPlayer('up', 2);
+  const pr = ow.spawnNpc({ id: 'prof_tut', x: G.x, y: G.y - 6, look: 'prof', dir: 'down' });
+  G.dir = 'up'; Sfx.play('alert'); await walkNpc(pr, 'down', 5);
+  await sayAll(['베아트리체 박사: ' + G.name + '! 잠깐만, 하나 깜빡했구나!', '박사: 풀숲에서는 야생 포켓몬이 튀어나온단다. 포켓몬을 잡는 방법을 보여 줄게.', '박사: 마침 저기 풀숲이 흔들리네… 쉿!']);
+  if ((G.bag.pokeball || 0) < 1) G.bag.pokeball = 5;
+  while (!G.flags.tutorial) {
+    const m = makeMon('ranella', 3, { shiny: false, moves: ['growl', 'tackle'] });
+    const res = await startBattle({ wild: true, foes: [m], tutorial: true, noLose: true });
+    if (res === 'caught') { G.flags.tutorial = 1; break; }
+    await say(res === 'lose' ? '박사: 괜찮아, 포켓몬은 회복시켜 줄게. 다시 해 보자!' : '박사: 앗, 쓰러뜨려 버렸구나! 체력은 조금만 깎는 게 요령이야. 마침 한 마리 더 있네!');
+    healParty(); if ((G.bag.pokeball || 0) < 1) G.bag.pokeball = 5;
+  }
+  await sayAll(['박사: 훌륭해! 라넬라는 전기 타입이라 베네토 체육관의 물 타입 포켓몬에게 아주 강하단다.', '박사: 포켓몬은 6마리까지 데리고 다닐 수 있어. 여러 타입을 모아 보렴!', '박사: 그럼 힘내라, ' + G.name + '!']);
+  ow.removeNpc('prof_tut'); saveGame();
+};
 // ===== 엔딩 후 이야기: 베수비오 편 =====
 Object.assign(SCRIPTS, {
   async napoliEnter() {
