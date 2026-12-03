@@ -250,7 +250,9 @@ class Battle {
   }
   trapped() { return this.o.gimmick === 'aldente' || this.P.trap > 0; }
   foeChoose() {
-    const b = this.F, tgt = this.P; const mv = b.mon.moves.filter(m => m.pp > 0);
+    const b = this.F, tgt = this.P; const usable = b.mon.moves.filter(m => m.pp > 0);
+    // 상대는 반동기를 쓰지 않는다 (다른 기술이 없을 때만 예외)
+    const noRecoil = usable.filter(m => !MOVES[m.id].eff.recoil); const mv = noRecoil.length ? noRecoil : usable;
     if (!mv.length) return 'struggle';
     if (this.o.wild && !this.o.boss && !SPECIES[b.mon.sp].leg) return b.mon.moves.indexOf(pick(mv));
     let best = null, bs = -1;
