@@ -416,7 +416,6 @@ kbd { font-family: var(--mono); font-size: 11px; padding: 1px 5px; border: 1px s
 
 /* ===== CPU 온도: 상한 없음 ===== */
 .temp-state { font-size: 12px; text-align: right; margin-top: -2px; color: var(--muted); }
-#temp-row.boil #temp { color: var(--bad); }
 #temp-row.boil .temp i { animation: boil 0.8s ease-in-out infinite alternate; }
 @keyframes boil { from { filter: brightness(1); } to { filter: brightness(1.6); } }
 #chip .die { box-shadow: 0 0 calc(var(--heat, 0) * 70px) rgba(248, 113, 113, calc(var(--heat, 0) * .7)), inset 0 0 20px rgba(0, 0, 0, .5); }

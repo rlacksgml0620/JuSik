@@ -630,7 +630,15 @@ function animate(now) {
   requestAnimationFrame(animate);
 }
 // [이 온도 미만, 상태]
-const TEMP_TIERS = [[45, '❄️ 쾌적'], [70, '🙂 따뜻함'], [85, '😅 뜨거움'], [100, '⚠️ 스로틀링 직전'], [183, '♨️ 끓는점 돌파'], [327, '🫠 땜납이 녹는 중'], [1000, '🔥 납이 녹는 중'], [1538, '🌋 용암 수준'], [5500, '⚒️ 철이 녹는 중'], [1e9, '☀️ 태양 표면 돌파']];
+const TEMP_TIERS = [[45, '쾌적'], [70, '따뜻함'], [85, '뜨거움'], [100, '스로틀링 직전'], [183, '끓는점 돌파'], [327, '땜납이 녹는 중'], [1000, '납이 녹는 중'], [1538, '용암 수준'], [5500, '철이 녹는 중'], [1e9, '태양 표면 돌파']];
+// 온도 글자색: 45°C부터 노랑 → 주황 → 빨강, 100°C를 넘으면 점점 짙고 번지는 빨강
+function tempStyle(t) {
+  if (t < 45) return { color: '', shadow: '', weight: '' };
+  const hue = Math.max(0, 55 - (t - 45) * 0.55);              // 145°C에서 완전한 빨강
+  const light = t < 145 ? 62 : Math.max(38, 62 - (t - 145) * 0.08);
+  const glow = t < 100 ? 0 : Math.min(14, (t - 100) / 15);
+  return { color: `hsl(${hue.toFixed(0)} 95% ${light.toFixed(0)}%)`, shadow: glow ? `0 0 ${glow.toFixed(1)}px hsl(0 100% 50% / .8)` : '', weight: t >= 100 ? '700' : '' };
+}
 function renderRig() {
   // 팬 회전: 생산이 커질수록 빨라진다 (로그 눈금, 0.15초~3초에 한 바퀴)
   const r = G.rate(), lg = Math.log10(r + 1);
@@ -641,6 +649,8 @@ function renderRig() {
   const tier = TEMP_TIERS.find((t) => temp < t[0]) || TEMP_TIERS[TEMP_TIERS.length - 1];
   $('temp').textContent = `${Math.round(temp).toLocaleString('ko-KR')}°C`;
   $('temp-state').textContent = tier[1];
+  const ts = tempStyle(temp);
+  for (const id of ['temp', 'temp-state']) Object.assign($(id).style, { color: ts.color, textShadow: ts.shadow, fontWeight: ts.weight });
   // 막대: 100°C까지 차오르고, 넘으면 꽉 찬 채로 깜빡인다
   $('temp-bar').style.width = `${Math.min(100, temp)}%`;
   $('temp-bar').classList.toggle('hot', temp > 75);
