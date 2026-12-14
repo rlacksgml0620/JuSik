@@ -48,8 +48,10 @@
   const archName = (i) => ARCHS[i] ?? `${ARCHS[ARCHS.length - 1]} Mk.${i - ARCHS.length + 2}`;
   const NODES = ['180nm', '130nm', '90nm', '65nm', '45nm', '32nm', '22nm', '14nm', '10nm', '7nm', '5nm', '3nm', '2nm', '1.4nm', '1nm', '7Å', '5Å', '3Å', '2Å', '1Å'];
   const nodeName = (i) => NODES[i] ?? `원자 ${i - NODES.length + 1}층`;
-  const PRECS = ['FP64', 'FP32', 'TF32', 'FP16', 'BF16', 'FP8', 'INT8', 'INT4', 'INT2', '1비트'];
-  const precName = (i) => PRECS[i] ?? `0.${'5'.repeat(i - PRECS.length + 1)}비트`;
+  const PRECS = ['FP64', 'FP32', 'TF32', 'FP16', 'BF16', 'FP8', 'INT8', 'INT4', 'INT2', '1.58비트', '1비트'];
+  const precName = (i) => PRECS[i] ?? `1비트 Mk.${i - PRECS.length + 2}`;
+  const SINGS = ['인간 수준', 'AGI', 'ASI', '행성 규모 지능', '항성 규모 지능', '은하 규모 지능', '우주 규모 지능'];
+  const singName = (i) => SINGS[i] ?? `다중우주 ${i - SINGS.length + 1}`;
 
   // ===================== 상점 =====================
   // 반복 구매 비용: c0 × g^l × h^(l²) — 레벨이 오를수록 증가율 자체가 커져 폭주를 막는다
@@ -88,16 +90,27 @@
       { id: 'cowos', name: '어드밴스드 패키징', desc: '남는 웨이퍼도 패키지에 활용합니다.', max: 1, cost: () => 20, fx: () => '전체 생산 ×√(보유 웨이퍼+1)' },
     ] },
     quant: { cur: 'qubits', unit: '큐비트', items: [
-      { id: 'supremacy', name: '양자 우위', desc: '고전 컴퓨터로는 못 푸는 문제를 풉니다.', max: Infinity, feature: true, cost: sx(1, 2, 1.05), fx: (l) => `전체 생산 ×${fmt(5 ** l)} → ×${fmt(5 ** (l + 1))}` },
-      { id: 'distill', name: '지식 증류', desc: '큰 모델의 지식을 작은 모델로.', max: Infinity, cost: sx(1, 2.5, 1.05), fx: (l) => `웨이퍼 획득 ×${fmt(2 ** l)} → ×${fmt(2 ** (l + 1))}` },
-      { id: 'sparse', name: '희소화', desc: '쓸모없는 가중치를 0으로 만듭니다.', max: Infinity, cost: sx(1, 3, 1.05), fx: (l) => `CP·설계도 획득 ×${fmt(2 ** l)} → ×${fmt(2 ** (l + 1))}` },
+      { id: 'supremacy', name: '양자 우위', desc: '고전 컴퓨터로는 못 푸는 문제를 풉니다.', max: Infinity, feature: true, cost: sx(1, 3, 1.15), fx: (l) => `💰 전체 수익 ×${fmt(3 ** l)} → ×${fmt(3 ** (l + 1))}` },
+      { id: 'distill', name: '지식 증류', desc: '큰 모델의 지식을 작은 모델로.', max: Infinity, cost: sx(1, 3, 1.15), fx: (l) => `웨이퍼 획득 ×${fmt(1.6 ** l)} → ×${fmt(1.6 ** (l + 1))}` },
+      { id: 'sparse', name: '희소화', desc: '쓸모없는 가중치를 0으로 만듭니다.', max: Infinity, cost: sx(2, 4, 1.15), fx: (l) => `CP·설계도 획득 ×${fmt(1.6 ** l)} → ×${fmt(1.6 ** (l + 1))}` },
       { id: 'mixed', name: '혼합 정밀도', desc: '중요한 부분만 높은 정밀도로.', max: 3, cost: (l) => 2 * 3 ** l, fx: (l) => `양자화 후 공정 ${nodeName(2 * l)} → ${nodeName(2 * (l + 1))}부터 시작` },
       { id: 'automl', name: 'AutoML', desc: '모델이 알아서 공정을 줄입니다.', max: 1, cost: () => 2, fx: () => '🤖 자동 공정 미세화 해금' },
       { id: 'lora', name: 'LoRA 어댑터', desc: '작은 어댑터만 갈아 끼웁니다.', max: 1, cost: () => 6, fx: () => '양자화 후에도 팹 1회성 부품 유지' },
       { id: 'ckpt', name: '체크포인트 저장', desc: '꺼져 있어도 학습은 계속됩니다.', max: 1, cost: () => 4, fx: () => '오프라인 진행 최대 12시간 → 48시간' },
     ] },
+    sing: { cur: 'syn', unit: '시냅스', items: [
+      { id: 'accel', name: '시간 가속', desc: '생각하는 속도가 물리 법칙을 앞지릅니다.', max: Infinity, feature: true, cost: sx(1, 3, 1.1), fx: (l) => `⚡ 전체 속도 ×${fmt(4 ** l)} → ×${fmt(4 ** (l + 1))}` },
+      { id: 'self', name: '자기 개선', desc: '스스로 더 나은 자신을 설계합니다.', max: Infinity, cost: sx(1, 3, 1.1), fx: (l) => `큐비트 획득 ×${fmt(2 ** l)} → ×${fmt(2 ** (l + 1))}` },
+      { id: 'amplify', name: '업적 증폭', desc: '지난 기록을 다시 학습합니다.', max: 5, cost: (l) => 2 * 3 ** l, fx: (l) => `🏆 업적 보너스 ×${(1 + 0.5 * l).toFixed(1)} → ×${(1 + 0.5 * (l + 1)).toFixed(1)}` },
+      { id: 'recur', name: '재귀 학습', desc: '배운 정밀도부터 다시 시작합니다.', max: 3, cost: (l) => 2 * 3 ** l, fx: (l) => `특이점 후 정밀도 ${precName(2 * l)} → ${precName(2 * (l + 1))}부터 시작` },
+      { id: 'research', name: '자율 연구', desc: '사람 없이도 양자화를 진행합니다.', max: 1, cost: () => 1, fx: () => '🤖 자동 양자화 해금' },
+      { id: 'memory', name: '장기 기억', desc: '중요한 부품은 잊지 않습니다.', max: 1, cost: () => 3, fx: () => '특이점 후에도 양자화 1회성 부품 유지' },
+      { id: 'genesis', name: '창세기', desc: '처음부터 넉넉하게 시작합니다.', max: 1, cost: () => 2, fx: () => '모든 초기화 후 연산 1M과 계산기·MCU 25대로 시작' },
+    ] },
   };
-  for (const k in SHOPS) SHOPS[k].byId = Object.fromEntries(SHOPS[k].items.map((i) => [i.id, i]));
+  for (const k in SHOPS) {
+    SHOPS[k].byId = Object.fromEntries(SHOPS[k].items.map((i) => [i.id, i]));
+  }
 
   // 자동화 목록 (해금 조건 = 상점 아이템)
   const AUTOS = [
@@ -107,7 +120,42 @@
     { key: 'oc', name: '자동 오버클럭', desc: '획득 CP가 설정값 이상이면 오버클럭합니다.', shop: 'arch', item: 'pmu', param: 'ocAt', paramLabel: 'CP' },
     { key: 'arch', name: '자동 아키텍처 변경', desc: '조건을 채우면 바로 아키텍처를 바꿉니다.', shop: 'fab', item: 'eda' },
     { key: 'fab', name: '자동 공정 미세화', desc: '조건을 채우면 바로 공정을 줄입니다.', shop: 'quant', item: 'automl' },
+    { key: 'quant', name: '자동 양자화', desc: '조건을 채우면 바로 양자화합니다.', shop: 'sing', item: 'research' },
   ];
+  for (const a of AUTOS) SHOPS[a.shop].byId[a.item].auto = true; // 자동화 해금은 어떤 초기화에도 남는다
+
+  // ===================== 업적 =====================
+  // 업적마다 연산 보너스(%)가 있고, 업적끼리는 더한다. 합계가 최종 생산에 곱해진다: ×(1 + 합계)
+  const ACHS = [];
+  const ach = (id, icon, name, desc, bonus, check) => ACHS.push({ id, icon, name, desc, bonus, check });
+  const E = (n) => `1e${n}`;
+  GENS.forEach((g, i) => ach(`own1_${i}`, g.icon, `${g.name} 가동`, `${g.name}을(를) 처음 산다`, 0.05, (S) => S.gens[i] >= 1));
+  GENS.forEach((g, i) => ach(`own100_${i}`, g.icon, `${g.name} 100대`, `한 판에 ${g.name} 100대`, 0.05, (S) => S.gens[i] >= 100));
+  ach('own200_9', '🤖', 'AI 데이터센터', '한 판에 AI 클러스터 200대', 0.1, (S) => S.gens[9] >= 200);
+  ach('all300', '🏭', '하드웨어 박물관', '모든 하드웨어를 한 판에 300대씩', 0.25, (S) => S.gens.every((n) => n >= 300));
+  [[3, '천 단위'], [6, '메가'], [9, '기가'], [12, '테라'], [15, '페타'], [18, '엑사'], [21, '제타'], [24, '요타'], [30, '1e30'], [40, '1e40'], [50, '1e50'], [60, '1e60'], [75, '1e75'], [100, '구골'], [150, '1e150'], [200, '1e200']]
+    .forEach(([n, nm], k) => ach(`tot${n}`, '🧮', `누적 ${nm}`, `전체 누적 연산 ${E(n)}`, n >= 100 ? 0.25 : n >= 40 ? 0.1 : 0.05, (S) => S.totalOps >= 10 ** n));
+  [[2, '100'], [6, '1M'], [9, '1B'], [12, '1T'], [18, '1e18'], [24, '1e24'], [36, '1e36'], [50, '1e50'], [75, '1e75'], [100, '1e100']]
+    .forEach(([n, nm]) => ach(`rate${n}`, '📈', `초당 ${nm}`, `초당 연산 ${E(n)} 달성`, n >= 50 ? 0.1 : 0.05, (S, G) => G.rate() >= 10 ** n));
+  [[1, 0.05], [10, 0.05], [100, 0.1], [1000, 0.1], [10000, 0.25]].forEach(([n, b]) => ach(`oc${n}`, '🔥', `오버클럭 ${n}회`, `오버클럭 누적 ${n}회`, b, (S) => S.ocTotal >= n));
+  [[1, 0.05], [10, 0.05], [100, 0.1], [1000, 0.25]].forEach(([n, b]) => ach(`arch${n}`, '🧩', `아키텍처 변경 ${n}회`, `아키텍처 변경 누적 ${n}회`, b, (S) => S.archTotal >= n));
+  [[1, 0.05], [10, 0.1], [100, 0.25]].forEach(([n, b]) => ach(`fab${n}`, '💠', `미세화 ${n}회`, `공정 미세화 누적 ${n}회`, b, (S) => S.shrinkTotal >= n));
+  [[1, 0.1], [5, 0.1], [25, 0.25]].forEach(([n, b]) => ach(`quant${n}`, '⚛️', `양자화 ${n}회`, `양자화 누적 ${n}회`, b, (S) => S.quantTotal >= n));
+  [[1, 0.25], [3, 0.25], [10, 0.5]].forEach(([n, b]) => ach(`sing${n}`, '🌌', `특이점 ${n}회`, `특이점 누적 ${n}회`, b, (S) => S.singTotal >= n));
+  [[10, '10 GHz'], [1e3, '1 THz'], [1e6, '1 PHz'], [1e9, '1000 PHz']].forEach(([g, nm], k) => ach(`clk${k}`, '⏱️', `클럭 ${nm}`, `클럭 ${nm} 달성`, k >= 2 ? 0.1 : 0.05, (S, G) => G.clock() >= g));
+  [[4, 0.05], [9, 0.1]].forEach(([n, b]) => ach(`archL${n}`, '🧩', ARCHS[n], `아키텍처 ${ARCHS[n]} 도달`, b, (S) => S.archLevel >= n));
+  [[9, 0.05], [14, 0.1]].forEach(([n, b]) => ach(`node${n}`, '💠', NODES[n], `공정 ${NODES[n]} 도달`, b, (S) => S.shrinks >= n));
+  [[7, 0.1], [10, 0.25]].forEach(([n, b]) => ach(`prec${n}`, '⚛️', PRECS[n], `정밀도 ${PRECS[n]} 도달`, b, (S) => S.quants >= n));
+  ach('rev10', '💰', '수익 마스터', '한 하드웨어의 💰 수익 Lv.10', 0.05, (S) => S.rev.some((l) => l >= 10));
+  ach('spd10', '⚡', '속도 마스터', '한 하드웨어의 ⚡ 속도 Lv.10', 0.05, (S) => S.spd.some((l) => l >= 10));
+  ach('allupg', '🛒', '풀옵션', '한 판에 전체 업그레이드를 모두 구매', 0.1, (S) => UPGRADES.every((u) => S.upg[u.id]));
+  ach('rgb', '🌈', 'RGB 신봉자', 'RGB 조명을 산다', 0.05, (S) => !!S.upg.rgb);
+  ach('fast', '💨', '0.1초의 벽', '한 하드웨어의 주기를 0.1초 아래로', 0.05, (S, G) => S.gens.some((n, i) => n && G.cycleTime(i, G.globalSpd()) < 0.1));
+  ach('auto6', '🤖', '손 놓고 보기', '자동화 6개를 동시에 켜 둔다', 0.1, (S, G) => AUTOS.filter((a) => G.autoOn(a.key)).length >= 6);
+  ach('ocbig', '🧊', '한 방에', '오버클럭 한 번에 CP 1M 이상', 0.05, (S) => S.bestCp >= 1e6);
+  ach('sleep', '💤', '푹 잤다', '1시간 넘게 자리를 비웠다 돌아온다', 0.05, (S) => !!S.flags.slept);
+  ach('goal', '🎯', '목표 달성', '목표 누적 연산 도달', 0.5, (S, G) => G.goalProgress() >= 1);
+  const ACH_BY_ID = Object.fromEntries(ACHS.map((a) => [a.id, a]));
 
   // ===================== 숫자 =====================
   const SUFFIX = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
@@ -123,17 +171,19 @@
   const fmtGHz = (g) => (g < 1000 ? `${g.toFixed(2)} GHz` : g < 1e6 ? `${(g / 1000).toFixed(2)} THz` : `${fmt(g / 1e6)} PHz`);
 
   // ===================== 상태 =====================
-  const GOAL = 1e57;
+  const GOAL = 1e100; // 구골
   function freshState() {
     const now = Date.now();
     return {
-      v: 3,
+      v: 4,
       ops: 10, runOps: 0, totalOps: 0, gens: GENS.map(() => 0), rev: GENS.map(() => 0), spd: GENS.map(() => 0), prog: GENS.map(() => 0), upg: {},
       cp: 0, cpArch: 0, cpTotal: 0, ocCount: 0, ocTotal: 0, oc: {},
       bp: 0, bpFab: 0, bpTotal: 0, archLevel: 0, archCount: 0, archTotal: 0, arch: {},
       wafers: 0, wafersQuant: 0, wafersTotal: 0, shrinks: 0, shrinkCount: 0, shrinkTotal: 0, fab: {},
-      qubits: 0, qubitsTotal: 0, quants: 0, quant: {},
-      auto: { master: true, gen: true, upg: true, clock: true, oc: false, ocAt: 10, arch: false, fab: false },
+      qubits: 0, qubitsSing: 0, qubitsTotal: 0, quants: 0, quantCount: 0, quantTotal: 0, quant: {},
+      syn: 0, synTotal: 0, sings: 0, singTotal: 0, sing: {},
+      ach: {}, flags: {}, bestCp: 0,
+      auto: { master: true, gen: true, upg: true, clock: true, oc: false, ocAt: 10, arch: true, fab: true, quant: true },
       confirm: true, buyAmt: 1,
       started: now, last: now, runStart: now,
     };
@@ -150,9 +200,12 @@
     const archMult = () => 1.5 ** S.archLevel;
     const nodeMult = () => 2 ** S.shrinks;
     const precMult = () => 5 ** S.quants;
+    const singMult = () => 10 ** S.sings;
+    const achBonus = () => { let b = 0; for (const id in S.ach) b += ACH_BY_ID[id]?.bonus || 0; return b * (1 + 0.5 * lv('sing', 'amplify')); };
+    const achMult = () => 1 + achBonus();
     // 💰 수익: 한 번에 들어오는 양 / ⚡ 속도: 1초에 몇 번 도는가. 초당 생산 = 수익 × 속도
     function globalRev() {
-      let m = ipc() * archMult() * precMult() * 3 ** lv('fab', 'yield') * 5 ** lv('quant', 'supremacy');
+      let m = ipc() * archMult() * precMult() * singMult() * achMult() * 3 ** lv('fab', 'yield') * 3 ** lv('quant', 'supremacy');
       if (lv('oc', 'xmp')) m *= 3;
       if (lv('arch', 'smt')) m *= 1 + 0.1 * Math.min(30, S.ocCount);
       if (lv('fab', 'cowos')) m *= (1 + S.wafers) ** 0.5;
@@ -160,7 +213,7 @@
       return m;
     }
     function globalSpd() {
-      let m = clock() * nodeMult() * 1.2 ** lv('oc', 'volt');
+      let m = clock() * nodeMult() * 1.2 ** lv('oc', 'volt') * 4 ** lv('sing', 'accel');
       for (const id in S.upg) { const u = UPG_BY_ID[id]; if (u?.kind === 'spd') m *= u.mult; }
       return m;
     }
@@ -232,11 +285,12 @@
 
     // ---------- 환생 공식 ----------
     const OC_REQ = 2e6;
-    const allGain = () => 1.5 ** S.quants;
-    const cpMult = () => 1.5 ** lv('arch', 'branch') * (lv('oc', 'water') ? 2 : 1) * (lv('oc', 'ln2') ? 3 : 1) * 2 ** lv('quant', 'sparse') * allGain();
-    const bpMult = () => 2 ** lv('fab', 'euv') * 2 ** lv('quant', 'sparse') * 1.2 ** S.shrinks * allGain();
-    const waferMult = () => 2 ** lv('quant', 'distill') * allGain();
-    const qubitMult = () => allGain();
+    const allGain = () => 1.3 ** S.quants * 2 ** S.sings;
+    const cpMult = () => 1.5 ** lv('arch', 'branch') * (lv('oc', 'water') ? 2 : 1) * (lv('oc', 'ln2') ? 3 : 1) * 1.6 ** lv('quant', 'sparse') * allGain();
+    const bpMult = () => 2 ** lv('fab', 'euv') * 1.6 ** lv('quant', 'sparse') * 1.2 ** S.shrinks * allGain();
+    const waferMult = () => 1.6 ** lv('quant', 'distill') * allGain();
+    const qubitMult = () => 2 ** lv('sing', 'self') * allGain();
+    const synMult = () => 1;
 
     const cpGain = () => (S.runOps < OC_REQ ? 0 : Math.floor(2 * Math.sqrt(S.runOps / OC_REQ) * cpMult()));
     const opsForNextCP = () => OC_REQ * ((cpGain() + 1) / (2 * cpMult())) ** 2;
@@ -249,19 +303,25 @@
     const canFab = () => S.archCount >= fabReq();
     const waferGain = () => Math.max(1, Math.floor(Math.cbrt(S.bpFab / 10) * waferMult()));
 
-    const quantReq = () => 6 + S.quants;                          // 이번 정밀도에서 필요한 미세화 횟수
+    const quantReq = () => 6 + S.quantCount;                      // 이번 정밀도에서 필요한 미세화 횟수
     const canQuant = () => S.shrinkCount >= quantReq();
     const qubitGain = () => Math.max(1, Math.floor(Math.cbrt(S.wafersQuant / 5) * qubitMult()));
 
+    const singReq = () => 5 + S.sings;                            // 이번 특이점에서 필요한 양자화 횟수
+    const canSing = () => S.quantCount >= singReq();
+    const synGain = () => Math.max(1, Math.floor(Math.cbrt(S.qubitsSing / 5) * synMult()));
+
     // ---------- 초기화 ----------
+    // 자동화 해금(🤖)은 늘 남고, 그 밖의 1회성 부품은 cond일 때만 남는다
     function keepOnce(shop, cond) {
       const old = S[shop]; S[shop] = {};
-      if (cond) for (const it of SHOPS[shop].items) if (it.max === 1 && old[it.id]) S[shop][it.id] = 1;
+      for (const it of SHOPS[shop].items) if (it.max === 1 && old[it.id] && (cond || it.auto)) S[shop][it.id] = 1;
     }
     function resetRun() {
       S.ops = 10; S.runOps = 0; S.upg = {};
       S.gens = GENS.map(() => 0); S.rev = GENS.map(() => 0); S.spd = GENS.map(() => 0); S.prog = GENS.map(() => 0);
       if (lv('oc', 'boot')) { S.gens[0] = 10; S.gens[1] = 5; }
+      if (lv('sing', 'genesis')) { S.ops = 1e6; S.gens[0] = Math.max(S.gens[0], 25); S.gens[1] = Math.max(S.gens[1], 25); }
       S.runStart = Date.now();
     }
     function resetOC() {
@@ -279,11 +339,16 @@
       keepOnce('fab', lv('quant', 'lora'));
       S.shrinks = 2 * lv('quant', 'mixed');
     }
+    function resetQuant() {
+      S.qubits = 0; S.qubitsSing = 0; S.quantCount = 0;
+      keepOnce('quant', lv('sing', 'memory'));
+      S.quants = 2 * lv('sing', 'recur');
+    }
 
     // ---------- 환생 ----------
     function overclock() {
       const g = cpGain(); if (g <= 0) return 0;
-      S.cp += g; S.cpArch += g; S.cpTotal += g; S.ocCount++; S.ocTotal++;
+      S.cp += g; S.cpArch += g; S.cpTotal += g; S.ocCount++; S.ocTotal++; S.bestCp = Math.max(S.bestCp, g);
       resetRun();
       return g;
     }
@@ -304,8 +369,15 @@
     function quantize() {
       if (!canQuant()) return 0;
       const g = qubitGain();
-      S.qubits += g; S.qubitsTotal += g; S.quants++;
+      S.qubits += g; S.qubitsSing += g; S.qubitsTotal += g; S.quants++; S.quantCount++; S.quantTotal++;
       resetFab(); resetArch(); resetOC(); resetRun();
+      return g;
+    }
+    function singularity() {
+      if (!canSing()) return 0;
+      const g = synGain();
+      S.syn += g; S.synTotal += g; S.sings++; S.singTotal++;
+      resetQuant(); resetFab(); resetArch(); resetOC(); resetRun();
       return g;
     }
 
@@ -333,12 +405,20 @@
       if (autoOn('clock')) while (buyShop('oc', 'clock'));
       if (autoOn('gen')) for (let i = GENS.length - 1; i >= 0; i--) buyGen(i, -1);
       if (autoOn('upg')) for (let n = 0; n < 200 && buyCheapestUpg(); n++);
-      if (autoOn('fab') && canFab()) { events.push(['fab', shrink()]); }
+      if (autoOn('quant') && canQuant()) { events.push(['quant', quantize()]); }
+      else if (autoOn('fab') && canFab()) { events.push(['fab', shrink()]); }
       else if (autoOn('arch') && canArch()) { events.push(['arch', rearchitect()]); }
       else if (autoOn('oc') && cpGain() >= Math.max(1, S.auto.ocAt)) { events.push(['oc', overclock()]); }
+      for (const a of checkAch()) events.push(['ach', a]);
       return events;
     }
-    // 목표: 전체 누적 연산 GOAL (봇 기준 양자화 5번쯤). 달성도는 로그 비율 = log10(누적) / log10(GOAL)
+    // 새로 달성한 업적을 기록하고 돌려준다
+    function checkAch() {
+      const got = [];
+      for (const a of ACHS) if (!S.ach[a.id] && a.check(S, G)) { S.ach[a.id] = Date.now(); got.push(a); }
+      return got;
+    }
+    // 목표: 전체 누적 연산 GOAL. 달성도는 로그 비율 = log10(누적) / log10(GOAL)
     const goalProgress = () => Math.min(1, Math.log10(Math.max(1, S.totalOps)) / Math.log10(GOAL));
     const offlineCap = () => (lv('quant', 'ckpt') ? 48 : 12) * 3600;
 
@@ -348,7 +428,8 @@
       milestones, nextMilestone, prevMilestone, msMult,
       genCost, maxAffordable, buyGen, upgUnlocked, buyUpg, buyShop,
       OC_REQ, cpMult, bpMult, waferMult, cpGain, opsForNextCP, archReq, canArch, bpGain, fabReq, canFab, waferGain, quantReq, canQuant, qubitGain,
-      overclock, rearchitect, shrink, quantize, gain, step, autoOn, offlineCap, goalProgress,
+      overclock, rearchitect, shrink, quantize, singularity, gain, step, autoOn, offlineCap, goalProgress,
+      singMult, achBonus, achMult, synMult, singReq, canSing, synGain, checkAch,
     });
     return G;
   }
@@ -360,18 +441,20 @@
     for (const k of ['gens', 'rev', 'spd', 'prog']) s[k] = GENS.map((_, i) => (obj[k] && obj[k][i]) || 0);
     s.upg = Object.fromEntries(Object.keys(obj.upg || {}).filter((id) => UPG_BY_ID[id]).map((id) => [id, true]));
     if (s.oc && s.oc.volt > 5) s.oc.volt = 5;
-    delete s.clicks; s.v = 3;
-    for (const k of ['oc', 'arch', 'fab', 'quant', 'upg']) if (typeof s[k] !== 'object' || !s[k]) s[k] = {};
+    delete s.clicks;
+    if ((obj.v || 0) < 4) { s.quantTotal = s.quants; s.quantCount = s.quants; s.qubitsSing = s.qubitsTotal || 0; s.auto.quant = true; }
+    s.v = 4;
+    for (const k of ['oc', 'arch', 'fab', 'quant', 'sing', 'upg', 'ach', 'flags']) if (typeof s[k] !== 'object' || !s[k]) s[k] = {};
     if (!obj.v || obj.v < 2) {
       s.fab = {}; s.wafers = 0; s.wafersTotal = 0; s.shrinks = 0;
       s.cpArch = obj.cpShrink || 0;
       delete s.cpShrink;
     }
-    for (const k of ['ops', 'runOps', 'totalOps', 'cp', 'bp', 'wafers', 'qubits']) if (!isFinite(s[k])) s[k] = 0;
+    for (const k of ['ops', 'runOps', 'totalOps', 'cp', 'bp', 'wafers', 'qubits', 'syn']) if (!isFinite(s[k])) s[k] = 0;
     return s;
   }
 
-  const api = { GOAL, GENS, UPGRADES, UPG_BY_ID, SHOPS, AUTOS, ARCHS, archName, NODES, nodeName, PRECS, precName, fmt, fmtGHz, clockOf, freshState, createGame, migrate };
+  const api = { GOAL, GENS, UPGRADES, UPG_BY_ID, SHOPS, AUTOS, ACHS, ACH_BY_ID, ARCHS, archName, NODES, nodeName, PRECS, precName, SINGS, singName, fmt, fmtGHz, clockOf, freshState, createGame, migrate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ClockLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

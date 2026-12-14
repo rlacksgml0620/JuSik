@@ -1,7 +1,7 @@
 'use strict';
 /* 클럭 업! — 화면 (규칙은 logic.js) */
 const L = window.ClockLogic;
-const { GENS, UPGRADES, UPG_BY_ID, SHOPS, AUTOS, fmt, fmtGHz, archName, nodeName, precName } = L;
+const { GENS, UPGRADES, UPG_BY_ID, SHOPS, AUTOS, fmt, fmtGHz, archName, nodeName, precName, singName, ACHS } = L;
 const SAVE_KEY = 'clockup-save-v1';
 
 let G = L.createGame();
@@ -63,19 +63,31 @@ const LAYERS = [
   },
   {
     key: 'quant', icon: '⚛️', name: '양자화', cls: 'c-quant',
-    shown: () => S().shrinkTotal > 0 || S().quants > 0,
+    shown: () => S().shrinkTotal > 0 || S().quantTotal > 0,
     can: () => G.canQuant(),
     gain: () => `+${fmt(G.qubitGain())} 큐비트`,
     info: () => (G.canQuant()
-      ? `공정·웨이퍼까지 모두 초기화하고 <b>${precName(S().quants)} → ${precName(S().quants + 1)}</b>로 정밀도를 낮춥니다. 큐비트 <b>+${fmt(G.qubitGain())}</b>, 생산 ×5, 모든 환생 획득 ×1.5`
+      ? `공정·웨이퍼까지 모두 초기화하고 <b>${precName(S().quants)} → ${precName(S().quants + 1)}</b>로 정밀도를 낮춥니다. 큐비트 <b>+${fmt(G.qubitGain())}</b>, 생산 ×5, 모든 환생 획득 ×1.3`
       : `이번 정밀도에서 공정을 <b>${G.quantReq()}번</b> 줄이면 양자화할 수 있어요. (${S().shrinkCount} / ${G.quantReq()})`),
-    count: () => `${S().quants}회`,
+    count: () => `이번 특이점 ${S().quantCount}회`,
     confirm: () => `양자화: ${precName(S().quants)} → ${precName(S().quants + 1)}\n\n공정(${nodeName(S().shrinks)}), 웨이퍼, 팹 상점, 그리고 그 아래 전부가 초기화됩니다.\n큐비트 +${fmt(G.qubitGain())}개를 얻습니다.`,
     run: () => G.quantize(),
   },
+  {
+    key: 'sing', icon: '🌌', name: '특이점', cls: 'c-sing',
+    shown: () => S().quantTotal > 0 || S().singTotal > 0,
+    can: () => G.canSing(),
+    gain: () => `+${fmt(G.synGain())} 시냅스`,
+    info: () => (G.canSing()
+      ? `정밀도·큐비트까지 모두 초기화하고 <b>${singName(S().sings)} → ${singName(S().sings + 1)}</b>로 깨어납니다. 시냅스 <b>+${fmt(G.synGain())}</b>, 생산 ×10, 모든 환생 획득 ×2`
+      : `이번 특이점에서 <b>${G.singReq()}번</b> 양자화하면 특이점에 도달해요. (${S().quantCount} / ${G.singReq()})`),
+    count: () => `${S().singTotal}회`,
+    confirm: () => `특이점: ${singName(S().sings)} → ${singName(S().sings + 1)}\n\n정밀도(${precName(S().quants)}), 큐비트, 양자화 상점, 그리고 그 아래 전부가 초기화됩니다.\n(자동화 해금은 남습니다)\n시냅스 +${fmt(G.synGain())}개를 얻습니다.`,
+    run: () => G.singularity(),
+  },
 ];
 const LAYER_BY_KEY = Object.fromEntries(LAYERS.map((l) => [l.key, l]));
-const SHOP_TITLE = { oc: '오버클럭', arch: '아키텍처', fab: '팹', quant: '양자화' };
+const SHOP_TITLE = { oc: '오버클럭', arch: '아키텍처', fab: '팹', quant: '양자화', sing: '특이점' };
 
 // ===================== 도우미 =====================
 const $ = (id) => document.getElementById(id);
@@ -99,28 +111,36 @@ const FIRST_TIPS = {
   arch: '아키텍처 탭에서 설계도로 IPC를 올리고 자동화를 해금하세요',
   fab: '팹 탭에서 웨이퍼로 영구 업그레이드를 사세요',
   quant: '양자화 탭에서 큐비트로 가장 강력한 업그레이드를 사세요',
+  sing: '특이점 탭에서 시냅스로 자율 연구(자동 양자화)부터 사 보세요',
 };
 // 페이지 안 확인창 (브라우저 confirm()은 막힌 환경이 있어서 쓰지 않는다)
-function ask(text, yesLabel, onYes) {
+let confirmable = false;
+function ask(text, yesLabel, onYes, canSkip = false) {
+  confirmable = canSkip;
   $('modal-text').textContent = text;
   $('modal-yes').textContent = yesLabel;
+  $('modal-skip').checked = false;
+  $('modal-skip-row').hidden = !confirmable;
   $('modal').hidden = false;
   $('modal-yes').focus();
   const close = () => { $('modal').hidden = true; $('modal-yes').onclick = null; };
-  $('modal-yes').onclick = () => { close(); onYes(); };
+  $('modal-yes').onclick = () => {
+    if (confirmable && $('modal-skip').checked) { S().confirm = false; syncControls(); toast('확인창을 껐어요 (기록·설정에서 다시 켤 수 있어요)'); }
+    close(); onYes();
+  };
   $('modal-no').onclick = close;
 }
 function doPrestige(key, manual) {
   const layer = LAYER_BY_KEY[key];
   if (!layer.can()) return;
-  if (manual && layer.confirm && S().confirm) { ask(layer.confirm(), `${layer.name} 진행`, () => runPrestige(key, true)); return; }
+  if (manual && layer.confirm && S().confirm) { ask(layer.confirm(), `${layer.name} 진행`, () => runPrestige(key, true), true); return; }
   runPrestige(key, manual);
 }
 function runPrestige(key, manual) {
   const layer = LAYER_BY_KEY[key];
   if (!layer.can()) return;
   const label = layer.gain();
-  const firstTime = { oc: S().ocTotal, arch: S().archTotal, fab: S().shrinkTotal, quant: S().quants }[key] === 0;
+  const firstTime = { oc: S().ocTotal, arch: S().archTotal, fab: S().shrinkTotal, quant: S().quantTotal, sing: S().singTotal }[key] === 0;
   layer.run();
   if (manual || firstTime) { flash(key); toast(`${layer.icon} ${layer.name}! ${label}`, key); }
   if (firstTime) { toast(FIRST_TIPS[key], key); refreshTabs(); }
@@ -252,7 +272,7 @@ function renderShop(shop) {
   return affordable;
 }
 function shopBadges() {
-  for (const shop of ['oc', 'arch', 'fab', 'quant']) {
+  for (const shop of ['oc', 'arch', 'fab', 'quant', 'sing']) {
     const sh = SHOPS[shop], have = S()[sh.cur];
     const n = sh.items.filter((it) => G.lv(shop, it.id) < it.max && have >= it.cost(G.lv(shop, it.id))).length;
     $(`${shop}-badge`).textContent = n || '';
@@ -272,6 +292,7 @@ function renderTracks() {
   renderTrack('arch-track', S().archLevel, archName, 6);
   renderTrack('fab-track', S().shrinks, nodeName, 7);
   renderTrack('quant-track', S().quants, precName, 7);
+  renderTrack('sing-track', S().sings, singName, 5);
 }
 
 // ===================== 자동화 =====================
@@ -326,11 +347,42 @@ function renderStats() {
     ['가동 중인 하드웨어', `${s.gens.reduce((a, b) => a + b, 0).toLocaleString('ko-KR')}대`], ['전체 배율', '×' + fmt(G.globalMult())],
     ['성능 = 클럭 × IPC', `${fmtGHz(G.clock())} × ${fmt(G.ipc())}`], ['오버클럭 (전체)', `${s.ocTotal}회`],
     ['아키텍처 변경 (전체)', `${s.archTotal}회`], ['공정 미세화 (전체)', `${s.shrinkTotal}회`],
-    ['양자화', `${s.quants}회`], ['누적 CP / 설계도', `${fmt(s.cpTotal)} / ${fmt(s.bpTotal)}`],
-    ['누적 웨이퍼 / 큐비트', `${fmt(s.wafersTotal)} / ${fmt(s.qubitsTotal)}`],
-    ['단계 보너스', `아키 ×${fmt(G.archMult())} · 공정 ×${fmt(G.nodeMult())} · 정밀도 ×${fmt(G.precMult())}`],
+    ['양자화 (전체)', `${s.quantTotal}회`], ['특이점 (전체)', `${s.singTotal}회`],
+    ['누적 CP / 설계도', `${fmt(s.cpTotal)} / ${fmt(s.bpTotal)}`],
+    ['누적 웨이퍼 / 큐비트 / 시냅스', `${fmt(s.wafersTotal)} / ${fmt(s.qubitsTotal)} / ${fmt(s.synTotal)}`],
+    ['단계 보너스', `아키 ×${fmt(G.archMult())} · 공정 ×${fmt(G.nodeMult())} · 정밀도 ×${fmt(G.precMult())} · 특이점 ×${fmt(G.singMult())}`],
+    ['🏆 업적 보너스', `+${fmtPct(G.achBonus())} (×${fmt(G.achMult())})`],
   ];
   $('stat-grid').innerHTML = rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+}
+
+// ===================== 업적 =====================
+const fmtPct = (x) => `${Math.round(x * 100).toLocaleString('ko-KR')}%`;
+let achDirty = true;
+function buildAchs() {
+  const list = $('ach-list');
+  for (const a of ACHS) {
+    const c = el('div', 'ach');
+    c.title = a.desc;
+    c.innerHTML = `<span class="ach-i">${a.icon}</span><div><b>${a.name}</b><small>${a.desc}</small></div><em>+${fmtPct(a.bonus)}</em>`;
+    a._el = c;
+    list.append(c);
+  }
+}
+function renderAchs() {
+  if (!achDirty) return;
+  achDirty = false;
+  let n = 0;
+  for (const a of ACHS) { const got = !!S().ach[a.id]; n += got; a._el.classList.toggle('got', got); }
+  const amp = G.lv('sing', 'amplify');
+  $('ach-summary').innerHTML = `업적 <b>${n} / ${ACHS.length}</b> · 연산 <b class="c-rev">+${fmtPct(G.achBonus())}</b> (최종 생산 ×${fmt(G.achMult())})${amp ? ` · 업적 증폭 ×${(1 + 0.5 * amp).toFixed(1)} 적용` : ''}`;
+}
+// 전부 최대 구매: 비싼 하드웨어부터 최대로 사고, 그다음 싼 업그레이드부터
+function buyAll() {
+  let n = 0;
+  for (let i = GENS.length - 1; i >= 0; i--) n += G.buyGen(i, -1) || 0;
+  for (let k = 0; k < 500 && G.buyCheapestUpg(); k++) n++;
+  if (n) { pulse($('btn-buyall')); renderAll(); }
 }
 
 // ===================== 머리글·카드 =====================
@@ -370,6 +422,9 @@ function renderHeader() {
   $('stat-arch').hidden = !LAYER_BY_KEY.arch.shown();
   $('stat-node').hidden = !LAYER_BY_KEY.fab.shown();
   $('stat-prec').hidden = !LAYER_BY_KEY.quant.shown();
+  $('sing').textContent = singName(s.sings);
+  $('syn-line').textContent = `시냅스 ${fmt(s.syn)}`;
+  $('stat-sing').hidden = !LAYER_BY_KEY.sing.shown();
   $('chip').classList.toggle('hot', s.ocTotal > 0);
 
   for (const ly of LAYERS) {
@@ -389,7 +444,8 @@ let activeTab = 'hw';
 function refreshTabs() {
   $('tab-arch').hidden = !(S().archTotal > 0 || G.canArch());
   $('tab-fab').hidden = !(S().shrinkTotal > 0 || G.canFab());
-  $('tab-quant').hidden = !(S().quants > 0 || G.canQuant());
+  $('tab-quant').hidden = !(S().quantTotal > 0 || G.canQuant());
+  $('tab-sing').hidden = !(S().singTotal > 0 || G.canSing());
 }
 function renderAll() {
   renderHeader();
@@ -400,6 +456,8 @@ function renderAll() {
   if (activeTab === 'hw') renderGens();
   if (SHOPS[activeTab]) renderShop(activeTab);
   if (activeTab === 'etc') renderStats();
+  if (activeTab === 'ach') renderAchs();
+  $('ach-badge').textContent = `${Object.keys(S().ach).length}`;
 }
 
 // ===================== 저장 =====================
@@ -419,11 +477,12 @@ function load() {
     if (away > 10) {
       const earned = G.rate() * away;
       G.gain(earned);
+      if (away >= 3600) S().flags.slept = true;
       setTimeout(() => toast(`💤 자리를 비운 ${fmtTime(away)} 동안 연산 ${fmt(earned)}을 처리했어요`), 300);
     }
   } catch (e) { console.error('저장 데이터 불러오기 실패', e); }
 }
-function afterStateChange() { syncControls(); renderTracks(); renderAutos(); renderAll(); }
+function afterStateChange() { achDirty = true; syncControls(); renderTracks(); renderAutos(); renderAll(); }
 
 // ===================== 이벤트 =====================
 function bind() {
@@ -432,6 +491,7 @@ function bind() {
     document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${t.dataset.tab}`));
     activeTab = t.dataset.tab;
     if (activeTab === 'auto') renderAutos();
+    achDirty = true;
     renderTracks();
     renderAll();
   }));
@@ -461,7 +521,15 @@ function bind() {
       G = L.createGame(); G.onPayout = onPayout; save(); afterStateChange();
     });
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('modal').hidden) $('modal-no').click(); });
+  $('btn-buyall').addEventListener('click', buyAll);
+  document.addEventListener('keydown', (e) => {
+    if (!$('modal').hidden) { if (e.key === 'Escape') $('modal-no').click(); return; }
+    if (e.target.closest('input, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'm') buyAll();
+    else if (k === 'a') $('auto-chip').click();
+    else if ('12345'.includes(k) && k) doPrestige(LAYERS[Number(k) - 1].key, true);
+  });
   window.addEventListener('beforeunload', save);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 }
@@ -581,7 +649,10 @@ function tick() {
   const now = performance.now();
   const dt = Math.min(1, (now - lastTickAt) / 1000);
   lastTickAt = now;
-  for (const [key] of G.step(dt)) if (key !== 'oc') { renderTracks(); refreshTabs(); }
+  for (const [key, v] of G.step(dt)) {
+    if (key === 'ach') { toast(`🏆 업적 달성: <b>${v.name}</b> · 연산 +${fmtPct(v.bonus)}`, 'ach'); achDirty = true; }
+    else if (key !== 'oc') { renderTracks(); refreshTabs(); }
+  }
 }
 
 buildGens();
@@ -589,6 +660,7 @@ buildRig();
 for (const shop of Object.keys(SHOPS)) buildShop(shop);
 buildAutos();
 buildCards();
+buildAchs();
 load();
 bind();
 startNews();

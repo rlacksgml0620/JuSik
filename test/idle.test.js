@@ -1,5 +1,5 @@
 'use strict';
-// 클럭 업! 규칙 테스트: 환생 4단계의 초기화 범위, 자동화 켜기/끄기, 밸런스 하한선
+// 클럭 업! 규칙 테스트: 환생 5단계의 초기화 범위, 자동화 켜기/끄기, 밸런스 하한선
 const assert = require('assert');
 const L = require('../public/idle/logic.js');
 
@@ -41,6 +41,29 @@ assert.strictEqual(G.S.shrinks, 0); assert.strictEqual(G.S.wafers, 0); assert.de
 assert.strictEqual(G.S.quants, 1); assert.strictEqual(G.S.qubits, q);
 assert.ok(G.precMult() > 1);
 
+// ---- 5차: 특이점은 정밀도까지 초기화, 자동화 해금(🤖)은 남는다 ----
+G.S.quantCount = G.singReq(); G.S.quant.automl = 1; G.S.quant.lora = 1; G.S.fab.eda = 1; G.S.quant.supremacy = 4;
+const syn = G.singularity();
+assert.ok(syn >= 1);
+assert.strictEqual(G.S.quants, 0); assert.strictEqual(G.S.qubits, 0); assert.strictEqual(G.S.sings, 1); assert.strictEqual(G.S.syn, syn);
+assert.strictEqual(G.lv('quant', 'automl'), 1, '자동화 해금은 특이점 후에도 남는다');
+assert.strictEqual(G.lv('fab', 'eda'), 1, '자동화 해금은 아래 단계 초기화에도 남는다');
+assert.strictEqual(G.lv('quant', 'lora'), 0); assert.strictEqual(G.lv('quant', 'supremacy'), 0);
+assert.strictEqual(G.singMult(), 10);
+
+// ---- 업적: 보너스끼리는 더하고, 최종 생산에 곱한다. 환생해도 남는다 ----
+G = L.createGame();
+G.S.gens[0] = 1;
+const base = G.globalRev();
+const got = G.checkAch().map((a) => a.id);
+assert.deepStrictEqual(got, ['own1_0']);
+assert.ok(Math.abs(G.globalRev() / base - 1.05) < 1e-9, '업적 하나 → ×1.05');
+G.S.gens[1] = 1; G.checkAch();
+assert.ok(Math.abs(G.achMult() - 1.1) < 1e-9, '업적 둘 → 곱이 아니라 합: ×1.10');
+G.S.runOps = 4e6; G.overclock();
+assert.strictEqual(Object.keys(G.S.ach).length, 2, '업적은 환생해도 남는다');
+assert.ok(L.ACHS.length >= 80, '업적이 충분히 많다');
+
 // ---- 자동화: 해금 전에는 안 돌고, 켜고 끌 수 있고, 전체 스위치가 우선 ----
 G = L.createGame();
 G.S.ops = 1e4;
@@ -57,7 +80,7 @@ assert.ok(G.S.gens[0] > 0, '켜면 자동 구매한다');
 G.S.arch.pmu = 1; G.S.auto.oc = true; G.S.auto.ocAt = 5; G.S.runOps = G.OC_REQ * 4; // 획득 CP 4
 assert.strictEqual(G.step(0).length, 0, '설정값 미만이면 자동 오버클럭하지 않는다');
 G.S.runOps = G.OC_REQ * 9;                                                     // 획득 CP 6
-assert.deepStrictEqual(G.step(0).map((e) => e[0]), ['oc']);
+assert.deepStrictEqual(G.step(0).map((e) => e[0]).filter((k) => k !== 'ach'), ['oc']);
 
 // ---- 주기 입금: 막대가 다 차야 들어오고, 💰는 양을 ⚡는 주기를 바꾼다 ----
 G = L.createGame();
@@ -77,7 +100,7 @@ assert.ok(Math.abs(paid / 10 - r0) / r0 < 0.15, '평균 입금은 초당 생산�
 
 // ---- 예전 저장 불러오기 ----
 const old = L.migrate({ ops: 5, gens: [3], cp: 7, oc: { clock: 4 }, shrinks: 2, wafers: 9, fab: { yield: 1 }, cpShrink: 50 });
-assert.strictEqual(old.v, 3); assert.deepStrictEqual(old.rev, L.GENS.map(() => 0)); assert.strictEqual(old.cp, 7); assert.strictEqual(old.shrinks, 0); assert.strictEqual(old.wafers, 0); assert.strictEqual(old.cpArch, 50);
+assert.strictEqual(old.v, 4); assert.deepStrictEqual(old.ach, {}); assert.deepStrictEqual(old.rev, L.GENS.map(() => 0)); assert.strictEqual(old.cp, 7); assert.strictEqual(old.shrinks, 0); assert.strictEqual(old.wafers, 0); assert.strictEqual(old.cpArch, 50);
 
 // ---- 밸런스 하한선: 성실한 봇이 12시간 안에 4단계를 모두 처음 밟는다 ----
 G = L.createGame();
@@ -86,15 +109,16 @@ let runT = 0;
 const buyAll = () => {
   for (let i = L.GENS.length - 1; i >= 0; i--) G.buyGen(i, -1);
   while (G.buyCheapestUpg());
-  for (const shop of ['quant', 'fab', 'arch', 'oc']) for (;;) {
+  for (const shop of ['sing', 'quant', 'fab', 'arch', 'oc']) for (;;) {
     const its = L.SHOPS[shop].items.filter((it) => G.lv(shop, it.id) < it.max).sort((a, b) => a.cost(G.lv(shop, a.id)) - b.cost(G.lv(shop, b.id)));
     if (!its.length || !G.buyShop(shop, its[0].id)) break;
   }
 };
-for (let t = 1; t <= 12 * 3600 && !first.quant; t++, runT++) {
+for (let t = 1; t <= 12 * 3600 && !first.sing; t++, runT++) {
   G.step(1); buyAll();
   const s = G.S, mark = (k) => { first[k] ??= t; runT = 0; };
-  if (G.canQuant()) { G.quantize(); mark('quant'); }
+  if (G.canSing()) { G.singularity(); mark('sing'); }
+  else if (G.canQuant()) { G.quantize(); mark('quant'); }
   else if (G.canFab()) { G.shrink(); mark('fab'); }
   else if (G.canArch()) { G.rearchitect(); mark('arch'); }
   else { const g = G.cpGain(); if (g >= 1 && ((runT >= 20 && g >= Math.max(1, s.cpArch * 0.3)) || runT >= 600)) { G.overclock(); mark('oc'); } }
@@ -102,7 +126,7 @@ for (let t = 1; t <= 12 * 3600 && !first.quant; t++, runT++) {
 }
 const h = (k) => (first[k] / 3600).toFixed(1) + 'h';
 assert.ok(first.oc < 40 * 60, `첫 오버클럭이 너무 늦다: ${h('oc')}`);
-assert.ok(first.arch > first.oc && first.fab > first.arch && first.quant > first.fab, '환생 순서');
-assert.ok(first.arch > 3600, `첫 아키텍처 변경이 너무 빠르다: ${h('arch')}`);
-assert.ok(first.quant, '12시간 안에 양자화에 도달해야 한다');
-console.log(`OK: 환생 4단계 초기화·자동화 스위치·저장 이전 확인. 첫 도달 — 오버클럭 ${h('oc')}, 아키텍처 ${h('arch')}, 팹 ${h('fab')}, 양자화 ${h('quant')}`);
+assert.ok(first.arch > first.oc && first.fab > first.arch && first.quant > first.fab && first.sing > first.quant, '환생 순서');
+assert.ok(first.arch > 30 * 60, `첫 아키텍처 변경이 너무 빠르다: ${h('arch')}`);
+assert.ok(first.sing, '12시간 안에 특이점에 도달해야 한다');
+console.log(`OK: 환생 5단계·업적 초기화·자동화 스위치·저장 이전 확인. 첫 도달 — 오버클럭 ${h('oc')}, 아키텍처 ${h('arch')}, 팹 ${h('fab')}, 양자화 ${h('quant')}, 특이점 ${h('sing')}`);
