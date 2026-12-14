@@ -102,8 +102,26 @@ assert.ok(Math.abs(paid / 10 - r0) / r0 < 0.15, '평균 입금은 초당 생산�
 const old = L.migrate({ ops: 5, gens: [3], cp: 7, oc: { clock: 4 }, shrinks: 2, wafers: 9, fab: { yield: 1 }, cpShrink: 50 });
 assert.strictEqual(old.v, 4); assert.deepStrictEqual(old.ach, {}); assert.deepStrictEqual(old.rev, L.GENS.map(() => 0)); assert.strictEqual(old.cp, 7); assert.strictEqual(old.shrinks, 0); assert.strictEqual(old.wafers, 0); assert.strictEqual(old.cpArch, 50);
 
+// ---- 산업혁명: n차는 n단계 화폐를 크게 주고, 3분 동안 수익 ×10 ----
+G = L.createGame();
+G.rng = () => 0;   // 반드시 일어나고, 가장 높은 단계를 고른다
+const base0 = G.globalRev();
+let ev = G.step(1).find((e) => e[0] === 'revo');
+assert.ok(ev && ev[1].tier === 1 && G.S.cp >= 20, '1차 산업혁명은 CP를 준다');
+assert.strictEqual(G.revoMult(), 10); assert.ok(G.globalRev() > base0 * 9);
+G.rng = () => 0.99; G.step(G.REVO_SECS); assert.strictEqual(G.revoMult(), 1, '3분 뒤 끝난다');
+G.S.archTotal = 1; G.S.shrinkTotal = 1; G.S.quantTotal = 1;
+assert.strictEqual(G.revolution(2).unit, '설계도'); assert.ok(G.S.bp >= 5);
+assert.strictEqual(G.revolution(4).unit, '큐비트'); assert.ok(G.S.qubits >= 2);
+G.rng = () => 0; assert.strictEqual(G.revolution().tier, 4, '열린 단계 중 가장 높은 것');
+// 평균 1시간에 한 번
+G = L.createGame(); let n = 0; const H = 2000;
+for (let k = 0; k < H * 3600; k += 10) if (Math.random() < 10 * G.REVO_RATE) n++;
+assert.ok(n > H * 0.9 && n < H * 1.1, `산업혁명 빈도: ${n}/${H}시간`);
+
 // ---- 밸런스 하한선: 성실한 봇이 12시간 안에 4단계를 모두 처음 밟는다 ----
 G = L.createGame();
+G.rng = () => 1;   // 밸런스 하한선은 운 없이 잰다
 const first = {};
 let runT = 0;
 const buyAll = () => {

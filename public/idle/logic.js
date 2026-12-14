@@ -157,6 +157,9 @@
     .forEach(([c, nm, b]) => ach(`temp${c}`, 'thermo', nm, `CPU 온도 ${c}°C 돌파`, b, (S, G) => G.temp() >= c));
   ach('sleep', 'moon', '푹 잤다', '1시간 넘게 자리를 비웠다 돌아온다', 0.05, (S) => !!S.flags.slept);
   ach('goal', 'target', '목표 달성', '목표 누적 연산 도달', 0.5, (S, G) => G.goalProgress() >= 1);
+  ach('revo1', 'factory', '산업혁명', '산업혁명을 처음 겪는다', 0.05, (S) => S.revoCount >= 1);
+  ach('revo10', 'factory', '혁명의 시대', '산업혁명을 10번 겪는다', 0.1, (S) => S.revoCount >= 10);
+  ach('revo4', 'ai', '4차 산업혁명', '4차 산업혁명을 겪는다', 0.1, (S) => !!(S.revoTiers || {})[4]);
   const ACH_BY_ID = Object.fromEntries(ACHS.map((a) => [a.id, a]));
 
   // ===================== 숫자 =====================
@@ -185,6 +188,7 @@
       qubits: 0, qubitsSing: 0, qubitsTotal: 0, quants: 0, quantCount: 0, quantTotal: 0, quant: {},
       syn: 0, synTotal: 0, sings: 0, singTotal: 0, sing: {},
       ach: {}, flags: {}, bestCp: 0,
+      revoCount: 0, revoTiers: {}, revoT: 0, revoLast: 0,
       auto: { master: true, gen: true, upg: true, clock: true, oc: false, ocAt: 10, arch: true, fab: true, quant: true },
       confirm: true, buyAmt: 1,
       started: now, last: now, runStart: now,
@@ -192,7 +196,7 @@
   }
 
   function createGame(S = freshState()) {
-    const G = { get S() { return S; }, set S(v) { S = v; } };
+    const G = { get S() { return S; }, set S(v) { S = v; }, rng: Math.random };
     const lv = (shop, id) => S[shop][id] || 0;
 
     // ---------- 배율 ----------
@@ -207,7 +211,7 @@
     const achMult = () => 1 + achBonus();
     // 수익: 한 번에 들어오는 양 / 속도: 1초에 몇 번 도는가. 초당 생산 = 수익 × 속도
     function globalRev() {
-      let m = ipc() * archMult() * precMult() * singMult() * achMult() * 3 ** lv('fab', 'yield') * 3 ** lv('quant', 'supremacy');
+      let m = ipc() * archMult() * precMult() * singMult() * achMult() * revoMult() * 3 ** lv('fab', 'yield') * 3 ** lv('quant', 'supremacy');
       if (lv('oc', 'xmp')) m *= 3;
       if (lv('arch', 'smt')) m *= 1 + 0.1 * Math.min(30, S.ocCount);
       if (lv('fab', 'cowos')) m *= (1 + S.wafers) ** 0.5;
@@ -386,6 +390,32 @@
     }
 
     // ---------- 진행 ----------
+    // ===================== 산업혁명 (운) =====================
+    // 가만히 있어도 평균 1시간에 한 번 일어난다. 몇 차인지는 지금까지 연 단계 중에서 고르고(가장 높은 단계 50%),
+    // 그 단계의 화폐를 크게 준다: 1차 CP, 2차 설계도, 3차 웨이퍼, 4차 큐비트. 3분 동안 수익 ×10도 함께.
+    const REVO_RATE = 1 / 3600, REVO_BOOST = 10, REVO_SECS = 180;
+    const revoMult = () => (S.revoT > 0 ? REVO_BOOST : 1);
+    const REVOS = [
+      { tier: 1, cur: 'cp', unit: 'CP', open: () => true,
+        amount: () => Math.max(20, cpGain() * 10, Math.floor(S.cpArch * 0.5)), add: (x) => { S.cp += x; S.cpArch += x; S.cpTotal += x; } },
+      { tier: 2, cur: 'bp', unit: '설계도', open: () => S.archTotal > 0,
+        amount: () => Math.max(5, bpGain() * 10, Math.floor(S.bpFab * 0.5)), add: (x) => { S.bp += x; S.bpFab += x; S.bpTotal += x; } },
+      { tier: 3, cur: 'wafers', unit: '웨이퍼', open: () => S.shrinkTotal > 0,
+        amount: () => Math.max(3, waferGain() * 10, Math.floor(S.wafersQuant * 0.5)), add: (x) => { S.wafers += x; S.wafersQuant += x; S.wafersTotal += x; } },
+      { tier: 4, cur: 'qubits', unit: '큐비트', open: () => S.quantTotal > 0,
+        amount: () => Math.max(2, qubitGain() * 10, Math.floor(S.qubitsSing * 0.5)), add: (x) => { S.qubits += x; S.qubitsSing += x; S.qubitsTotal += x; } },
+    ];
+    const revoOpen = () => REVOS.filter((r) => r.open());
+    function revolution(tier) {
+      const open = revoOpen();
+      let r = tier ? REVOS[tier - 1] : open[open.length - 1];
+      if (!tier && open.length > 1 && G.rng() >= 0.5) r = open[Math.floor(G.rng() * (open.length - 1))];
+      const amt = r.amount();
+      r.add(amt);
+      S.revoCount++; S.revoTiers[r.tier] = (S.revoTiers[r.tier] || 0) + 1;
+      S.revoT = REVO_SECS; S.revoLast = Date.now();
+      return { tier: r.tier, unit: r.unit, amount: amt };
+    }
     function gain(x) { S.ops += x; S.runOps += x; S.totalOps += x; }
     const autoOn = (key) => {
       const a = AUTOS.find((x) => x.key === key);
@@ -394,6 +424,8 @@
     // dt초 진행. 자동 환생이 일어나면 그 이름을 events에 담아 돌려준다.
     function step(dt) {
       const events = [];
+      if (S.revoT > 0) S.revoT = Math.max(0, S.revoT - dt);
+      if (G.rng() < dt * REVO_RATE) events.push(['revo', revolution()]);
       const gr = globalRev(), gs = globalSpd();
       for (let i = 0; i < GENS.length; i++) {
         if (!S.gens[i]) continue;
@@ -433,7 +465,7 @@
       genCost, maxAffordable, buyGen, upgUnlocked, buyUpg, buyShop,
       OC_REQ, cpMult, bpMult, waferMult, cpGain, opsForNextCP, archReq, canArch, bpGain, fabReq, canFab, waferGain, quantReq, canQuant, qubitGain,
       overclock, rearchitect, shrink, quantize, singularity, gain, step, autoOn, offlineCap, goalProgress,
-      temp, singMult, achBonus, achMult, synMult, singReq, canSing, synGain, checkAch,
+      temp, revoMult, revolution, revoOpen, REVO_RATE, REVO_BOOST, REVO_SECS, singMult, achBonus, achMult, synMult, singReq, canSing, synGain, checkAch,
     });
     return G;
   }
@@ -448,7 +480,7 @@
     delete s.clicks;
     if ((obj.v || 0) < 4) { s.quantTotal = s.quants; s.quantCount = s.quants; s.qubitsSing = s.qubitsTotal || 0; s.auto.quant = true; }
     s.v = 4;
-    for (const k of ['oc', 'arch', 'fab', 'quant', 'sing', 'upg', 'ach', 'flags']) if (typeof s[k] !== 'object' || !s[k]) s[k] = {};
+    for (const k of ['oc', 'arch', 'fab', 'quant', 'sing', 'upg', 'ach', 'flags', 'revoTiers']) if (typeof s[k] !== 'object' || !s[k]) s[k] = {};
     if (!obj.v || obj.v < 2) {
       s.fab = {}; s.wafers = 0; s.wafersTotal = 0; s.shrinks = 0;
       s.cpArch = obj.cpShrink || 0;

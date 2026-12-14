@@ -2,6 +2,7 @@
 // 클럭 업! 밸런스 시뮬레이션: 바로바로 구매하고 환생하는 성실한 플레이어 봇(클릭 없음)
 const L = require('../public/idle/logic.js');
 const G = L.createGame();
+let seed = 12345; G.rng = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);  // 같은 결과가 나오도록 고정 난수
 const S = () => G.S;
 const log = [];
 const first = {};

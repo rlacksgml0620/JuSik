@@ -351,6 +351,7 @@ function renderStats() {
     ['누적 CP / 설계도', `${fmt(s.cpTotal)} / ${fmt(s.bpTotal)}`],
     ['누적 웨이퍼 / 큐비트 / 시냅스', `${fmt(s.wafersTotal)} / ${fmt(s.qubitsTotal)} / ${fmt(s.synTotal)}`],
     ['단계 보너스', `아키 ×${fmt(G.archMult())} · 공정 ×${fmt(G.nodeMult())} · 정밀도 ×${fmt(G.precMult())} · 특이점 ×${fmt(G.singMult())}`],
+    ['산업혁명', `${s.revoCount}회 (1차 ${s.revoTiers[1] || 0} · 2차 ${s.revoTiers[2] || 0} · 3차 ${s.revoTiers[3] || 0} · 4차 ${s.revoTiers[4] || 0})`],
     ['업적 보너스', `+${fmtPct(G.achBonus())} (×${fmt(G.achMult())})`],
   ];
   $('stat-grid').innerHTML = rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
@@ -385,6 +386,37 @@ function buyAll() {
   if (n) { pulse($('btn-buyall')); renderAll(); }
 }
 
+// ===================== 산업혁명 =====================
+const REVO_NAMES = { 1: ['1차 산업혁명', '증기기관이 돌기 시작했다'], 2: ['2차 산업혁명', '전기와 대량생산의 시대'], 3: ['3차 산업혁명', '컴퓨터와 자동화의 시대'], 4: ['4차 산업혁명', 'AI와 초연결의 시대'] };
+const REVO_CLS = { 1: 'oc', 2: 'arch', 3: 'fab', 4: 'quant' };
+let revoHide = 0;
+function showRevolution(r) {
+  const [name, sub] = REVO_NAMES[r.tier];
+  const b = $('revo-banner');
+  $('revo-sub').textContent = sub;
+  $('revo-title').textContent = `${name}!`;
+  $('revo-gain').textContent = `${r.unit} +${fmt(r.amount)} · ${G.REVO_SECS / 60}분 동안 수익 ×${G.REVO_BOOST}`;
+  b.className = `revo-banner t${r.tier}`;
+  b.hidden = false; void b.offsetWidth; b.classList.add('show');
+  clearTimeout(revoHide); revoHide = setTimeout(() => { b.hidden = true; }, 4200);
+  flash(REVO_CLS[r.tier]);
+  toast(`${ico('factory')} <b>${name}</b> · ${r.unit} +${fmt(r.amount)}`, REVO_CLS[r.tier]);
+  achDirty = true;
+  renderAll();
+}
+function renderRevo() {
+  const s = S(), on = s.revoT > 0;
+  const open = G.revoOpen().map((r) => `${r.tier}차 ${r.unit}`).join(' · ');
+  $('revo-count').textContent = s.revoCount ? `${s.revoCount}회` : '';
+  $('revo-info').innerHTML = on
+    ? `<b class="c-rev">산업혁명 가동 중!</b> 수익 ×${G.REVO_BOOST} · ${fmtTime(s.revoT)} 남음`
+    : `가만히 있어도 <b>평균 1시간에 한 번</b> 일어나 그 단계 화폐를 크게 줍니다.<br>지금 일어날 수 있는 것: ${open}`
+      + (s.revoLast ? `<br>지난 산업혁명: ${fmtTime((Date.now() - s.revoLast) / 1000)} 전` : '');
+  $('revo-bar').hidden = !on;
+  $('revo-fill').style.width = `${(s.revoT / G.REVO_SECS) * 100}%`;
+  $('revo-card').classList.toggle('on', on);
+}
+
 // ===================== 머리글·카드 =====================
 const cardEls = {};
 function buildCards() {
@@ -408,6 +440,7 @@ function renderGoal() {
 }
 function renderHeader() {
   renderGoal();
+  renderRevo();
   const s = S(), r = G.rate();
   $('ops').textContent = fmt(s.ops);
   $('ops-rate').textContent = `${fmt(r)} /초`;
@@ -712,7 +745,8 @@ function tick() {
   const dt = Math.min(1, (now - lastTickAt) / 1000);
   lastTickAt = now;
   for (const [key, v] of G.step(dt)) {
-    if (key === 'ach') { toast(`${ico('trophy')} 업적 달성: <b>${v.name}</b> · 연산 +${fmtPct(v.bonus)}`, 'ach'); achDirty = true; }
+    if (key === 'revo') showRevolution(v);
+    else if (key === 'ach') { toast(`${ico('trophy')} 업적 달성: <b>${v.name}</b> · 연산 +${fmtPct(v.bonus)}`, 'ach'); achDirty = true; }
     else if (key !== 'oc') { renderTracks(); refreshTabs(); }
   }
 }

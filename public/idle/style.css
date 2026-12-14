@@ -453,3 +453,23 @@ kbd { font-size: 12px; font-family: var(--px); padding: 1px 5px; border: 1px sol
 .drop:hover, .drop.over { border-color: var(--accent); color: var(--accent); background: rgba(56, 214, 255, .06); }
 .code-io summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; }
 .code-io[open] summary { margin-bottom: 10px; }
+
+/* ===== 산업혁명 ===== */
+.revo-card { width: 100%; grid-column: 1 / -1; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; --c: var(--rev); }
+.revo-card .pc-head span:first-child { color: var(--rev); }
+.revo-card.on { border-color: var(--rev); box-shadow: 0 0 18px rgba(251, 191, 36, .25); }
+.revo-card .pc-info { min-height: 0; margin-bottom: 0; }
+.revo-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+.revo-bar[hidden] { display: none; }
+.revo-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--rev), var(--oc)); transition: width .3s linear; }
+.revo-banner { position: fixed; left: 50%; top: 32%; z-index: 60; transform: translate(-50%, -50%); text-align: center; pointer-events: none;
+  padding: 18px 28px; border: 2px solid var(--c, var(--rev)); border-radius: 14px; background: rgba(8, 12, 20, .92);
+  box-shadow: 0 0 40px color-mix(in srgb, var(--c, var(--rev)) 45%, transparent); display: flex; flex-direction: column; gap: 6px; min-width: min(340px, 90vw); }
+.revo-banner[hidden] { display: none; }
+.revo-banner small { color: var(--muted); font-size: 12px; font-family: var(--px); }
+.revo-banner b { font: 30px/1.1 var(--px14); color: var(--c, var(--rev)); text-shadow: 2px 2px 0 rgba(0, 0, 0, .7); }
+.revo-banner span { font-size: 12px; font-family: var(--px); color: var(--text); }
+.revo-banner.t1 { --c: var(--oc); } .revo-banner.t2 { --c: var(--arch); } .revo-banner.t3 { --c: var(--fab); } .revo-banner.t4 { --c: var(--quant); }
+.revo-banner.show { animation: revo-in 4.2s ease-out forwards; }
+@keyframes revo-in { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 8% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } 14% { transform: translate(-50%, -50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .revo-banner.show { animation: none; } }
