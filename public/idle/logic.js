@@ -153,6 +153,8 @@
   ach('fast', '💨', '0.1초의 벽', '한 하드웨어의 주기를 0.1초 아래로', 0.05, (S, G) => S.gens.some((n, i) => n && G.cycleTime(i, G.globalSpd()) < 0.1));
   ach('auto6', '🤖', '손 놓고 보기', '자동화 6개를 동시에 켜 둔다', 0.1, (S, G) => AUTOS.filter((a) => G.autoOn(a.key)).length >= 6);
   ach('ocbig', '🧊', '한 방에', '오버클럭 한 번에 CP 1M 이상', 0.05, (S) => S.bestCp >= 1e6);
+  [[80, '스로틀링 직전', 0.05], [100, '끓는점 돌파', 0.05], [183, '땜납이 녹는다', 0.1], [327, '납이 녹는다', 0.25]]
+    .forEach(([c, nm, b]) => ach(`temp${c}`, '🌡️', nm, `CPU 온도 ${c}°C 돌파`, b, (S, G) => G.temp() >= c));
   ach('sleep', '💤', '푹 잤다', '1시간 넘게 자리를 비웠다 돌아온다', 0.05, (S) => !!S.flags.slept);
   ach('goal', '🎯', '목표 달성', '목표 누적 연산 도달', 0.5, (S, G) => G.goalProgress() >= 1);
   const ACH_BY_ID = Object.fromEntries(ACHS.map((a) => [a.id, a]));
@@ -227,6 +229,8 @@
     const payout = (i, gr) => GENS[i].prod * GENS[i].t * S.gens[i] * genRevMult(i, gr);   // 한 주기에 들어오는 연산
     const cycleTime = (i, gs) => GENS[i].t / genSpdMult(i, gs);                            // 초
     const genRate = (i, gr = globalRev(), gs = globalSpd()) => (S.gens[i] ? payout(i, gr) / cycleTime(i, gs) : 0);
+    // CPU 온도: 생산량(로그)과 클럭이 클수록 뜨겁다. 상한 없음 — 얼마나 미쳐 돌아가는지 보여주는 지표
+    const temp = () => 30 + 1.3 * Math.log10(rate() + 1) + 4 * Math.log10(clock());
     function rate() { const gr = globalRev(), gs = globalSpd(); let r = 0; for (let i = 0; i < GENS.length; i++) r += genRate(i, gr, gs); return r; }
 
     // ---------- 하드웨어 ----------
@@ -429,7 +433,7 @@
       genCost, maxAffordable, buyGen, upgUnlocked, buyUpg, buyShop,
       OC_REQ, cpMult, bpMult, waferMult, cpGain, opsForNextCP, archReq, canArch, bpGain, fabReq, canFab, waferGain, quantReq, canQuant, qubitGain,
       overclock, rearchitect, shrink, quantize, singularity, gain, step, autoOn, offlineCap, goalProgress,
-      singMult, achBonus, achMult, synMult, singReq, canSing, synGain, checkAch,
+      temp, singMult, achBonus, achMult, synMult, singReq, canSing, synGain, checkAch,
     });
     return G;
   }

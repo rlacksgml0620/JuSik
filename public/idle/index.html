@@ -46,9 +46,10 @@
       <div class="mon-head"><span>📈 처리량</span><b id="mon-rate">0/초</b></div>
       <canvas id="spark" aria-label="최근 30초 처리량 그래프"></canvas>
       <div class="mon-row"><span>클럭</span><b id="mon-clock">1.00 GHz</b></div>
-      <div class="mon-row"><span>온도</span><span class="temp"><i id="temp-bar"></i></span><b id="temp">32°C</b>
+      <div class="mon-row" id="temp-row"><span>온도</span><span class="temp"><i id="temp-bar"></i></span><b id="temp">32°C</b>
         <svg id="fan" class="fan" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" opacity=".4"/><g fill="currentColor"><path d="M20 20 C 18 10, 22 4, 27 5 C 26 11, 24 16, 20 20Z"/><path d="M20 20 C 30 18, 36 22, 35 27 C 29 26, 24 24, 20 20Z"/><path d="M20 20 C 22 30, 18 36, 13 35 C 14 29, 16 24, 20 20Z"/><path d="M20 20 C 10 22, 4 18, 5 13 C 11 14, 16 16, 20 20Z"/></g><circle cx="20" cy="20" r="3.5" fill="currentColor"/></svg>
       </div>
+      <div class="temp-state" id="temp-state"></div>
       <div class="mon-busy" id="mon-busy"></div>
     </div>
     <div id="prestige-cards" class="cards"></div>

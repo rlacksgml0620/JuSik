@@ -629,16 +629,23 @@ function animate(now) {
   if (FX.income > 0 && now - FX.lastBump > 160) { pulse($('ops')); FX.lastBump = now; }
   requestAnimationFrame(animate);
 }
+// [이 온도 미만, 상태]
+const TEMP_TIERS = [[45, '❄️ 쾌적'], [70, '🙂 따뜻함'], [85, '😅 뜨거움'], [100, '⚠️ 스로틀링 직전'], [183, '♨️ 끓는점 돌파'], [327, '🫠 땜납이 녹는 중'], [1000, '🔥 납이 녹는 중'], [1538, '🌋 용암 수준'], [5500, '⚒️ 철이 녹는 중'], [1e9, '☀️ 태양 표면 돌파']];
 function renderRig() {
   // 팬 회전: 생산이 커질수록 빨라진다 (로그 눈금, 0.15초~3초에 한 바퀴)
   const r = G.rate(), lg = Math.log10(r + 1);
   const dur = r > 0 ? Math.max(0.15, 3 / (1 + lg / 2)) : 0;
   $('fan').style.animationDuration = dur ? `${dur.toFixed(2)}s` : '0s';
   $('fan').classList.toggle('spin', dur > 0);
-  const temp = Math.min(99, 32 + 4 * Math.log2(G.clock()) + 3 * S().ocCount ** 0.5 + Math.min(20, lg));
-  $('temp').textContent = `${temp.toFixed(0)}°C`;
-  $('temp-bar').style.width = `${temp}%`;
+  const temp = G.temp();
+  const tier = TEMP_TIERS.find((t) => temp < t[0]) || TEMP_TIERS[TEMP_TIERS.length - 1];
+  $('temp').textContent = `${Math.round(temp).toLocaleString('ko-KR')}°C`;
+  $('temp-state').textContent = tier[1];
+  // 막대: 100°C까지 차오르고, 넘으면 꽉 찬 채로 깜빡인다
+  $('temp-bar').style.width = `${Math.min(100, temp)}%`;
   $('temp-bar').classList.toggle('hot', temp > 75);
+  $('temp-row').classList.toggle('boil', temp >= 100);
+  $('chip').style.setProperty('--heat', Math.min(1, Math.max(0, (temp - 60) / 120)).toFixed(2));
   $('mon-clock').textContent = `${fmtGHz(G.clock())} · IPC ${fmt(G.ipc())}`;
   const busy = S().gens.reduce((a, b) => a + b, 0);
   $('mon-busy').textContent = busy ? `${busy.toLocaleString('ko-KR')}대 가동 중` : '가동 중인 하드웨어 없음';
