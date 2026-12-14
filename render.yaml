@@ -1,5 +1,21 @@
 # Render Blueprint: 대시보드에서 New → Blueprint 로 이 저장소를 연결하면 자동 설정됩니다.
 services:
+  # 클럭 업! (하드웨어 증분 게임) — 서버 없이 public/idle 폴더만 올리는 정적 사이트. 무료이고 잠들지 않습니다.
+  - type: web
+    name: clockup
+    runtime: static
+    branch: claude/lucid-ride-f04b75
+    buildCommand: echo "빌드할 것 없음"
+    staticPublishPath: ./public/idle
+    headers:
+      - path: /fonts/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+
+  # 주식 로그라이크 (멀티플레이 서버). /idle/ 경로로 클럭 업!도 같이 열립니다.
   - type: web
     name: jusik
     runtime: node
