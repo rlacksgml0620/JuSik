@@ -21,6 +21,7 @@ const NEWS = [
   'TMI: "x86"이라는 이름은 인텔 8086, 80286, 80386… 이름 끝자리에서 나왔다',
   'TMI: 1바이트 = 8비트가 표준처럼 굳은 건 1964년 IBM System/360 이후다',
   'TMI: QWERTY 자판 배열은 1870년대 타자기에서 그대로 내려왔다',
+  '알림: 산업혁명은 가만히 있어도 평균 1시간에 한 번 일어납니다. 1차는 CP, 2차는 설계도, 3차는 웨이퍼, 4차는 큐비트를 크게 주고 3분 동안 수익 ×10',
   'TMI: "1.58비트" 모델은 가중치를 -1, 0, 1 셋 중 하나로 써서 log₂3 ≈ 1.58비트다',
 ];
 
@@ -389,18 +390,14 @@ function buyAll() {
 // ===================== 산업혁명 =====================
 const REVO_NAMES = { 1: ['1차 산업혁명', '증기기관이 돌기 시작했다'], 2: ['2차 산업혁명', '전기와 대량생산의 시대'], 3: ['3차 산업혁명', '컴퓨터와 자동화의 시대'], 4: ['4차 산업혁명', 'AI와 초연결의 시대'] };
 const REVO_CLS = { 1: 'oc', 2: 'arch', 3: 'fab', 4: 'quant' };
-let revoHide = 0;
+// 산업혁명은 하단 전광판 속보로 알린다 (설명 포함, 두 바퀴 돈다)
 function showRevolution(r) {
   const [name, sub] = REVO_NAMES[r.tier];
-  const b = $('revo-banner');
-  $('revo-sub').textContent = sub;
-  $('revo-title').textContent = `${name}!`;
-  $('revo-gain').textContent = `${r.unit} +${fmt(r.amount)} · ${G.REVO_SECS / 60}분 동안 수익 ×${G.REVO_BOOST}`;
-  b.className = `revo-banner t${r.tier}`;
-  b.hidden = false; void b.offsetWidth; b.classList.add('show');
-  clearTimeout(revoHide); revoHide = setTimeout(() => { b.hidden = true; }, 4200);
+  const what = { 1: '오버클럭', 2: '아키텍처', 3: '팹', 4: '양자화' }[r.tier];
+  const msg = `[속보] ${name} 발생! ${sub}. ${r.unit} +${fmt(r.amount)}를 얻고 ${G.REVO_SECS / 60}분 동안 수익 ×${G.REVO_BOOST}`
+    + ` — ${what} 탭에서 ${r.unit}를 써 보세요. (산업혁명은 평균 1시간에 한 번, 지금까지 연 단계 중 하나가 골라져 그 단계 화폐를 크게 줍니다)`;
+  breakNews(msg, `breaking t${r.tier}`, 2);
   flash(REVO_CLS[r.tier]);
-  toast(`${ico('factory')} <b>${name}</b> · ${r.unit} +${fmt(r.amount)}`, REVO_CLS[r.tier]);
   achDirty = true;
   renderAll();
 }
@@ -614,12 +611,31 @@ function syncControls() {
 }
 // HTML의 <i data-icon="이름"> 자리에 아이콘을 그려 넣는다
 function paintIcons() { document.querySelectorAll('[data-icon]').forEach((e) => { e.outerHTML = ico(e.dataset.icon); }); }
-function startNews() {
-  // 한 바퀴 돌 때마다 무작위로 고르되, 바로 전 것은 피한다
-  let i = Math.floor(Math.random() * NEWS.length);
+// 전광판: 한 바퀴 돌 때마다 무작위 TMI(바로 전 것은 피함). 속보가 있으면 그것부터 보여준다
+const newsQ = [];
+let newsI = 0;
+function setNews(text, cls = '') {
   const n = $('news');
-  n.addEventListener('animationiteration', () => { i = (i + 1 + Math.floor(Math.random() * (NEWS.length - 1))) % NEWS.length; n.textContent = NEWS[i]; });
-  n.textContent = NEWS[i];
+  n.textContent = text;
+  n.className = cls;
+  n.style.animationDuration = `${Math.max(22, text.length * 0.3)}s`;   // 긴 글은 천천히
+}
+function nextNews() {
+  if (newsQ.length) { const [t, c] = newsQ.shift(); setNews(t, c); return; }
+  newsI = (newsI + 1 + Math.floor(Math.random() * (NEWS.length - 1))) % NEWS.length;
+  setNews(NEWS[newsI]);
+}
+function breakNews(text, cls, times) {
+  newsQ.length = 0;
+  for (let k = 1; k < times; k++) newsQ.push([text, cls]);
+  const n = $('news');
+  setNews(text, cls);
+  n.style.animation = 'none'; void n.offsetWidth; n.style.animation = '';   // 지금 바로 처음부터
+}
+function startNews() {
+  newsI = Math.floor(Math.random() * NEWS.length);
+  $('news').addEventListener('animationiteration', nextNews);
+  setNews(NEWS[newsI]);
 }
 
 // ===================== 연출 =====================
