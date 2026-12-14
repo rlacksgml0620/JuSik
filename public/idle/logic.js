@@ -2,31 +2,31 @@
 /* 클럭 업! — 게임 규칙 (DOM 없음: 브라우저와 Node 시뮬레이션에서 함께 씀)
  *
  *  환생 4단계 (아래 단계일수록 자주, 위 단계는 아래를 전부 초기화)
- *   1차 🔥 오버클럭        : 하드웨어·업그레이드 초기화 → CP          (CP로 클럭 GHz 상향)
- *   2차 🧩 아키텍처 변경   : + 클럭·CP·오버클럭 상점 초기화 → 설계도   (아키텍처 세대 +1)
- *   3차 💠 팹(공정 미세화) : + 아키텍처·설계도 초기화 → 웨이퍼         (공정 노드 한 단계 축소)
- *   4차 ⚛️ 양자화          : + 공정·웨이퍼 초기화 → 큐비트             (정밀도 한 단계 낮춤)
+ *   1차 오버클럭        : 하드웨어·업그레이드 초기화 → CP          (CP로 클럭 GHz 상향)
+ *   2차 아키텍처 변경   : + 클럭·CP·오버클럭 상점 초기화 → 설계도   (아키텍처 세대 +1)
+ *   3차 팹(공정 미세화) : + 아키텍처·설계도 초기화 → 웨이퍼         (공정 노드 한 단계 축소)
+ *   4차 양자화          : + 공정·웨이퍼 초기화 → 큐비트             (정밀도 한 단계 낮춤)
  */
 (function (root) {
   // ===================== 하드웨어 =====================
   const GENS = [
-    { name: '계산기', icon: '🧮', desc: '사칙연산은 자신 있습니다', base: 10, prod: 1, t: 1 },
-    { name: '8비트 MCU', icon: '🔌', desc: '아두이노 한 판이면 충분하죠', base: 100, prod: 3, t: 2 },
-    { name: '486 PC', icon: '🖥️', desc: '터보 버튼을 누르면 빨라집니다(아마도)', base: 1.1e3, prod: 20, t: 3 },
-    { name: '멀티코어 CPU', icon: '🧠', desc: '코어가 많을수록 좋습니다', base: 1.2e4, prod: 100, t: 4 },
-    { name: '그래픽카드', icon: '🎮', desc: '게임용이라고 샀지만 연산용입니다', base: 1.3e5, prod: 500, t: 6 },
-    { name: '서버 랙', icon: '🗄️', desc: '동아리방 구석에서 윙윙거립니다', base: 1.4e6, prod: 2500, t: 8 },
-    { name: '데이터센터', icon: '🏢', desc: '전기요금 고지서는 보지 않기로 해요', base: 2e7, prod: 13000, t: 12 },
-    { name: '슈퍼컴퓨터', icon: '🚀', desc: 'TOP500 진입을 노립니다', base: 3.3e8, prod: 7e4, t: 16 },
-    { name: '양자컴퓨터', icon: '⚛️', desc: '켜져 있으면서 꺼져 있습니다', base: 5.1e9, prod: 4e5, t: 24 },
-    { name: 'AI 클러스터', icon: '🤖', desc: '과제를 대신 해주진 않습니다', base: 7.5e10, prod: 2.4e6, t: 32 },
+    { name: '계산기', icon: 'calc', desc: '사칙연산은 자신 있습니다', base: 10, prod: 1, t: 1 },
+    { name: '8비트 MCU', icon: 'mcu', desc: '아두이노 한 판이면 충분하죠', base: 100, prod: 3, t: 2 },
+    { name: '486 PC', icon: 'pc', desc: '터보 버튼을 누르면 빨라집니다(아마도)', base: 1.1e3, prod: 20, t: 3 },
+    { name: '멀티코어 CPU', icon: 'cpu', desc: '코어가 많을수록 좋습니다', base: 1.2e4, prod: 100, t: 4 },
+    { name: '그래픽카드', icon: 'gpu', desc: '게임용이라고 샀지만 연산용입니다', base: 1.3e5, prod: 500, t: 6 },
+    { name: '서버 랙', icon: 'server', desc: '동아리방 구석에서 윙윙거립니다', base: 1.4e6, prod: 2500, t: 8 },
+    { name: '데이터센터', icon: 'dc', desc: '전기요금 고지서는 보지 않기로 해요', base: 2e7, prod: 13000, t: 12 },
+    { name: '슈퍼컴퓨터', icon: 'super', desc: 'TOP500 진입을 노립니다', base: 3.3e8, prod: 7e4, t: 16 },
+    { name: '양자컴퓨터', icon: 'atom', desc: '켜져 있으면서 꺼져 있습니다', base: 5.1e9, prod: 4e5, t: 24 },
+    { name: 'AI 클러스터', icon: 'ai', desc: '과제를 대신 해주진 않습니다', base: 7.5e10, prod: 2.4e6, t: 32 },
   ];
-  // 하드웨어별 반복 업그레이드: 💰 수익(한 번에 들어오는 양 ×2) / ⚡ 속도(주기 ÷2)
+  // 하드웨어별 반복 업그레이드: 수익(한 번에 들어오는 양 ×2) / 속도(주기 ÷2)
   // 비용이 c0 × g^l × 1.3^(l²)로 커져서 한 판 안에서 끝없이 오르지 않는다
   const REV_COST = (i, l) => GENS[i].base * 20 * 8 ** l * 1.3 ** (l * l);
   const SPD_COST = (i, l) => GENS[i].base * 10 * 10 ** l * 1.3 ** (l * l);
 
-  // 전체 업그레이드: kind = rev(💰 수익) / spd(⚡ 속도)
+  // 전체 업그레이드: kind = rev(수익) / spd(속도)
   const UPGRADES = [];
   [
     { id: 'cable', kind: 'spd', name: '케이블 정리', cost: 100, unlock: 50, desc: '선이 정리되니 공기가 잘 통합니다', mult: 1.1 },
@@ -40,7 +40,7 @@
     { id: 'aio', kind: 'spd', name: '360mm 수랭 쿨러', cost: 1e11, unlock: 2e10, desc: '라디에이터가 케이스에 겨우 들어갑니다', mult: 2 },
     { id: 'psu', kind: 'rev', name: '80+ 티타늄 파워', cost: 1e12, unlock: 2e11, desc: '파워는 아끼는 게 아닙니다', mult: 3 },
   ].forEach((u) => UPGRADES.push(u));
-  UPGRADES.forEach((u) => { u.fx = `${u.kind === 'rev' ? '💰 전체 수익' : '⚡ 전체 속도'} ×${u.mult}`; });
+  UPGRADES.forEach((u) => { u.fx = `${u.kind === 'rev' ? '전체 수익' : '전체 속도'} ×${u.mult}`; });
   const UPG_BY_ID = Object.fromEntries(UPGRADES.map((u) => [u.id, u]));
 
   // ===================== 단계 이름 =====================
@@ -60,24 +60,24 @@
   const SHOPS = {
     oc: { cur: 'cp', unit: 'CP', items: [
       { id: 'clock', name: '클럭 배수 상향', desc: 'BIOS에서 배수를 한 칸 올립니다. 클럭이 오르면 모든 하드웨어가 빨라집니다.', max: Infinity, feature: true,
-        cost: sx(1, 1.6, 1.01), fx: (l) => `⚡ 클럭 ${fmtGHz(clockOf(l))} → ${fmtGHz(clockOf(l + 1))} (전체 속도)` },
-      { id: 'volt', name: '전압 상향', desc: '코어 전압을 조금 더 줍니다. 온도계가 무섭습니다.', max: 5, cost: (l) => 4 * 3 ** l, fx: (l) => `⚡ 전체 속도 ×${fmt(1.2 ** l)} → ×${fmt(1.2 ** (l + 1))}` },
+        cost: sx(1, 1.6, 1.01), fx: (l) => `클럭 ${fmtGHz(clockOf(l))} → ${fmtGHz(clockOf(l + 1))} (전체 속도)` },
+      { id: 'volt', name: '전압 상향', desc: '코어 전압을 조금 더 줍니다. 온도계가 무섭습니다.', max: 5, cost: (l) => 4 * 3 ** l, fx: (l) => `전체 속도 ×${fmt(1.2 ** l)} → ×${fmt(1.2 ** (l + 1))}` },
       { id: 'air', name: '공랭 쿨러', desc: '타워형 쿨러를 답니다. 부품값이 덜 오릅니다.', max: 1, cost: () => 3, fx: () => '하드웨어 가격 증가율 1.15 → 1.14' },
-      { id: 'script', name: '자동화 스크립트', desc: 'while(true) { buy(); }', max: 1, cost: () => 8, fx: () => '🤖 하드웨어 자동 구매 해금' },
+      { id: 'script', name: '자동화 스크립트', desc: 'while(true) { buy(); }', max: 1, cost: () => 8, fx: () => '하드웨어 자동 구매 해금' },
       { id: 'water', name: '수랭 쿨러', desc: '물이 새지 않기를 기도합니다.', max: 1, cost: () => 15, fx: () => 'CP 획득 ×2' },
       { id: 'xmp', name: 'XMP 프로필', desc: '램 타이밍을 제조사 권장값으로.', max: 1, cost: () => 25, fx: () => '전체 생산 ×3' },
-      { id: 'bios', name: 'BIOS 튜닝', desc: '숨겨진 메뉴를 엽니다.', max: 1, cost: () => 40, fx: () => '보유량 보너스(⚡ 속도) ×2 → ×3' },
+      { id: 'bios', name: 'BIOS 튜닝', desc: '숨겨진 메뉴를 엽니다.', max: 1, cost: () => 40, fx: () => '보유량 보너스(속도) ×2 → ×3' },
       { id: 'boot', name: '빠른 부팅', desc: '오버클럭 후 바로 시작합니다.', max: 1, cost: () => 60, fx: () => '오버클럭 후 계산기 10개, MCU 5개로 시작' },
       { id: 'ln2', name: '액체 질소', desc: '영하 196도. 장갑 필수.', max: 1, cost: () => 200, fx: () => 'CP 획득 ×3' },
     ] },
     arch: { cur: 'bp', unit: '설계도', items: [
       { id: 'ipc', name: 'IPC 개선', desc: '클럭당 처리하는 명령어 수를 늘립니다. 성능 = 클럭 × IPC.', max: Infinity, feature: true,
-        cost: sx(1, 3, 1.05), fx: (l) => `💰 IPC ${fmt(2 ** l)} → ${fmt(2 ** (l + 1))} (전체 수익)` },
+        cost: sx(1, 3, 1.05), fx: (l) => `IPC ${fmt(2 ** l)} → ${fmt(2 ** (l + 1))} (전체 수익)` },
       { id: 'branch', name: '분기 예측기', desc: '다음에 올 명령을 미리 맞힙니다.', max: Infinity, cost: sx(2, 3, 1.05), fx: (l) => `CP 획득 ×${fmt(1.5 ** l)} → ×${fmt(1.5 ** (l + 1))}` },
       { id: 'icache', name: '명령어 캐시', desc: '자주 쓰는 설정을 기억해 둡니다.', max: 5, cost: (l) => 2 * 3 ** l, fx: (l) => `아키텍처 변경 후 클럭 배수 ${2 * l}단 → ${2 * (l + 1)}단부터 시작` },
-      { id: 'microcode', name: '마이크로코드 업데이트', desc: '업그레이드를 알아서 적용합니다.', max: 1, cost: () => 2, fx: () => '🤖 업그레이드 자동 구매 해금' },
-      { id: 'dvfs', name: 'DVFS', desc: '동적 전압·주파수 조절. 클럭을 알아서 올립니다.', max: 1, cost: () => 3, fx: () => '🤖 클럭 배수 자동 구매 해금' },
-      { id: 'pmu', name: '전력 관리 유닛', desc: '설정한 CP가 모이면 알아서 오버클럭합니다.', max: 1, cost: () => 5, fx: () => '🤖 자동 오버클럭 해금' },
+      { id: 'microcode', name: '마이크로코드 업데이트', desc: '업그레이드를 알아서 적용합니다.', max: 1, cost: () => 2, fx: () => '업그레이드 자동 구매 해금' },
+      { id: 'dvfs', name: 'DVFS', desc: '동적 전압·주파수 조절. 클럭을 알아서 올립니다.', max: 1, cost: () => 3, fx: () => '클럭 배수 자동 구매 해금' },
+      { id: 'pmu', name: '전력 관리 유닛', desc: '설정한 CP가 모이면 알아서 오버클럭합니다.', max: 1, cost: () => 5, fx: () => '자동 오버클럭 해금' },
       { id: 'smt', name: '동시 멀티스레딩', desc: '코어 하나로 두 일을 합니다.', max: 1, cost: () => 15, fx: () => '이번 아키텍처의 오버클럭 1회마다 전체 생산 +10% (최대 +300%)' },
       { id: 'rename', name: '레지스터 리네이밍', desc: '부품 목록을 새 설계로 옮겨 적습니다.', max: 1, cost: () => 30, fx: () => '아키텍처 변경 후에도 오버클럭 1회성 부품 유지' },
     ] },
@@ -85,25 +85,25 @@
       { id: 'yield', name: '수율 개선', desc: '불량 다이를 줄입니다.', max: Infinity, feature: true, cost: sx(1, 2.5, 1.05), fx: (l) => `전체 생산 ×${fmt(3 ** l)} → ×${fmt(3 ** (l + 1))}` },
       { id: 'euv', name: 'EUV 노광기', desc: '더 작은 회로를 그립니다.', max: Infinity, cost: sx(1, 2.5, 1.05), fx: (l) => `설계도 획득 ×${fmt(2 ** l)} → ×${fmt(2 ** (l + 1))}` },
       { id: 'reuse', name: '설계 자산(IP) 재사용', desc: '검증된 설계를 그대로 가져옵니다.', max: 3, cost: (l) => 3 * 3 ** l, fx: (l) => `미세화 후 아키텍처 ${archName(l)} → ${archName(l + 1)}부터 시작` },
-      { id: 'eda', name: 'EDA 자동 설계', desc: '설계 툴이 알아서 아키텍처를 바꿉니다.', max: 1, cost: () => 3, fx: () => '🤖 자동 아키텍처 변경 해금' },
+      { id: 'eda', name: 'EDA 자동 설계', desc: '설계 툴이 알아서 아키텍처를 바꿉니다.', max: 1, cost: () => 3, fx: () => '자동 아키텍처 변경 해금' },
       { id: 'stack', name: '3D 적층', desc: '칩을 위로 쌓아 공간을 아낍니다.', max: 1, cost: () => 8, fx: () => '미세화 후에도 아키텍처 1회성 부품 유지' },
       { id: 'cowos', name: '어드밴스드 패키징', desc: '남는 웨이퍼도 패키지에 활용합니다.', max: 1, cost: () => 20, fx: () => '전체 생산 ×√(보유 웨이퍼+1)' },
     ] },
     quant: { cur: 'qubits', unit: '큐비트', items: [
-      { id: 'supremacy', name: '양자 우위', desc: '고전 컴퓨터로는 못 푸는 문제를 풉니다.', max: Infinity, feature: true, cost: sx(1, 3, 1.15), fx: (l) => `💰 전체 수익 ×${fmt(3 ** l)} → ×${fmt(3 ** (l + 1))}` },
+      { id: 'supremacy', name: '양자 우위', desc: '고전 컴퓨터로는 못 푸는 문제를 풉니다.', max: Infinity, feature: true, cost: sx(1, 3, 1.15), fx: (l) => `전체 수익 ×${fmt(3 ** l)} → ×${fmt(3 ** (l + 1))}` },
       { id: 'distill', name: '지식 증류', desc: '큰 모델의 지식을 작은 모델로.', max: Infinity, cost: sx(1, 3, 1.15), fx: (l) => `웨이퍼 획득 ×${fmt(1.6 ** l)} → ×${fmt(1.6 ** (l + 1))}` },
       { id: 'sparse', name: '희소화', desc: '쓸모없는 가중치를 0으로 만듭니다.', max: Infinity, cost: sx(2, 4, 1.15), fx: (l) => `CP·설계도 획득 ×${fmt(1.6 ** l)} → ×${fmt(1.6 ** (l + 1))}` },
       { id: 'mixed', name: '혼합 정밀도', desc: '중요한 부분만 높은 정밀도로.', max: 3, cost: (l) => 2 * 3 ** l, fx: (l) => `양자화 후 공정 ${nodeName(2 * l)} → ${nodeName(2 * (l + 1))}부터 시작` },
-      { id: 'automl', name: 'AutoML', desc: '모델이 알아서 공정을 줄입니다.', max: 1, cost: () => 2, fx: () => '🤖 자동 공정 미세화 해금' },
+      { id: 'automl', name: 'AutoML', desc: '모델이 알아서 공정을 줄입니다.', max: 1, cost: () => 2, fx: () => '자동 공정 미세화 해금' },
       { id: 'lora', name: 'LoRA 어댑터', desc: '작은 어댑터만 갈아 끼웁니다.', max: 1, cost: () => 6, fx: () => '양자화 후에도 팹 1회성 부품 유지' },
       { id: 'ckpt', name: '체크포인트 저장', desc: '꺼져 있어도 학습은 계속됩니다.', max: 1, cost: () => 4, fx: () => '오프라인 진행 최대 12시간 → 48시간' },
     ] },
     sing: { cur: 'syn', unit: '시냅스', items: [
-      { id: 'accel', name: '시간 가속', desc: '생각하는 속도가 물리 법칙을 앞지릅니다.', max: Infinity, feature: true, cost: sx(1, 3, 1.1), fx: (l) => `⚡ 전체 속도 ×${fmt(4 ** l)} → ×${fmt(4 ** (l + 1))}` },
+      { id: 'accel', name: '시간 가속', desc: '생각하는 속도가 물리 법칙을 앞지릅니다.', max: Infinity, feature: true, cost: sx(1, 3, 1.1), fx: (l) => `전체 속도 ×${fmt(4 ** l)} → ×${fmt(4 ** (l + 1))}` },
       { id: 'self', name: '자기 개선', desc: '스스로 더 나은 자신을 설계합니다.', max: Infinity, cost: sx(1, 3, 1.1), fx: (l) => `큐비트 획득 ×${fmt(2 ** l)} → ×${fmt(2 ** (l + 1))}` },
-      { id: 'amplify', name: '업적 증폭', desc: '지난 기록을 다시 학습합니다.', max: 5, cost: (l) => 2 * 3 ** l, fx: (l) => `🏆 업적 보너스 ×${(1 + 0.5 * l).toFixed(1)} → ×${(1 + 0.5 * (l + 1)).toFixed(1)}` },
+      { id: 'amplify', name: '업적 증폭', desc: '지난 기록을 다시 학습합니다.', max: 5, cost: (l) => 2 * 3 ** l, fx: (l) => `업적 보너스 ×${(1 + 0.5 * l).toFixed(1)} → ×${(1 + 0.5 * (l + 1)).toFixed(1)}` },
       { id: 'recur', name: '재귀 학습', desc: '배운 정밀도부터 다시 시작합니다.', max: 3, cost: (l) => 2 * 3 ** l, fx: (l) => `특이점 후 정밀도 ${precName(2 * l)} → ${precName(2 * (l + 1))}부터 시작` },
-      { id: 'research', name: '자율 연구', desc: '사람 없이도 양자화를 진행합니다.', max: 1, cost: () => 1, fx: () => '🤖 자동 양자화 해금' },
+      { id: 'research', name: '자율 연구', desc: '사람 없이도 양자화를 진행합니다.', max: 1, cost: () => 1, fx: () => '자동 양자화 해금' },
       { id: 'memory', name: '장기 기억', desc: '중요한 부품은 잊지 않습니다.', max: 1, cost: () => 3, fx: () => '특이점 후에도 양자화 1회성 부품 유지' },
       { id: 'genesis', name: '창세기', desc: '처음부터 넉넉하게 시작합니다.', max: 1, cost: () => 2, fx: () => '모든 초기화 후 연산 1M과 계산기·MCU 25대로 시작' },
     ] },
@@ -115,7 +115,7 @@
   // 자동화 목록 (해금 조건 = 상점 아이템)
   const AUTOS = [
     { key: 'gen', name: '하드웨어 자동 구매', desc: '비싼 하드웨어부터 살 수 있는 만큼 삽니다.', shop: 'oc', item: 'script' },
-    { key: 'upg', name: '업그레이드 자동 구매', desc: '전체 업그레이드와 하드웨어별 💰수익·⚡속도를 싼 것부터 삽니다.', shop: 'arch', item: 'microcode' },
+    { key: 'upg', name: '업그레이드 자동 구매', desc: '전체 업그레이드와 하드웨어별 수익·속도를 싼 것부터 삽니다.', shop: 'arch', item: 'microcode' },
     { key: 'clock', name: '클럭 배수 자동 구매', desc: 'CP가 생기면 클럭 배수를 올립니다.', shop: 'arch', item: 'dvfs' },
     { key: 'oc', name: '자동 오버클럭', desc: '획득 CP가 설정값 이상이면 오버클럭합니다.', shop: 'arch', item: 'pmu', param: 'ocAt', paramLabel: 'CP' },
     { key: 'arch', name: '자동 아키텍처 변경', desc: '조건을 채우면 바로 아키텍처를 바꿉니다.', shop: 'fab', item: 'eda' },
@@ -131,32 +131,32 @@
   const E = (n) => `1e${n}`;
   GENS.forEach((g, i) => ach(`own1_${i}`, g.icon, `${g.name} 가동`, `${g.name}을(를) 처음 산다`, 0.05, (S) => S.gens[i] >= 1));
   GENS.forEach((g, i) => ach(`own100_${i}`, g.icon, `${g.name} 100대`, `한 판에 ${g.name} 100대`, 0.05, (S) => S.gens[i] >= 100));
-  ach('own200_9', '🤖', 'AI 데이터센터', '한 판에 AI 클러스터 200대', 0.1, (S) => S.gens[9] >= 200);
-  ach('all300', '🏭', '하드웨어 박물관', '모든 하드웨어를 한 판에 300대씩', 0.25, (S) => S.gens.every((n) => n >= 300));
+  ach('own200_9', 'ai', 'AI 데이터센터', '한 판에 AI 클러스터 200대', 0.1, (S) => S.gens[9] >= 200);
+  ach('all300', 'factory', '하드웨어 박물관', '모든 하드웨어를 한 판에 300대씩', 0.25, (S) => S.gens.every((n) => n >= 300));
   [[3, '천 단위'], [6, '메가'], [9, '기가'], [12, '테라'], [15, '페타'], [18, '엑사'], [21, '제타'], [24, '요타'], [30, '1e30'], [40, '1e40'], [50, '1e50'], [60, '1e60'], [75, '1e75'], [100, '구골'], [150, '1e150'], [200, '1e200']]
-    .forEach(([n, nm], k) => ach(`tot${n}`, '🧮', `누적 ${nm}`, `전체 누적 연산 ${E(n)}`, n >= 100 ? 0.25 : n >= 40 ? 0.1 : 0.05, (S) => S.totalOps >= 10 ** n));
+    .forEach(([n, nm], k) => ach(`tot${n}`, 'calc', `누적 ${nm}`, `전체 누적 연산 ${E(n)}`, n >= 100 ? 0.25 : n >= 40 ? 0.1 : 0.05, (S) => S.totalOps >= 10 ** n));
   [[2, '100'], [6, '1M'], [9, '1B'], [12, '1T'], [18, '1e18'], [24, '1e24'], [36, '1e36'], [50, '1e50'], [75, '1e75'], [100, '1e100']]
-    .forEach(([n, nm]) => ach(`rate${n}`, '📈', `초당 ${nm}`, `초당 연산 ${E(n)} 달성`, n >= 50 ? 0.1 : 0.05, (S, G) => G.rate() >= 10 ** n));
-  [[1, 0.05], [10, 0.05], [100, 0.1], [1000, 0.1], [10000, 0.25]].forEach(([n, b]) => ach(`oc${n}`, '🔥', `오버클럭 ${n}회`, `오버클럭 누적 ${n}회`, b, (S) => S.ocTotal >= n));
-  [[1, 0.05], [10, 0.05], [100, 0.1], [1000, 0.25]].forEach(([n, b]) => ach(`arch${n}`, '🧩', `아키텍처 변경 ${n}회`, `아키텍처 변경 누적 ${n}회`, b, (S) => S.archTotal >= n));
-  [[1, 0.05], [10, 0.1], [100, 0.25]].forEach(([n, b]) => ach(`fab${n}`, '💠', `미세화 ${n}회`, `공정 미세화 누적 ${n}회`, b, (S) => S.shrinkTotal >= n));
-  [[1, 0.1], [5, 0.1], [25, 0.25]].forEach(([n, b]) => ach(`quant${n}`, '⚛️', `양자화 ${n}회`, `양자화 누적 ${n}회`, b, (S) => S.quantTotal >= n));
-  [[1, 0.25], [3, 0.25], [10, 0.5]].forEach(([n, b]) => ach(`sing${n}`, '🌌', `특이점 ${n}회`, `특이점 누적 ${n}회`, b, (S) => S.singTotal >= n));
-  [[10, '10 GHz'], [1e3, '1 THz'], [1e6, '1 PHz'], [1e9, '1000 PHz']].forEach(([g, nm], k) => ach(`clk${k}`, '⏱️', `클럭 ${nm}`, `클럭 ${nm} 달성`, k >= 2 ? 0.1 : 0.05, (S, G) => G.clock() >= g));
-  [[4, 0.05], [9, 0.1]].forEach(([n, b]) => ach(`archL${n}`, '🧩', ARCHS[n], `아키텍처 ${ARCHS[n]} 도달`, b, (S) => S.archLevel >= n));
-  [[9, 0.05], [14, 0.1]].forEach(([n, b]) => ach(`node${n}`, '💠', NODES[n], `공정 ${NODES[n]} 도달`, b, (S) => S.shrinks >= n));
-  [[7, 0.1], [10, 0.25]].forEach(([n, b]) => ach(`prec${n}`, '⚛️', PRECS[n], `정밀도 ${PRECS[n]} 도달`, b, (S) => S.quants >= n));
-  ach('rev10', '💰', '수익 마스터', '한 하드웨어의 💰 수익 Lv.10', 0.05, (S) => S.rev.some((l) => l >= 10));
-  ach('spd10', '⚡', '속도 마스터', '한 하드웨어의 ⚡ 속도 Lv.10', 0.05, (S) => S.spd.some((l) => l >= 10));
-  ach('allupg', '🛒', '풀옵션', '한 판에 전체 업그레이드를 모두 구매', 0.1, (S) => UPGRADES.every((u) => S.upg[u.id]));
-  ach('rgb', '🌈', 'RGB 신봉자', 'RGB 조명을 산다', 0.05, (S) => !!S.upg.rgb);
-  ach('fast', '💨', '0.1초의 벽', '한 하드웨어의 주기를 0.1초 아래로', 0.05, (S, G) => S.gens.some((n, i) => n && G.cycleTime(i, G.globalSpd()) < 0.1));
-  ach('auto6', '🤖', '손 놓고 보기', '자동화 6개를 동시에 켜 둔다', 0.1, (S, G) => AUTOS.filter((a) => G.autoOn(a.key)).length >= 6);
-  ach('ocbig', '🧊', '한 방에', '오버클럭 한 번에 CP 1M 이상', 0.05, (S) => S.bestCp >= 1e6);
+    .forEach(([n, nm]) => ach(`rate${n}`, 'chart', `초당 ${nm}`, `초당 연산 ${E(n)} 달성`, n >= 50 ? 0.1 : 0.05, (S, G) => G.rate() >= 10 ** n));
+  [[1, 0.05], [10, 0.05], [100, 0.1], [1000, 0.1], [10000, 0.25]].forEach(([n, b]) => ach(`oc${n}`, 'flame', `오버클럭 ${n}회`, `오버클럭 누적 ${n}회`, b, (S) => S.ocTotal >= n));
+  [[1, 0.05], [10, 0.05], [100, 0.1], [1000, 0.25]].forEach(([n, b]) => ach(`arch${n}`, 'arch', `아키텍처 변경 ${n}회`, `아키텍처 변경 누적 ${n}회`, b, (S) => S.archTotal >= n));
+  [[1, 0.05], [10, 0.1], [100, 0.25]].forEach(([n, b]) => ach(`fab${n}`, 'wafer', `미세화 ${n}회`, `공정 미세화 누적 ${n}회`, b, (S) => S.shrinkTotal >= n));
+  [[1, 0.1], [5, 0.1], [25, 0.25]].forEach(([n, b]) => ach(`quant${n}`, 'atom', `양자화 ${n}회`, `양자화 누적 ${n}회`, b, (S) => S.quantTotal >= n));
+  [[1, 0.25], [3, 0.25], [10, 0.5]].forEach(([n, b]) => ach(`sing${n}`, 'sing', `특이점 ${n}회`, `특이점 누적 ${n}회`, b, (S) => S.singTotal >= n));
+  [[10, '10 GHz'], [1e3, '1 THz'], [1e6, '1 PHz'], [1e9, '1000 PHz']].forEach(([g, nm], k) => ach(`clk${k}`, 'timer', `클럭 ${nm}`, `클럭 ${nm} 달성`, k >= 2 ? 0.1 : 0.05, (S, G) => G.clock() >= g));
+  [[4, 0.05], [9, 0.1]].forEach(([n, b]) => ach(`archL${n}`, 'arch', ARCHS[n], `아키텍처 ${ARCHS[n]} 도달`, b, (S) => S.archLevel >= n));
+  [[9, 0.05], [14, 0.1]].forEach(([n, b]) => ach(`node${n}`, 'wafer', NODES[n], `공정 ${NODES[n]} 도달`, b, (S) => S.shrinks >= n));
+  [[7, 0.1], [10, 0.25]].forEach(([n, b]) => ach(`prec${n}`, 'atom', PRECS[n], `정밀도 ${PRECS[n]} 도달`, b, (S) => S.quants >= n));
+  ach('rev10', 'coin', '수익 마스터', '한 하드웨어의 수익 Lv.10', 0.05, (S) => S.rev.some((l) => l >= 10));
+  ach('spd10', 'bolt', '속도 마스터', '한 하드웨어의 속도 Lv.10', 0.05, (S) => S.spd.some((l) => l >= 10));
+  ach('allupg', 'cart', '풀옵션', '한 판에 전체 업그레이드를 모두 구매', 0.1, (S) => UPGRADES.every((u) => S.upg[u.id]));
+  ach('rgb', 'rainbow', 'RGB 신봉자', 'RGB 조명을 산다', 0.05, (S) => !!S.upg.rgb);
+  ach('fast', 'wind', '0.1초의 벽', '한 하드웨어의 주기를 0.1초 아래로', 0.05, (S, G) => S.gens.some((n, i) => n && G.cycleTime(i, G.globalSpd()) < 0.1));
+  ach('auto6', 'robot', '손 놓고 보기', '자동화 6개를 동시에 켜 둔다', 0.1, (S, G) => AUTOS.filter((a) => G.autoOn(a.key)).length >= 6);
+  ach('ocbig', 'ice', '한 방에', '오버클럭 한 번에 CP 1M 이상', 0.05, (S) => S.bestCp >= 1e6);
   [[80, '스로틀링 직전', 0.05], [100, '끓는점 돌파', 0.05], [183, '땜납이 녹는다', 0.1], [327, '납이 녹는다', 0.25]]
-    .forEach(([c, nm, b]) => ach(`temp${c}`, '🌡️', nm, `CPU 온도 ${c}°C 돌파`, b, (S, G) => G.temp() >= c));
-  ach('sleep', '💤', '푹 잤다', '1시간 넘게 자리를 비웠다 돌아온다', 0.05, (S) => !!S.flags.slept);
-  ach('goal', '🎯', '목표 달성', '목표 누적 연산 도달', 0.5, (S, G) => G.goalProgress() >= 1);
+    .forEach(([c, nm, b]) => ach(`temp${c}`, 'thermo', nm, `CPU 온도 ${c}°C 돌파`, b, (S, G) => G.temp() >= c));
+  ach('sleep', 'moon', '푹 잤다', '1시간 넘게 자리를 비웠다 돌아온다', 0.05, (S) => !!S.flags.slept);
+  ach('goal', 'target', '목표 달성', '목표 누적 연산 도달', 0.5, (S, G) => G.goalProgress() >= 1);
   const ACH_BY_ID = Object.fromEntries(ACHS.map((a) => [a.id, a]));
 
   // ===================== 숫자 =====================
@@ -205,7 +205,7 @@
     const singMult = () => 10 ** S.sings;
     const achBonus = () => { let b = 0; for (const id in S.ach) b += ACH_BY_ID[id]?.bonus || 0; return b * (1 + 0.5 * lv('sing', 'amplify')); };
     const achMult = () => 1 + achBonus();
-    // 💰 수익: 한 번에 들어오는 양 / ⚡ 속도: 1초에 몇 번 도는가. 초당 생산 = 수익 × 속도
+    // 수익: 한 번에 들어오는 양 / 속도: 1초에 몇 번 도는가. 초당 생산 = 수익 × 속도
     function globalRev() {
       let m = ipc() * archMult() * precMult() * singMult() * achMult() * 3 ** lv('fab', 'yield') * 3 ** lv('quant', 'supremacy');
       if (lv('oc', 'xmp')) m *= 3;
@@ -252,7 +252,7 @@
     const upgUnlocked = (u) => S.runOps >= u.unlock;
     const revCost = (i) => REV_COST(i, S.rev[i]);
     const spdCost = (i) => SPD_COST(i, S.spd[i]);
-    // 하드웨어별 💰/⚡ 업그레이드: 1대 이상 있어야 살 수 있다
+    // 하드웨어별 /업그레이드: 1대 이상 있어야 살 수 있다
     function buyGenUpg(i, kind) {
       if (!S.gens[i]) return false;
       const c = kind === 'rev' ? revCost(i) : spdCost(i);
@@ -316,7 +316,7 @@
     const synGain = () => Math.max(1, Math.floor(Math.cbrt(S.qubitsSing / 5) * synMult()));
 
     // ---------- 초기화 ----------
-    // 자동화 해금(🤖)은 늘 남고, 그 밖의 1회성 부품은 cond일 때만 남는다
+    // 자동화 해금()은 늘 남고, 그 밖의 1회성 부품은 cond일 때만 남는다
     function keepOnce(shop, cond) {
       const old = S[shop]; S[shop] = {};
       for (const it of SHOPS[shop].items) if (it.max === 1 && old[it.id] && (cond || it.auto)) S[shop][it.id] = 1;

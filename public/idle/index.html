@@ -11,23 +11,23 @@
 
 <header class="top">
   <div class="brand">
-    <span class="logo">⚡</span>
+    <span class="logo"><i data-icon="bolt"></i></span>
     <div>
       <h1>클럭 업!</h1>
       <p class="sub">하드웨어가 알아서 연산을 벌어옵니다</p>
     </div>
-    <button id="auto-chip" class="auto-chip" hidden title="모든 자동화 켜기/끄기">🤖 자동화</button>
+    <button id="auto-chip" class="auto-chip" hidden title="모든 자동화 켜기/끄기"><i data-icon="robot"></i> 자동화</button>
   </div>
   <div class="stats">
     <div class="stat main"><span class="lbl">연산</span><b id="ops">0</b><small id="ops-rate">0 /초</small></div>
-    <div class="stat oc"><span class="lbl">🔥 클럭</span><b id="clock">1.00 GHz</b><small id="cp-line">CP 0</small></div>
-    <div class="stat arch" id="stat-arch" hidden><span class="lbl">🧩 아키텍처</span><b id="arch">단일 사이클</b><small id="bp-line">설계도 0</small></div>
-    <div class="stat node" id="stat-node" hidden><span class="lbl">💠 공정</span><b id="node">180nm</b><small id="wafer-line">웨이퍼 0</small></div>
-    <div class="stat prec" id="stat-prec" hidden><span class="lbl">⚛️ 정밀도</span><b id="prec">FP64</b><small id="qubit-line">큐비트 0</small></div>
-    <div class="stat sing" id="stat-sing" hidden><span class="lbl">🌌 지능</span><b id="sing">인간 수준</b><small id="syn-line">시냅스 0</small></div>
+    <div class="stat oc"><span class="lbl"><i data-icon="flame"></i> 클럭</span><b id="clock">1.00 GHz</b><small id="cp-line">CP 0</small></div>
+    <div class="stat arch" id="stat-arch" hidden><span class="lbl"><i data-icon="arch"></i> 아키텍처</span><b id="arch">단일 사이클</b><small id="bp-line">설계도 0</small></div>
+    <div class="stat node" id="stat-node" hidden><span class="lbl"><i data-icon="wafer"></i> 공정</span><b id="node">180nm</b><small id="wafer-line">웨이퍼 0</small></div>
+    <div class="stat prec" id="stat-prec" hidden><span class="lbl"><i data-icon="atom"></i> 정밀도</span><b id="prec">FP64</b><small id="qubit-line">큐비트 0</small></div>
+    <div class="stat sing" id="stat-sing" hidden><span class="lbl"><i data-icon="sing"></i> 지능</span><b id="sing">인간 수준</b><small id="syn-line">시냅스 0</small></div>
   </div>
   <div class="goal" id="goal" title="달성도 = log10(누적 연산) ÷ log10(목표)">
-    <span class="goal-lbl">🎯 목표: 누적 연산 <b id="goal-target">1e100</b></span>
+    <span class="goal-lbl"><i data-icon="target"></i> 목표: 누적 연산 <b id="goal-target">1e100</b></span>
     <span class="goal-bar"><i id="goal-fill"></i></span>
     <b class="goal-pct" id="goal-pct">0.00%</b>
     <small class="goal-sub" id="goal-sub">현재 10^0</small>
@@ -43,7 +43,7 @@
       </div>
     </div>
     <div class="monitor">
-      <div class="mon-head"><span>📈 처리량</span><b id="mon-rate">0/초</b></div>
+      <div class="mon-head"><span><i data-icon="chart"></i> 처리량</span><b id="mon-rate">0/초</b></div>
       <canvas id="spark" aria-label="최근 30초 처리량 그래프"></canvas>
       <div class="mon-row"><span>클럭</span><b id="mon-clock">1.00 GHz</b></div>
       <div class="mon-row" id="temp-row"><span>온도</span><span class="temp"><i id="temp-bar"></i></span><b id="temp">32°C</b>
@@ -59,13 +59,13 @@
     <nav class="tabs" role="tablist">
       <button data-tab="hw" class="tab active">하드웨어</button>
       <button data-tab="upg" class="tab">업그레이드 <span class="badge" id="upg-badge"></span></button>
-      <button data-tab="oc" class="tab tab-oc">🔥 오버클럭 <span class="badge" id="oc-badge"></span></button>
-      <button data-tab="arch" class="tab tab-arch" id="tab-arch" hidden>🧩 아키텍처 <span class="badge" id="arch-badge"></span></button>
-      <button data-tab="fab" class="tab tab-fab" id="tab-fab" hidden>💠 팹 <span class="badge" id="fab-badge"></span></button>
-      <button data-tab="quant" class="tab tab-quant" id="tab-quant" hidden>⚛️ 양자화 <span class="badge" id="quant-badge"></span></button>
-      <button data-tab="sing" class="tab tab-sing" id="tab-sing" hidden>🌌 특이점 <span class="badge" id="sing-badge"></span></button>
-      <button data-tab="auto" class="tab">🤖 자동화</button>
-      <button data-tab="ach" class="tab tab-ach">🏆 업적 <span class="badge soft" id="ach-badge"></span></button>
+      <button data-tab="oc" class="tab tab-oc"><i data-icon="flame"></i> 오버클럭 <span class="badge" id="oc-badge"></span></button>
+      <button data-tab="arch" class="tab tab-arch" id="tab-arch" hidden><i data-icon="arch"></i> 아키텍처 <span class="badge" id="arch-badge"></span></button>
+      <button data-tab="fab" class="tab tab-fab" id="tab-fab" hidden><i data-icon="wafer"></i> 팹 <span class="badge" id="fab-badge"></span></button>
+      <button data-tab="quant" class="tab tab-quant" id="tab-quant" hidden><i data-icon="atom"></i> 양자화 <span class="badge" id="quant-badge"></span></button>
+      <button data-tab="sing" class="tab tab-sing" id="tab-sing" hidden><i data-icon="sing"></i> 특이점 <span class="badge" id="sing-badge"></span></button>
+      <button data-tab="auto" class="tab"><i data-icon="robot"></i> 자동화</button>
+      <button data-tab="ach" class="tab tab-ach"><i data-icon="trophy"></i> 업적 <span class="badge soft" id="ach-badge"></span></button>
       <button data-tab="etc" class="tab">기록·설정</button>
     </nav>
 
@@ -75,17 +75,17 @@
         <div class="seg" id="buy-amt">
           <button data-n="1" class="on">×1</button><button data-n="10">×10</button><button data-n="25">×25</button><button data-n="-1">최대</button>
         </div>
-        <button class="btn buyall" id="btn-buyall" title="단축키 M">🛒 전부 최대 구매</button>
+        <button class="btn buyall" id="btn-buyall" title="단축키 M"><i data-icon="cart"></i> 전부 최대 구매</button>
         <span class="mult-line" id="mult-line"></span>
       </div>
       <div id="gen-list" class="list"></div>
     </div>
 
     <div class="panel" id="panel-upg">
-      <p class="panel-intro"><b class="c-rev">💰 수익</b>은 한 번에 들어오는 양을, <b class="c-spd">⚡ 속도</b>는 막대가 차는 빠르기를 올립니다. 둘을 곱한 만큼 초당 연산이 늘어요. 하드웨어마다 따로 올리는 수익·속도는 하드웨어 탭에 있어요. 업그레이드는 오버클럭할 때 사라집니다.</p>
+      <p class="panel-intro"><b class="c-rev"><i data-icon="coin"></i> 수익</b>은 한 번에 들어오는 양을, <b class="c-spd"><i data-icon="bolt"></i> 속도</b>는 막대가 차는 빠르기를 올립니다. 둘을 곱한 만큼 초당 연산이 늘어요. 하드웨어마다 따로 올리는 수익·속도는 하드웨어 탭에 있어요. 업그레이드는 오버클럭할 때 사라집니다.</p>
       <div class="upg-cols">
-        <div><h3 class="c-rev">💰 수익 업그레이드</h3><div id="upg-rev" class="grid one"></div><p class="owned" id="upg-rev-owned"></p></div>
-        <div><h3 class="c-spd">⚡ 속도 업그레이드</h3><div id="upg-spd" class="grid one"></div><p class="owned" id="upg-spd-owned"></p></div>
+        <div><h3 class="c-rev"><i data-icon="coin"></i> 수익 업그레이드</h3><div id="upg-rev" class="grid one"></div><p class="owned" id="upg-rev-owned"></p></div>
+        <div><h3 class="c-spd"><i data-icon="bolt"></i> 속도 업그레이드</h3><div id="upg-spd" class="grid one"></div><p class="owned" id="upg-spd-owned"></p></div>
       </div>
     </div>
 
@@ -132,7 +132,7 @@
         </div>
         <label class="switch big"><input type="checkbox" id="auto-master" checked><span></span></label>
       </div>
-      <p class="panel-intro">해금된 자동화는 하나씩 켜고 끌 수 있어요. 위의 스위치를 끄면 전부 잠시 멈춥니다. (상단의 🤖 버튼으로도 켜고 끌 수 있어요)</p>
+      <p class="panel-intro">해금된 자동화는 하나씩 켜고 끌 수 있어요. 위의 스위치를 끄면 전부 잠시 멈춥니다. (상단의 자동화 버튼으로도 켜고 끌 수 있어요)</p>
       <div id="auto-list" class="auto-list"></div>
     </div>
 
@@ -169,6 +169,7 @@
 </div>
 
 <script src="logic.js"></script>
+<script src="icons.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

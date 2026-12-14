@@ -421,3 +421,15 @@ kbd { font-family: var(--mono); font-size: 11px; padding: 1px 5px; border: 1px s
 #chip .die { box-shadow: 0 0 calc(var(--heat, 0) * 70px) rgba(248, 113, 113, calc(var(--heat, 0) * .7)), inset 0 0 20px rgba(0, 0, 0, .5); }
 #chip.hot .die { box-shadow: 0 0 calc(var(--heat, 0) * 70px) rgba(248, 113, 113, calc(var(--heat, 0) * .7)), 0 0 46px rgba(255, 138, 61, .45), inset 0 0 20px rgba(0, 0, 0, .5); }
 @media (prefers-reduced-motion: reduce) { #temp-row.boil .temp i { animation: none; } }
+
+/* ===== 직접 그린 아이콘 ===== */
+.ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ico .f { fill: currentColor; stroke: none; }
+.ico .t { fill: currentColor; stroke: none; font: 700 7px/1 system-ui, sans-serif; text-anchor: middle; }
+.gen-icon { color: hsl(var(--hue, 200) 85% 68%); display: flex; justify-content: center; }
+.gen-icon .ico { width: 30px; height: 30px; stroke-width: 1.6; }
+.logo { color: var(--accent); display: flex; }
+.logo .ico { width: 30px; height: 30px; stroke-width: 2; }
+.ach-i { color: var(--rev); display: flex; }
+.ach-i .ico { width: 22px; height: 22px; }
+.lbl .ico, .tab .ico, .pc-head .ico, .toast .ico { margin-right: 3px; }

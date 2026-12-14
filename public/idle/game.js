@@ -1,6 +1,7 @@
 'use strict';
 /* 클럭 업! — 화면 (규칙은 logic.js) */
 const L = window.ClockLogic;
+const { ico } = window.Icons;
 const { GENS, UPGRADES, UPG_BY_ID, SHOPS, AUTOS, fmt, fmtGHz, archName, nodeName, precName, singName, ACHS } = L;
 const SAVE_KEY = 'clockup-save-v1';
 
@@ -26,7 +27,7 @@ const NEWS = [
 // ===================== 환생 카드 정의 =====================
 const LAYERS = [
   {
-    key: 'oc', icon: '🔥', name: '오버클럭', cls: 'c-oc',
+    key: 'oc', icon: 'flame', name: '오버클럭', cls: 'c-oc',
     shown: () => true,
     can: () => G.cpGain() > 0,
     gain: () => `+${fmt(G.cpGain())} CP`,
@@ -37,7 +38,7 @@ const LAYERS = [
     run: () => G.overclock(),
   },
   {
-    key: 'arch', icon: '🧩', name: '아키텍처 변경', cls: 'c-arch',
+    key: 'arch', icon: 'arch', name: '아키텍처 변경', cls: 'c-arch',
     shown: () => S().ocTotal > 0 || S().archTotal > 0,
     can: () => G.canArch(),
     gain: () => `+${fmt(G.bpGain())} 설계도`,
@@ -49,7 +50,7 @@ const LAYERS = [
     run: () => G.rearchitect(),
   },
   {
-    key: 'fab', icon: '💠', name: '팹 (공정 미세화)', cls: 'c-fab',
+    key: 'fab', icon: 'wafer', name: '팹 (공정 미세화)', cls: 'c-fab',
     shown: () => S().archTotal > 0 || S().shrinkTotal > 0,
     can: () => G.canFab(),
     gain: () => `+${fmt(G.waferGain())} 웨이퍼`,
@@ -61,7 +62,7 @@ const LAYERS = [
     run: () => G.shrink(),
   },
   {
-    key: 'quant', icon: '⚛️', name: '양자화', cls: 'c-quant',
+    key: 'quant', icon: 'atom', name: '양자화', cls: 'c-quant',
     shown: () => S().shrinkTotal > 0 || S().quantTotal > 0,
     can: () => G.canQuant(),
     gain: () => `+${fmt(G.qubitGain())} 큐비트`,
@@ -73,7 +74,7 @@ const LAYERS = [
     run: () => G.quantize(),
   },
   {
-    key: 'sing', icon: '🌌', name: '특이점', cls: 'c-sing',
+    key: 'sing', icon: 'sing', name: '특이점', cls: 'c-sing',
     shown: () => S().quantTotal > 0 || S().singTotal > 0,
     can: () => G.canSing(),
     gain: () => `+${fmt(G.synGain())} 시냅스`,
@@ -141,29 +142,29 @@ function runPrestige(key, manual) {
   const label = layer.gain();
   const firstTime = { oc: S().ocTotal, arch: S().archTotal, fab: S().shrinkTotal, quant: S().quantTotal, sing: S().singTotal }[key] === 0;
   layer.run();
-  if (manual || firstTime) { flash(key); toast(`${layer.icon} ${layer.name}! ${label}`, key); }
+  if (manual || firstTime) { flash(key); toast(`${ico(layer.icon)} ${layer.name}! ${label}`, key); }
   if (firstTime) { toast(FIRST_TIPS[key], key); refreshTabs(); }
   if (key !== 'oc') renderTracks();
   renderAll();
 }
 
 // ===================== 하드웨어 =====================
-// 한 줄: [아이콘] 이름 ×n / 진행 막대(주기마다 입금) / 💰 수익 · ⚡ 속도 업그레이드 / 구매
+// 한 줄: [아이콘] 이름 ×n / 진행 막대(주기마다 입금) / 수익 · 속도 업그레이드 / 구매
 const genRows = [];
 function buildGens() {
   const list = $('gen-list');
   GENS.forEach((g, i) => {
     const row = el('div', 'gen');
     row.style.setProperty('--hue', String(190 + i * 17));
-    row.innerHTML = `<div class="gen-icon">${g.icon}</div>
+    row.innerHTML = `<div class="gen-icon">${ico(g.icon)}</div>
       <div class="gen-body">
         <div class="gen-top"><span class="gen-name">${g.name}</span><span class="gen-own"></span><span class="gen-rate"></span></div>
         <div class="gen-desc">${g.desc}</div>
         <div class="bar"><i></i><span class="bar-txt"></span></div>
         <div class="gen-ms"></div>
         <div class="gen-ups">
-          <button class="up up-rev"><span class="up-t">💰 수익 <em></em></span><small></small></button>
-          <button class="up up-spd"><span class="up-t">⚡ 속도 <em></em></span><small></small></button>
+          <button class="up up-rev"><span class="up-t">${ico('coin')} 수익 <em></em></span><small></small></button>
+          <button class="up up-spd"><span class="up-t">${ico('bolt')} 속도 <em></em></span><small></small></button>
         </div>
       </div>
       <button class="buy"><span class="bl"></span><small></small></button>`;
@@ -183,7 +184,7 @@ function fmtSec(t) { return t >= 1 ? `${t.toFixed(t < 10 ? 1 : 0)}초` : `${Math
 function renderGens() {
   const gr = G.globalRev(), gs = G.globalSpd(), total = G.rate() || 1;
   let shownLocked = false;
-  $('mult-line').innerHTML = `전체 <b class="c-rev">💰 수익 ×${fmt(gr)}</b> · <b class="c-spd">⚡ 속도 ×${fmt(gs)}</b>`;
+  $('mult-line').innerHTML = `전체 <b class="c-rev">${ico('coin')} 수익 ×${fmt(gr)}</b> · <b class="c-spd">${ico('bolt')} 속도 ×${fmt(gs)}</b>`;
   GENS.forEach((g, i) => {
     const r = genRows[i], n0 = S().gens[i];
     const visible = n0 > 0 || i === 0 || S().gens[i - 1] > 0 || S().totalOps >= g.base / 2;
@@ -199,8 +200,8 @@ function renderGens() {
     r.bar.classList.toggle('fast', r.fast && n0 > 0);
     r.txt.textContent = !n0 ? `1대당 ${fmtSec(ct)}마다 +${fmt(pay)}` : r.fast ? `초당 ${fmt(1 / ct)}회 × +${fmt(pay)}` : `${fmtSec(ct)}마다 +${fmt(pay)}`;
     const nm = G.nextMilestone(n0);
-    r.ms.textContent = `${nm}대 보유 시 ⚡ 속도 ×${G.msMult()} (${n0}/${nm})`;
-    // 💰 / ⚡
+    r.ms.textContent = `${nm}대 보유 시 속도 ×${G.msMult()} (${n0}/${nm})`;
+    // / 
     const rc = G.revCost(i), sc = G.spdCost(i);
     r.rev.querySelector('em').textContent = `Lv.${S().rev[i]}`;
     r.rev.querySelector('small').textContent = `×2 · ${fmt(rc)}`;
@@ -216,7 +217,7 @@ function renderGens() {
   });
 }
 
-// ===================== 업그레이드 (💰 수익 / ⚡ 속도) =====================
+// ===================== 업그레이드 (수익 / 속도) =====================
 let upgKey = '';
 function renderUpgs() {
   const avail = UPGRADES.filter((u) => !S().upg[u.id] && G.upgUnlocked(u)).sort((a, b) => a.cost - b.cost);
@@ -251,7 +252,7 @@ function buildShop(shop) {
   for (const it of SHOPS[shop].items) {
     const b = el('button', `card${it.feature ? ' feature' : ''}`);
     b.innerHTML = `<div class="t"><span>${it.name}</span><span class="lv"></span></div><div class="d">${it.desc}</div><div class="fx"></div><div class="c"></div>`;
-    b.addEventListener('click', () => { if (G.buyShop(shop, it.id)) { renderAll(); if (it.fx(0).includes('🤖')) renderAutos(); } });
+    b.addEventListener('click', () => { if (G.buyShop(shop, it.id)) { renderAll(); if (it.auto) renderAutos(); } });
     it._el = b;
     list.append(b);
   }
@@ -302,7 +303,7 @@ function buildAutos() {
     const row = el('div', 'auto-row');
     const it = SHOPS[a.shop].byId[a.item];
     row.innerHTML = `<div class="auto-main"><div class="auto-name">${a.name}</div><div class="auto-desc">${a.desc}</div>
-      <div class="auto-lock">🔒 ${SHOP_TITLE[a.shop]} 상점의 <b>${it.name}</b>로 해금</div></div>
+      <div class="auto-lock">${ico('lock')} ${SHOP_TITLE[a.shop]} 상점의 <b>${it.name}</b>로 해금</div></div>
       ${a.param ? `<label class="auto-param"><input type="number" min="1" value="10"> ${a.paramLabel} 이상</label>` : ''}
       <label class="switch"><input type="checkbox"><span></span></label>`;
     const cb = row.querySelector('.switch input');
@@ -313,7 +314,7 @@ function buildAutos() {
     autoRows[a.key] = { row, cb, num, a };
   }
   $('auto-master').addEventListener('change', (e) => { S().auto.master = e.target.checked; renderAutos(); });
-  $('auto-chip').addEventListener('click', () => { S().auto.master = !S().auto.master; renderAutos(); toast(S().auto.master ? '🤖 자동화 켜짐' : '⏸️ 자동화 일시정지'); });
+  $('auto-chip').addEventListener('click', () => { S().auto.master = !S().auto.master; renderAutos(); toast(S().auto.master ? `${ico('robot')} 자동화 켜짐` : `${ico('pause')} 자동화 일시정지`); });
 }
 function renderAutos() {
   let unlocked = 0, running = 0;
@@ -332,7 +333,7 @@ function renderAutos() {
   $('auto-summary').textContent = unlocked ? `해금 ${unlocked}/${AUTOS.length} · 작동 중 ${running}개` : '아직 해금된 자동화가 없어요';
   const chip = $('auto-chip');
   chip.hidden = unlocked === 0;
-  chip.textContent = S().auto.master ? `🤖 자동화 ${running}` : '⏸️ 자동화 꺼짐';
+  chip.innerHTML = S().auto.master ? `${ico('robot')} 자동화 ${running}` : `${ico('pause')} 자동화 꺼짐`;
   chip.classList.toggle('off', !S().auto.master);
 }
 
@@ -340,7 +341,7 @@ function renderAutos() {
 function renderStats() {
   const now = Date.now(), s = S();
   const rows = [
-    ['현재 초당 연산', fmt(G.rate())], ['💰 수익 / ⚡ 속도', `×${fmt(G.globalRev())} / ×${fmt(G.globalSpd())}`],
+    ['현재 초당 연산', fmt(G.rate())], ['수익 / 속도', `×${fmt(G.globalRev())} / ×${fmt(G.globalSpd())}`],
     ['이번 판 연산', fmt(s.runOps)], ['전체 누적 연산', fmt(s.totalOps)],
     ['이번 판 시간', fmtTime((now - s.runStart) / 1000)], ['총 플레이 시간', fmtTime((now - s.started) / 1000)],
     ['가동 중인 하드웨어', `${s.gens.reduce((a, b) => a + b, 0).toLocaleString('ko-KR')}대`], ['전체 배율', '×' + fmt(G.globalMult())],
@@ -350,7 +351,7 @@ function renderStats() {
     ['누적 CP / 설계도', `${fmt(s.cpTotal)} / ${fmt(s.bpTotal)}`],
     ['누적 웨이퍼 / 큐비트 / 시냅스', `${fmt(s.wafersTotal)} / ${fmt(s.qubitsTotal)} / ${fmt(s.synTotal)}`],
     ['단계 보너스', `아키 ×${fmt(G.archMult())} · 공정 ×${fmt(G.nodeMult())} · 정밀도 ×${fmt(G.precMult())} · 특이점 ×${fmt(G.singMult())}`],
-    ['🏆 업적 보너스', `+${fmtPct(G.achBonus())} (×${fmt(G.achMult())})`],
+    ['업적 보너스', `+${fmtPct(G.achBonus())} (×${fmt(G.achMult())})`],
   ];
   $('stat-grid').innerHTML = rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
 }
@@ -363,7 +364,7 @@ function buildAchs() {
   for (const a of ACHS) {
     const c = el('div', 'ach');
     c.title = a.desc;
-    c.innerHTML = `<span class="ach-i">${a.icon}</span><div><b>${a.name}</b><small>${a.desc}</small></div><em>+${fmtPct(a.bonus)}</em>`;
+    c.innerHTML = `<span class="ach-i">${ico(a.icon)}</span><div><b>${a.name}</b><small>${a.desc}</small></div><em>+${fmtPct(a.bonus)}</em>`;
     a._el = c;
     list.append(c);
   }
@@ -390,7 +391,7 @@ function buildCards() {
   const wrap = $('prestige-cards');
   for (const ly of LAYERS) {
     const c = el('div', `prestige-card pc-${ly.key}`);
-    c.innerHTML = `<div class="pc-head"><span>${ly.icon} ${ly.name}</span><span class="pc-count"></span></div><p class="pc-info"></p><button class="btn pbtn pbtn-${ly.key}" disabled>${ly.name}</button>`;
+    c.innerHTML = `<div class="pc-head"><span>${ico(ly.icon)} ${ly.name}</span><span class="pc-count"></span></div><p class="pc-info"></p><button class="btn pbtn pbtn-${ly.key}" disabled>${ly.name}</button>`;
     c.querySelector('button').addEventListener('click', () => doPrestige(ly.key, true));
     wrap.append(c);
     cardEls[ly.key] = { c, count: c.querySelector('.pc-count'), info: c.querySelector('.pc-info'), btn: c.querySelector('button') };
@@ -403,7 +404,7 @@ function renderGoal() {
   $('goal-pct').textContent = `${(pr * 100).toFixed(2)}%`;
   $('goal-sub').textContent = `누적 10^${lg.toFixed(1)} / 10^${Math.log10(L.GOAL)}`;
   $('goal').classList.toggle('done', pr >= 1);
-  if (pr >= 1 && !S().goalDone) { S().goalDone = true; flash('quant'); toast('🎉 목표 달성! 누적 연산 ' + fmt(L.GOAL) + '을 넘었어요', 'quant'); }
+  if (pr >= 1 && !S().goalDone) { S().goalDone = true; flash('quant'); toast(ico('target') + ' 목표 달성! 누적 연산 ' + fmt(L.GOAL) + '을 넘었어요', 'quant'); }
 }
 function renderHeader() {
   renderGoal();
@@ -477,7 +478,7 @@ function load() {
       const earned = G.rate() * away;
       G.gain(earned);
       if (away >= 3600) S().flags.slept = true;
-      setTimeout(() => toast(`💤 자리를 비운 ${fmtTime(away)} 동안 연산 ${fmt(earned)}을 처리했어요`), 300);
+      setTimeout(() => toast(`${ico('moon')} 자리를 비운 ${fmtTime(away)} 동안 연산 ${fmt(earned)}을 처리했어요`), 300);
     }
   } catch (e) { console.error('저장 데이터 불러오기 실패', e); }
 }
@@ -501,7 +502,7 @@ function bind() {
   }));
   $('opt-confirm').addEventListener('change', (e) => { S().confirm = e.target.checked; });
 
-  $('btn-save').addEventListener('click', () => { save(); toast('💾 저장했어요'); });
+  $('btn-save').addEventListener('click', () => { save(); toast(`${ico('save')} 저장했어요`); });
   $('btn-export').addEventListener('click', () => {
     const code = btoa(unescape(encodeURIComponent(JSON.stringify(S()))));
     $('save-text').value = code;
@@ -536,6 +537,8 @@ function syncControls() {
   document.querySelectorAll('#buy-amt button').forEach((x) => x.classList.toggle('on', Number(x.dataset.n) === S().buyAmt));
   $('opt-confirm').checked = S().confirm;
 }
+// HTML의 <i data-icon="이름"> 자리에 아이콘을 그려 넣는다
+function paintIcons() { document.querySelectorAll('[data-icon]').forEach((e) => { e.outerHTML = ico(e.dataset.icon); }); }
 function startNews() {
   // 한 바퀴 돌 때마다 무작위로 고르되, 바로 전 것은 피한다
   let i = Math.floor(Math.random() * NEWS.length);
@@ -667,11 +670,12 @@ function tick() {
   const dt = Math.min(1, (now - lastTickAt) / 1000);
   lastTickAt = now;
   for (const [key, v] of G.step(dt)) {
-    if (key === 'ach') { toast(`🏆 업적 달성: <b>${v.name}</b> · 연산 +${fmtPct(v.bonus)}`, 'ach'); achDirty = true; }
+    if (key === 'ach') { toast(`${ico('trophy')} 업적 달성: <b>${v.name}</b> · 연산 +${fmtPct(v.bonus)}`, 'ach'); achDirty = true; }
     else if (key !== 'oc') { renderTracks(); refreshTabs(); }
   }
 }
 
+paintIcons();
 buildGens();
 buildRig();
 for (const shop of Object.keys(SHOPS)) buildShop(shop);
