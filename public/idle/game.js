@@ -482,6 +482,41 @@ function load() {
     }
   } catch (e) { console.error('저장 데이터 불러오기 실패', e); }
 }
+// ===================== 파일 저장/불러오기 =====================
+// 저장 파일 = 저장 코드(진행 상태 JSON을 base64로) 한 줄짜리 텍스트 파일
+const encodeSave = () => btoa(unescape(encodeURIComponent(JSON.stringify(S()))));
+function decodeSave(text) {
+  text = String(text).trim();
+  const obj = JSON.parse(text.startsWith('{') ? text : decodeURIComponent(escape(atob(text.replace(/\s+/g, '')))));
+  if (!obj || typeof obj !== 'object' || !Array.isArray(obj.gens)) throw new Error('클럭 업! 저장 데이터가 아님');
+  return obj;
+}
+function saveToFile() {
+  save();
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  const name = `clockup_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.txt`;
+  const url = URL.createObjectURL(new Blob([encodeSave()], { type: 'text/plain' }));
+  const a = el('a'); a.href = url; a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast(`${ico('save')} ${name} 파일로 저장했어요`);
+}
+function loadFromFile(file) {
+  if (file.size > 5e6) return toast('파일이 너무 커요. 클럭 업! 저장 파일이 맞나요?');
+  const r = new FileReader();
+  r.onload = () => applySave(r.result, `파일 "${file.name}"`);
+  r.onerror = () => toast('파일을 읽지 못했어요');
+  r.readAsText(file);
+}
+// 불러오기 전에 무엇으로 덮어쓰는지 보여주고 확인받는다
+function applySave(text, from) {
+  let obj;
+  try { obj = decodeSave(text); } catch (e) { return toast(`${from}을(를) 불러올 수 없어요. 클럭 업! 저장 데이터가 아니에요`); }
+  const when = obj.last ? new Date(obj.last).toLocaleString('ko-KR') : '알 수 없음';
+  ask(`${from}에서 불러올까요?\n\n저장 시각: ${when}\n누적 연산: ${fmt(obj.totalOps || 0)}\n\n지금 진행 상태는 이 데이터로 바뀝니다.`, '불러오기', () => {
+    setState(obj); save(); afterStateChange(); toast(`${ico('load')} 불러왔어요`);
+  });
+}
 function afterStateChange() { achDirty = true; syncControls(); renderTracks(); renderAutos(); renderAll(); }
 
 // ===================== 이벤트 =====================
@@ -503,8 +538,16 @@ function bind() {
   $('opt-confirm').addEventListener('change', (e) => { S().confirm = e.target.checked; });
 
   $('btn-save').addEventListener('click', () => { save(); toast(`${ico('save')} 저장했어요`); });
+  $('btn-file-save').addEventListener('click', saveToFile);
+  $('btn-file-load').addEventListener('click', () => $('file-input').click());
+  $('file-input').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) loadFromFile(f); });
+  const drop = $('drop');
+  for (const ev of ['dragenter', 'dragover']) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); });
+  for (const ev of ['dragleave', 'drop']) drop.addEventListener(ev, () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) loadFromFile(f); });
+  drop.addEventListener('click', () => $('file-input').click());
   $('btn-export').addEventListener('click', () => {
-    const code = btoa(unescape(encodeURIComponent(JSON.stringify(S()))));
+    const code = encodeSave();
     $('save-text').value = code;
     $('save-text').select();
     try { navigator.clipboard.writeText(code).then(() => toast('저장 코드를 복사했어요'), () => toast('코드를 선택해 두었어요. 직접 복사해 주세요')); }
@@ -513,8 +556,7 @@ function bind() {
   $('btn-import').addEventListener('click', () => {
     const code = $('save-text').value.trim();
     if (!code) return toast('저장 코드를 붙여넣어 주세요');
-    try { setState(JSON.parse(decodeURIComponent(escape(atob(code))))); save(); afterStateChange(); toast('불러왔어요'); }
-    catch (e) { toast('저장 코드가 올바르지 않아요'); }
+    applySave(code, '저장 코드');
   });
   $('btn-reset').addEventListener('click', () => {
     ask('정말 모든 진행을 지우고 처음부터 시작할까요? 되돌릴 수 없습니다.', '완전 초기화', () => {

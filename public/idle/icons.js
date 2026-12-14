@@ -33,6 +33,7 @@
     rainbow: '<path d="M3 18a9 9 0 0 1 18 0M6.5 18a5.5 5.5 0 0 1 11 0M10 18a2 2 0 0 1 4 0"/>',
     ice: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
     factory: '<path d="M2.5 21V11l5 3v-3l5 3v-3l5 3V4h4v17zM2.5 21h19"/><path d="M6 17.5h2M11 17.5h2M16 17.5h2"/>',
+    load: '<path d="M4 14v5.5h16V14M12 15V3.5M7.5 8 12 3.5 16.5 8"/>',
     check: '<path d="M4.5 12.5l5 5 10-11"/>',
   };
   const ico = (name, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[name] || ''}</svg>`;

@@ -145,14 +145,24 @@
       </div>
       <div class="save-box">
         <h3>저장</h3>
-        <p>10초마다 이 브라우저에 자동 저장됩니다. 꺼둔 동안에도 최대 12시간까지 연산이 쌓입니다.</p>
+        <p>10초마다 이 브라우저에 자동 저장됩니다. 꺼둔 동안에도 최대 12시간까지 연산이 쌓입니다.<br>
+          <b>파일로 저장</b>하면 지금 진행 상태가 파일 하나로 내려받아집니다. 다른 기기나 다른 주소에서 <b>파일 불러오기</b>로 그 파일을 고르거나, 이 칸에 끌어다 놓으면 똑같은 상태로 이어집니다.</p>
         <div class="row">
-          <button class="btn" id="btn-save">지금 저장</button>
-          <button class="btn" id="btn-export">내보내기</button>
-          <button class="btn" id="btn-import">불러오기</button>
+          <button class="btn primary" id="btn-file-save"><i data-icon="save"></i> 파일로 저장</button>
+          <button class="btn primary" id="btn-file-load"><i data-icon="load"></i> 파일 불러오기</button>
+          <input type="file" id="file-input" accept=".txt,.clockup,.json,text/plain,application/json" hidden>
+          <button class="btn" id="btn-save">브라우저에 저장</button>
           <button class="btn danger" id="btn-reset">완전 초기화</button>
         </div>
-        <textarea id="save-text" rows="3" placeholder="내보내기를 누르면 저장 코드가 여기에 나타납니다. 다른 저장 코드를 붙여넣고 불러오기를 누르세요."></textarea>
+        <div class="drop" id="drop">여기에 저장 파일을 끌어다 놓아도 불러옵니다</div>
+        <details class="code-io">
+          <summary>저장 코드로 옮기기 (복사·붙여넣기)</summary>
+          <div class="row">
+            <button class="btn" id="btn-export">코드 복사</button>
+            <button class="btn" id="btn-import">코드로 불러오기</button>
+          </div>
+          <textarea id="save-text" rows="3" placeholder="코드 복사를 누르면 저장 코드가 여기에 나타납니다. 다른 저장 코드를 붙여넣고 코드로 불러오기를 누르세요."></textarea>
+        </details>
       </div>
     </div>
   </section>

@@ -447,3 +447,9 @@ kbd { font-size: 12px; font-family: var(--px); padding: 1px 5px; border: 1px sol
 .ach-i { color: var(--rev); display: flex; }
 .ach-i .ico { width: 22px; height: 22px; }
 .lbl .ico, .tab .ico, .pc-head .ico, .toast .ico { margin-right: 3px; }
+
+/* ===== 파일 저장/불러오기 ===== */
+.drop { border: 2px dashed var(--line); border-radius: 10px; padding: 14px; text-align: center; color: var(--muted); cursor: pointer; margin-bottom: 10px; transition: border-color .15s, background .15s; }
+.drop:hover, .drop.over { border-color: var(--accent); color: var(--accent); background: rgba(56, 214, 255, .06); }
+.code-io summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; }
+.code-io[open] summary { margin-bottom: 10px; }
