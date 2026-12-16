@@ -164,7 +164,13 @@ class Room {
         const v = Math.round(val * p.mods.dividend);
         if (v > 0) { m.addCash(p, v); parts.push(`배당 ${v.toLocaleString('ko-KR')}원`); }
       }
-      if (parts.length) m.events.push({ playerId: p.id, msg: { kind: 'buff', text: `🏦 라운드 보상: ${parts.join(', ')}` } });
+      for (const [sym, rate] of Object.entries(p.mods.symDiv)) {
+        const ps = p.positions[sym], s = m.symbols.get(sym);
+        if (!ps || !ps.qty || !s || s.status === 'delisted') continue;
+        const v = Math.round(ps.qty * s.last * rate);
+        if (v > 0) { m.addCash(p, v); parts.push(`${s.name} 주주 우대 ${v.toLocaleString('ko-KR')}원`); }
+      }
+      if (parts.length) m.events.push({ playerId: p.id, msg: { kind: 'buff', text: `라운드 보상: ${parts.join(', ')}` } });
     }
     m.roundEnd(this.idxStart); // 지수 베팅 정산, 관리종목 심사/상장폐지
     if (this.round >= this.settings.rounds) return this._end();
@@ -217,7 +223,7 @@ class Room {
     const { info, msg } = applyCard(this.market, p, d.options[idx], { tradingResumeAt: Date.now(), mgLeft: this.mgLeft });
     this.io.sendTo(pid, { t: 'picked', card: info, msg });
     const pl = this.players.get(pid);
-    if (info.rarity >= 2) this.chatSystem(`✨ ${pl.name}님이 ${info.rarityName} 카드 [${info.icon} ${info.name}]을(를) 획득했습니다!`);
+    if (info.rarity >= 2) this.chatSystem(`${pl.name}님이 ${info.rarityName} 카드 [${info.name}]을(를) 획득했습니다!`);
   }
 
   reroll(pid) {
@@ -299,7 +305,7 @@ class Room {
     });
     this.final = { rows };
     this.io.broadcast(this, { t: 'final', ...this.final });
-    if (rows[0]) this.chatSystem(`🏆 게임 종료! 우승: ${rows[0].name} (${rows[0].equity.toLocaleString('ko-KR')}원)`);
+    if (rows[0]) this.chatSystem(`게임 종료! 우승: ${rows[0].name} (${rows[0].equity.toLocaleString('ko-KR')}원)`);
   }
 
   // 250ms마다 호출

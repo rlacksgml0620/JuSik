@@ -315,3 +315,33 @@ button.ghost { background: transparent; border: 1px solid var(--line); border-ra
 .news li.k-delist, .news li.k-audit, .news li.k-warn { border-left: 3px solid #ff9f43; padding-left: 6px; }
 .news li.k-ipo { border-left: 3px solid #4cd38a; padding-left: 6px; }
 @media (max-width: 640px) { .index-box { order: 2; } }
+
+/* 그림 아이콘 (icons.js) */
+.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex: none; display: inline-block; }
+.ic.gold, .ic.m1 { color: #ffc531; }
+.ic.m2 { color: #c9d1dc; }
+.ic.m3 { color: #d38b4c; }
+.ic.logo { color: var(--accent); width: 1em; height: 1em; margin-right: 8px; vertical-align: -0.12em; }
+.card .icon { display: grid; place-items: center; height: 56px; }
+.card .icon .ic { width: 46px; height: 46px; }
+.card.r-common .icon { color: #c9d1dc; }
+.card.r-rare .icon { color: #4ea1ff; }
+.card.r-epic .icon { color: #b77dff; }
+.card.r-legendary .icon { color: #ffc531; }
+.my-cards li.r-common b .ic, .build .r-common { color: #c9d1dc; }
+.my-cards li.r-rare b .ic, .build .r-rare { color: #4ea1ff; }
+.my-cards li.r-epic b .ic, .build .r-epic { color: #b77dff; }
+.my-cards li.r-legendary b .ic, .build .r-legendary { color: #ffc531; }
+.build .ic { width: 20px; height: 20px; margin-right: 2px; }
+.buff .ic { color: var(--accent); }
+.news li > .ic { margin-right: 6px; color: var(--muted); }
+.news li.k-boom > .ic { color: var(--up); }
+.news li.k-bust > .ic { color: var(--down); }
+.toast .ic { color: var(--accent); }
+.news-ticker .ic { margin-right: 4px; }
+.lb .rank .ic { width: 18px; height: 18px; }
+.fit .ic, #rerollBtn .ic { margin-right: 4px; }
+.car .ic { width: 46px; height: 46px; color: #ffc531; }
+.car { transform: translate(-50%, -50%) !important; }
+.chip-cell .ic { width: 30px; height: 30px; }
+@media (max-width: 640px) { .card .icon { height: auto; } .card .icon .ic { width: 32px; height: 32px; } }

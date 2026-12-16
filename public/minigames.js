@@ -28,7 +28,7 @@ window.Minigames = (() => {
       for (let i = 0; i < 16; i++) {
         const b = document.createElement('button');
         b.className = 'chip-cell';
-        b.textContent = '▦';
+        b.innerHTML = window.icon ? icon('chip') : '';
         grid.appendChild(b);
         cells.push(b);
       }
@@ -52,7 +52,7 @@ window.Minigames = (() => {
     },
 
     parking(stage, rand, api) {
-      stage.innerHTML = '<div class="mg-park"><div class="lot"><div class="zone"></div><div class="car">🚗</div></div><div class="park-msg">클릭 또는 스페이스로 정지!</div><div class="tries"></div></div>';
+      stage.innerHTML = '<div class="mg-park"><div class="lot"><div class="zone"></div><div class="car">' + (window.icon ? icon('car') : '') + '</div></div><div class="park-msg">클릭 또는 스페이스로 정지!</div><div class="tries"></div></div>';
       const lot = stage.querySelector('.lot'), zone = stage.querySelector('.zone'), car = stage.querySelector('.car');
       const msg = stage.querySelector('.park-msg'), tries = stage.querySelector('.tries');
       const W = 8;

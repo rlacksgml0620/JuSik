@@ -128,4 +128,31 @@ const lp = bm.addPlayer('l', 'l');
 applyCard(bm, lp, { id: 'loan', rarity: 0 }, {});
 assert.strictEqual(Math.round(bm.equity(lp)), 10_000_000 - 300_000, '대출 이자만큼 총자산 감소');
 
+// 종목 카드: 콜/풋옵션, 집중 투자, 블록딜, 빅 이벤트 예고, 따라쟁이
+const km = new Market();
+const k1 = km.addPlayer('k1', 'k1'), k2 = km.addPlayer('k2', 'k2');
+const grm = km.symbols.get('GRM');
+applyCard(km, k1, { id: 'calloption', rarity: 0, sym: 'GRM' }, {});
+applyCard(km, k2, { id: 'putoption', rarity: 0, sym: 'GRM' }, {});
+const kc1 = k1.cash, kc2 = k2.cash;
+grm.last = Math.round(grm.last * 1.1);
+km.roundEnd(km.indexValue());
+assert.ok(Math.abs(k1.cash - kc1 - 500_000) < 20_000 && k2.cash === kc2, '콜옵션 +10% → 약 50만원, 풋옵션 꽝');
+applyCard(km, k1, { id: 'focus', rarity: 1, sym: 'GRM' }, {});
+assert.strictEqual(km.adjustPnl(k1, 1000, false, 'GRM'), 2250);
+assert.strictEqual(km.adjustPnl(k1, 1000, false, 'BNN'), 1000);
+const bc = k2.cash;
+applyCard(km, k2, { id: 'blockdeal', rarity: 0, sym: 'GRM' }, {});
+assert.ok(k2.positions.GRM.qty > 0 && Math.abs(k2.positions.GRM.avgCost - grm.last * 0.9) <= 1 && k2.cash < bc, '블록딜 10% 할인 매수');
+applyCard(km, k1, { id: 'catalyst', rarity: 3, sym: 'DKB' }, {});
+assert.strictEqual(km.catalysts.length, 1);
+km.paused = false;
+for (let i = 0; i < 40; i++) km.step();
+assert.ok(km.catalysts.length === 0 && km.news.some((n) => n.kind === 'surge' && n.sym === 'DKB'), '빅 이벤트 발표');
+const nCards = k2.cards.length;
+const msg = applyCard(km, k2, { id: 'copycat', rarity: 1 }, {}).msg;
+assert.ok(k2.cards.length === nCards + 2 && /베꼈습니다/.test(msg), '따라쟁이: 1위 카드 복사');
+for (let i = 0; i < 30; i++) applyCard(km, k1, { id: 'shield', rarity: 3 }, {});
+assert.ok(k1.mods.lossMult >= 0.4, '손실 감소 상한');
+
 console.log(`OK: 주문 ${ok}건 처리, ${rejected}건 거부, 카드 ${cardsApplied}장 적용, 불변식 유지. 레버리지 손익 x1=${Math.round(pnl1)} x3=${Math.round(pnl3)}`);

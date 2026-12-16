@@ -45,9 +45,9 @@ const NEWS_DOWN = [
 ];
 const SURGE_UP = ['{n}, 세계 최초 기술 개발 성공… 상한가 직행?', '{n}, 글로벌 빅테크가 인수 추진 중이라는 보도'];
 const SURGE_DOWN = ['{n}, 공장 대형 화재로 생산 전면 중단', '{n}, 핵심 사업 정부 규제 철퇴'];
-const BOOM = ['🚀 전체 호황! 기준금리 전격 인하', '🚀 전체 호황! 정부 대규모 경기부양책 발표', '🚀 전체 호황! 외국인 투자자 역대 최대 순매수'];
-const BUST = ['🥶 전체 불황! 글로벌 금융위기 우려 확산', '🥶 전체 불황! 기준금리 기습 인상', '🥶 전체 불황! 경기침체 공식 진입'];
-const THEME = ['🔥 테마주 열풍! {a}·{b} 동반 급등', '🔥 개인투자자 커뮤니티 화제… {a}·{b} 매수 몰려'];
+const BOOM = ['전체 호황! 기준금리 전격 인하', '전체 호황! 정부 대규모 경기부양책 발표', '전체 호황! 외국인 투자자 역대 최대 순매수'];
+const BUST = ['전체 불황! 글로벌 금융위기 우려 확산', '전체 불황! 기준금리 기습 인상', '전체 불황! 경기침체 공식 진입'];
+const THEME = ['테마주 열풍! {a}·{b} 동반 급등', '개인투자자 커뮤니티 화제… {a}·{b} 매수 몰려'];
 
 function tickSize(p) {
   if (p < 2000) return 1;
@@ -90,6 +90,8 @@ function defaultMods() {
     bets: [],          // 다음 라운드 지수 베팅 [{ type: 'up'|'down', per }]
     delistIns: 0,      // 상장폐지 보험 보상률
     analyst: 0,        // 적정가 표시 남은 라운드
+    symLev: {},        // 종목별 추가 레버리지 (집중 투자)
+    symDiv: {},        // 종목별 라운드 배당률 (주주 우대)
   };
 }
 
@@ -107,6 +109,7 @@ class Market {
     this.seq = 1;
     this.paused = true;
     this.upcoming = null;      // 다음 이벤트
+    this.catalysts = [];       // 빅 이벤트 예고 카드로 잡힌 발표
     this.trend = 0;            // 추세선 (로그), 거래 시간에 따라 증가
     this.ipoPool = IPO_POOL.slice().sort(() => Math.random() - 0.5);
     for (const s of SYMBOLS) this._list(s, false);
@@ -156,13 +159,13 @@ class Market {
   }
 
   // 카드 효과를 반영한 손익 (realize=true면 단타 효과까지 굴림)
-  adjustPnl(p, pnl, realize) {
+  adjustPnl(p, pnl, realize, sym) {
     const m = p.mods;
-    let v = pnl * m.leverage;
+    let v = pnl * (m.leverage + ((sym && m.symLev[sym]) || 0));
     if (v < 0) v *= m.lossMult;
     if (realize && m.scalpUntil > Date.now()) {
       if (v < 0 && Math.random() < m.scalpSave) {
-        this.events.push({ playerId: p.id, msg: { kind: 'buff', text: `⚡ 단타의 신! 손실 ${Math.round(-v).toLocaleString('ko-KR')}원 무효화` } });
+        this.events.push({ playerId: p.id, msg: { kind: 'buff', text: `단타의 신! 손실 ${Math.round(-v).toLocaleString('ko-KR')}원 무효화` } });
         v = 0;
       } else if (v > 0) v *= 1 + m.scalpBonus;
     }
@@ -175,7 +178,7 @@ class Market {
       if (!ps.qty) continue;
       const val = ps.qty * this.symbols.get(sym).last;
       const base = val - ps.qty * ps.avgCost;
-      v += val + (this.adjustPnl(p, base, false) - base);
+      v += val + (this.adjustPnl(p, base, false, sym) - base);
     }
     return Math.max(0, v);
   }
@@ -328,7 +331,7 @@ class Market {
       if (!p || p.cash >= p.reservedCash) continue;
       for (const o of [...this.orders.values()]) if (o.owner === id && o.side === 'buy') this._cancel(o);
       if (p.cash < 0) {
-        this.events.push({ playerId: id, msg: { kind: 'buff', text: '💀 레버리지 손실로 현금이 바닥났습니다! (깡통)' } });
+        this.events.push({ playerId: id, msg: { kind: 'buff', text: '레버리지 손실로 현금이 바닥났습니다! (깡통)' } });
         p.cash = 0;
       }
     }
@@ -391,7 +394,7 @@ class Market {
       const fee = p.mods.feeFree ? 0 : Math.round(notional * FEE) + Math.round(notional * TAX);
       const ps = this.pos(p, sell.sym);
       const base = notional - fee - ps.avgCost * q;
-      const pnl = this.adjustPnl(p, base, true);
+      const pnl = this.adjustPnl(p, base, true, sell.sym);
       ps.qty -= q; ps.reserved -= q;
       p.cash += notional - fee + (pnl - base);
       p.realized += pnl;
@@ -438,6 +441,7 @@ class Market {
     if (this.paused) return;
     const now = Date.now();
     this._newsTick(now);
+    this._catalystTick();
     // 우상향: 추세선이 계속 오르고, 지수가 추세선에서 멀어지면 전체를 끌어당김
     this.trend += TREND;
     const idxGap = this.trend - Math.log(this.indexValue(true) / 1000);
@@ -454,6 +458,20 @@ class Market {
       this._noise(s);
       this._candle(s, s.last, 0, now);
     }
+  }
+
+  // 빅 이벤트 예고 카드: 다음 라운드 거래 시간 delay초 뒤 발표
+  scheduleCatalyst(c) { this.catalysts.push(c); }
+  _catalystTick() {
+    for (const c of this.catalysts) {
+      if (--c.delay > 0) continue;
+      const s = this.symbols.get(c.sym);
+      if (s && s.status !== 'delisted') {
+        this.push(c.sym, c.pct, 10);
+        this._announce('surge', c.sym, c.title, c.good);
+      }
+    }
+    this.catalysts = this.catalysts.filter((c) => c.delay > 0);
   }
 
   // 일시정지 동안 뉴스 시계도 멈추도록 밀어줌
@@ -520,7 +538,7 @@ class Market {
     } else if (kind === 'surge') {
       const good = Math.random() < 0.5;
       ev.sym = s.code; ev.good = good;
-      ev.title = (good ? '⚡ ' : '💥 ') + pick(good ? SURGE_UP : SURGE_DOWN).replace('{n}', s.name);
+      ev.title = pick(good ? SURGE_UP : SURGE_DOWN).replace('{n}', s.name);
       ev.effects.push([s.code, (good ? 1 : -1) * rand(0.18, 0.27), rand(8, 15)]);
     } else if (kind === 'boom' || kind === 'bust') {
       const good = kind === 'boom';
@@ -535,12 +553,12 @@ class Market {
       for (const x of two) ev.effects.push([x.code, rand(0.08, 0.16), rand(12, 25)]);
     } else if (kind === 'audit') {
       ev.sym = s.code; ev.good = false;
-      ev.title = `🚨 ${s.name}, 감사의견 거절… 관리종목 지정! 라운드 종료 후 상장폐지 심사`;
+      ev.title = `${s.name}, 감사의견 거절… 관리종목 지정! 라운드 종료 후 상장폐지 심사`;
       ev.effects.push([s.code, -rand(0.15, 0.25), rand(8, 15)]);
     } else if (kind === 'rescue') {
       const w = pick(warned);
       ev.sym = w.code; ev.good = true;
-      ev.title = `🛟 ${w.name}, 대형 투자 유치 추진… 상장 유지 기대감`;
+      ev.title = `${w.name}, 대형 투자 유치 추진… 상장 유지 기대감`;
       ev.effects.push([w.code, rand(0.12, 0.2), rand(10, 20)]);
       ev.rescue = true;
     }
@@ -568,13 +586,13 @@ class Market {
       }
       if (u.kind === 'audit') { const s = this.symbols.get(u.sym); if (s && s.status === 'normal') { s.status = 'warning'; s.warnAt = now; } }
       if (u.rescue) { const s = this.symbols.get(u.sym); if (s) s.rescued = true; }
-      this._announce(u.kind, u.sym, u.title);
+      this._announce(u.kind, u.sym, u.title, u.good);
       this._scheduleNews(now);
     }
   }
 
-  _announce(kind, sym, title) {
-    const item = { id: this.seq++, kind, sym, title, ts: Date.now() };
+  _announce(kind, sym, title, good) {
+    const item = { id: this.seq++, kind, sym, title, good, ts: Date.now() };
     this.news.unshift(item);
     if (this.news.length > 40) this.news.length = 40;
     this.broadcasts.push({ t: 'news', item });
@@ -587,10 +605,13 @@ class Market {
     const chg = (idx / idxStart - 1) * 100;
     for (const p of this.players.values()) {
       for (const b of p.mods.bets) {
-        const pts = Math.max(0, b.type === 'down' ? -chg : chg);
+        const s = b.sym && this.symbols.get(b.sym);
+        const c = s ? (s.last / b.start - 1) * 100 : chg;
+        const pts = Math.max(0, b.type === 'down' || b.type === 'symDown' ? -c : c);
         const pay = Math.round(pts * b.per);
         if (pay > 0) this.addCash(p, pay);
-        this.events.push({ playerId: p.id, msg: { kind: 'buff', text: `${b.type === 'down' ? '🐻 인버스' : '🐂 불장'} 베팅 정산: 지수 ${chg >= 0 ? '+' : ''}${chg.toFixed(2)}% → ${pay > 0 ? '+' + pay.toLocaleString('ko-KR') + '원' : '꽝'}` } });
+        const label = { down: '인버스 베팅', up: '불장 베팅', symUp: `${s && s.name} 콜옵션`, symDown: `${s && s.name} 풋옵션` }[b.type];
+        this.events.push({ playerId: p.id, msg: { kind: 'buff', text: `${label} 정산: ${s ? '주가' : '지수'} ${c >= 0 ? '+' : ''}${c.toFixed(2)}% → ${pay > 0 ? '+' + pay.toLocaleString('ko-KR') + '원' : '꽝'}` } });
       }
       if (p.mods.bets.length) { p.mods.bets = []; this.dirty.add(p.id); }
       if (p.mods.analyst > 0) { p.mods.analyst--; this.dirty.add(p.id); }
@@ -607,11 +628,11 @@ class Market {
         else {
           s.status = 'normal'; s.rescued = false;
           this.push(s.code, 0.12, 15);
-          this._announce('relief', s.code, `✅ ${s.name}, 상장폐지 심사 통과! 관리종목 해제`);
+          this._announce('relief', s.code, `${s.name}, 상장폐지 심사 통과! 관리종목 해제`);
         }
       } else if (ratio < 0.5) {
         s.status = 'warning'; s.warnAt = 0; // 다음 라운드 종료 때 심사
-        this._announce('warn', s.code, `🚨 ${s.name}, 주가 급락으로 관리종목 지정. 다음 라운드 종료 후 상장폐지 심사`);
+        this._announce('warn', s.code, `${s.name}, 주가 급락으로 관리종목 지정. 다음 라운드 종료 후 상장폐지 심사`);
       }
     }
   }
@@ -628,11 +649,11 @@ class Market {
       if (refund > 0) this.addCash(p, refund);
       p.realized += refund - cost;
       p.history.unshift({ sym: s.code, side: 'delist', price: 0, qty: ps.qty, fee: 0, pnl: Math.round(refund - cost), ts: Date.now() });
-      this.events.push({ playerId: p.id, msg: { kind: 'buff', text: `💀 ${s.name} 상장폐지! 보유 ${ps.qty.toLocaleString('ko-KR')}주가 휴지조각이 됐습니다${refund > 0 ? ` (보험금 ${refund.toLocaleString('ko-KR')}원)` : ''}` } });
+      this.events.push({ playerId: p.id, msg: { kind: 'buff', text: `${s.name} 상장폐지! 보유 ${ps.qty.toLocaleString('ko-KR')}주가 휴지조각이 됐습니다${refund > 0 ? ` (보험금 ${refund.toLocaleString('ko-KR')}원)` : ''}` } });
       delete p.positions[s.code];
       this.dirty.add(p.id);
     }
-    this._announce('delist', s.code, `💀 ${s.name} 상장폐지 확정! 보유 주식은 0원이 됩니다`);
+    this._announce('delist', s.code, `${s.name} 상장폐지 확정! 보유 주식은 0원이 됩니다`);
   }
 
   // 라운드 시작: 상장폐지된 자리에 신규 상장. 바뀌었으면 true
@@ -646,7 +667,7 @@ class Market {
         this.ipoPool = this.ipoPool.filter((d) => d !== def);
         const n = this._list(def, true);
         n.trendAt = this.trend;
-        this._announce('ipo', n.code, `🎉 ${n.name}(${n.sector}) 신규 상장! 첫날은 변동성이 큽니다`);
+        this._announce('ipo', n.code, `${n.name}(${n.sector}) 신규 상장! 첫날은 변동성이 큽니다`);
       }
       changed = true;
     }

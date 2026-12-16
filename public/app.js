@@ -2,6 +2,8 @@
 (() => {
   const FEE = 0.00015, TAX = 0.0018, KST = 9 * 3600, START = 10_000_000;
   const $ = (id) => document.getElementById(id);
+  document.querySelectorAll('[data-icon]').forEach((e) => { e.innerHTML = icon(e.dataset.icon); });
+  if ($('logoIcon')) $('logoIcon').innerHTML = icon('logo', 'logo');
   const fmt = (n) => (n == null || isNaN(n) ? '-' : Math.round(n).toLocaleString('ko-KR'));
   const pct = (n) => (n > 0 ? '+' : '') + n.toFixed(2) + '%';
   const cls = (n) => (n > 0 ? 'up' : n < 0 ? 'down' : '');
@@ -152,8 +154,9 @@
         S.news.unshift(m.item); renderNews();
         const k = m.item.kind;
         const big = ['boom', 'bust', 'delist', 'ipo', 'audit', 'warn', 'surge'].includes(k);
-        showTicker(big ? m.item.title : `📰 ${m.item.title}`, 'k-' + k + (big ? ' big' : ''));
-        if (big) toast(esc(m.item.title), 'gold');
+        const ic = newsIcon(m.item);
+        showTicker(m.item.title, 'k-' + k + (big ? ' big' : ''), ic);
+        if (big) toast(`${icon(ic)} ${esc(m.item.title)}`, 'gold');
         break;
       }
       case 'event': onEvent(m); break;
@@ -181,7 +184,7 @@
       showScreen('waitScreen');
       ['draftOverlay', 'mgOverlay', 'resultOverlay'].forEach((o) => showOverlay(o, false));
       $('waitCode').textContent = r.code;
-      $('waitPlayers').innerHTML = r.players.map((p) => `<li>${p.id === r.hostId ? '👑' : '👤'} ${esc(p.name)}${p.id === S.you ? ' <span class="muted">(나)</span>' : ''}${p.online ? '' : ' <span class="muted">(오프라인)</span>'}</li>`).join('');
+      $('waitPlayers').innerHTML = r.players.map((p) => `<li>${icon(p.id === r.hostId ? 'crown' : 'user', p.id === r.hostId ? 'gold' : '')} ${esc(p.name)}${p.id === S.you ? ' <span class="muted">(나)</span>' : ''}${p.online ? '' : ' <span class="muted">(오프라인)</span>'}</li>`).join('');
       for (const [id, v, unit] of [['setRounds', r.rounds, ''], ['setSecs', r.roundSecs, '초']]) {
         const sel = $(id);
         if (![...sel.options].some((o) => o.value === String(v))) sel.add(new Option(v + unit, String(v)));
@@ -200,7 +203,7 @@
     if (r.phase === 'trading' || r.phase === 'draft' || r.phase === 'minigame' || r.phase === 'countdown') showOverlay('resultOverlay', false);
     if (r.phase === 'ended' && S.result) renderFinalButtons();
     if (prev && prev.phase !== 'trading' && r.phase === 'trading') {
-      showTicker(r.round > 1 ? `🔔 라운드 ${r.round} 개장! 기준가가 직전 종가로 바뀌었습니다.` : '🔔 장이 열렸습니다! 매수·매도를 시작하세요.');
+      showTicker(r.round > 1 ? `라운드 ${r.round} 개장! 기준가가 직전 종가로 바뀌었습니다.` : '장이 열렸습니다! 매수·매도를 시작하세요.', '', 'bell');
       if (S.md[S.sym] && S.otype === 'limit') setNum($('oPrice'), S.md[S.sym].last);
     }
     if (r.phase === 'draft') renderDraftWait();
@@ -236,7 +239,7 @@
     const mgNext = next % 3 === 0 && next < r.rounds;
     $('countSub').textContent = next === 1
       ? `총 ${r.rounds}라운드 · 라운드당 ${r.roundSecs}초 · 시작 자금 10,000,000원`
-      : mgNext ? '이번 라운드가 끝나면 🎮 미니게임이 열립니다' : next === r.rounds ? '🏁 마지막 라운드입니다!' : '장이 곧 열립니다';
+      : mgNext ? '이번 라운드가 끝나면 미니게임이 열립니다' : next === r.rounds ? '마지막 라운드입니다!' : '장이 곧 열립니다';
   }
 
   function rememberNames() { for (const s of S.symbols) S.names[s.code] = s.name; }
@@ -283,10 +286,10 @@
     if (e.kind === 'fill') {
       const extra = e.side === 'sell' && e.pnl != null ? ` (손익 <span class="${cls(e.pnl)}">${fmt(e.pnl)}</span>)` : '';
       toast(`<b>${esc(symName(e.sym))}</b> ${fmt(e.qty)}주 ${e.side === 'buy' ? '매수' : '매도'} 체결 @${fmt(e.price)}${extra}`, e.side);
-    } else if (e.kind === 'buff') toast(esc(e.text), 'gold');
+    } else if (e.kind === 'buff') toast(`${icon('sparkle')} ${esc(e.text)}`, 'gold');
     else if (e.kind === 'insider') {
-      const msg = `🕵️ 내부자 정보 (${e.inSec}초 뒤 공개): ${e.title}`;
-      showTicker(msg, 'insider'); toast(esc(msg), 'gold');
+      const msg = `내부자 정보 (${e.inSec}초 뒤 공개): ${e.title}`;
+      showTicker(msg, 'insider', 'eye'); toast(`${icon('eye')} ${esc(msg)}`, 'gold');
     }
   }
 
@@ -329,7 +332,7 @@
     const q = S.md[S.sym];
     const c = chg(q), d = q.last - q.ref;
     $('qName').textContent = q.name;
-    const st = { warning: ' · 🚨 관리종목 (라운드 종료 후 상장폐지 심사)', delisted: ' · 💀 상장폐지 (거래 불가)' }[q.status] || (q.isNew ? ' · 🎉 신규 상장 (변동성 큼)' : '');
+    const st = { warning: ' · 관리종목 (라운드 종료 후 상장폐지 심사)', delisted: ' · 상장폐지 (거래 불가)' }[q.status] || (q.isNew ? ' · 신규 상장 (변동성 큼)' : '');
     $('qCode').textContent = `${q.code} · ${q.sector}${st}`;
     $('qPrice').innerHTML = `<span class="${cls(c)}">${fmt(q.last)}<small>${d > 0 ? '▲' : d < 0 ? '▼' : ''} ${fmt(Math.abs(d))} (${pct(c)})</small></span>`;
     $('qStats').innerHTML = `<span>고가 <b class="up">${fmt(q.high)}</b></span><span>저가 <b class="down">${fmt(q.low)}</b></span><span>거래량 <b>${fmt(q.volume)}</b></span><span>상한 <b>${fmt(q.upper)}</b> 하한 <b>${fmt(q.lower)}</b></span>`;
@@ -363,22 +366,27 @@
     const a = S.account;
     if (!a) return;
     const m = a.mods, chips = [];
-    if (m.leverage !== 1) chips.push(['📈', `레버리지 x${m.leverage}`, '모든 손익이 배율만큼 커집니다']);
-    if (m.lossMult < 1) chips.push(['🛡️', `손실 -${Math.round((1 - m.lossMult) * 100)}%`, '손실 감소']);
-    if (m.feeFree) chips.push(['💳', '수수료 면제', '수수료·거래세 0원']);
-    if (m.scalpUntil > serverNow()) chips.push(['⚡', `단타 ${Math.ceil((m.scalpUntil - serverNow()) / 1000)}초`, `손실 무효화 ${Math.round(m.scalpSave * 100)}% · 수익 +${Math.round(m.scalpBonus * 100)}%`]);
-    if (m.insider > 0) chips.push(['🕵️', `내부자 ${m.insider}회`, '다음 뉴스를 15초 먼저 받습니다']);
-    if (m.interest > 0) chips.push(['🏦', `이자 ${(m.interest * 100).toFixed(1)}%`, '라운드마다 현금 이자']);
-    if (m.dividend > 0) chips.push(['🌾', `배당 ${(m.dividend * 100).toFixed(1)}%`, '라운드마다 보유주식 배당']);
-    if (m.luck > 0) chips.push(['🍀', `행운 ${m.luck}`, '높은 등급 카드 확률 증가']);
-    if (m.rerolls > 0) chips.push(['🔄', `리롤 ${m.rerolls}`, '카드 다시 뽑기']);
-    if (m.gameMult > 1) chips.push(['🎮', `미니게임 x${m.gameMult.toFixed(1)}`, '미니게임 보상 증가']);
-    if (m.debt > 0) chips.push(['🏧', `대출 -${fmt(m.debt)}원`, '총자산에서 차감되는 상환액']);
-    for (const b of m.bets || []) chips.push([b.type === 'down' ? '🐻' : '🐂', `${b.type === 'down' ? '인버스' : '불장'} 1%당 ${fmt(b.per)}원`, '이번 라운드 지수 변화로 정산']);
-    if (m.delistIns > 0) chips.push(['🧯', `상폐보험 ${Math.round(m.delistIns * 100)}%`, '상장폐지 시 매입금액 보상']);
-    if (m.analyst > 0) chips.push(['🔭', `적정가 ${m.analyst}라운드`, '차트에 보라색 적정가 선 표시']);
-    $('buffs').innerHTML = chips.length ? chips.map(([i, t, d]) => `<span class="buff" title="${esc(d)}">${i} ${esc(t)}</span>`).join('') : '<span class="muted">아직 카드 효과가 없습니다. 라운드가 끝나면 카드를 고릅니다.</span>';
-    $('myCards').innerHTML = a.cards.length ? a.cards.slice().reverse().map((c) => `<li class="r-${c.rarityKey}"><b>${c.icon} ${esc(c.name)}</b><span>${esc(c.desc)}</span></li>`).join('') : '<li class="muted">획득한 카드가 없습니다</li>';
+    if (m.leverage !== 1) chips.push(['trendUp', `레버리지 x${m.leverage}`, '모든 손익이 배율만큼 커집니다']);
+    for (const [sym, v] of Object.entries(m.symLev || {})) chips.push(['crosshair', `${symName(sym)} +${v}배`, '이 종목 손익만 추가로 커집니다']);
+    if (m.lossMult < 1) chips.push(['shield', `손실 -${Math.round((1 - m.lossMult) * 100)}%`, '손실 감소']);
+    if (m.feeFree) chips.push(['card', '수수료 면제', '수수료·거래세 0원']);
+    if (m.scalpUntil > serverNow()) chips.push(['bolt', `단타 ${Math.ceil((m.scalpUntil - serverNow()) / 1000)}초`, `손실 무효화 ${Math.round(m.scalpSave * 100)}% · 수익 +${Math.round(m.scalpBonus * 100)}%`]);
+    if (m.insider > 0) chips.push(['eye', `내부자 ${m.insider}회`, '다음 뉴스를 15초 먼저 받습니다']);
+    if (m.interest > 0) chips.push(['bank', `이자 ${(m.interest * 100).toFixed(1)}%`, '라운드마다 현금 이자']);
+    if (m.dividend > 0) chips.push(['sprout', `배당 ${(m.dividend * 100).toFixed(1)}%`, '라운드마다 보유주식 배당']);
+    for (const [sym, v] of Object.entries(m.symDiv || {})) chips.push(['crown', `${symName(sym)} 우대 ${Math.round(v * 100)}%`, '라운드마다 이 종목 평가액의 일부를 받습니다']);
+    if (m.luck > 0) chips.push(['clover', `행운 ${m.luck}`, '높은 등급 카드 확률 증가']);
+    if (m.rerolls > 0) chips.push(['refresh', `리롤 ${m.rerolls}`, '카드 다시 뽑기']);
+    if (m.gameMult > 1) chips.push(['gamepad', `미니게임 x${m.gameMult.toFixed(1)}`, '미니게임 보상 증가']);
+    if (m.debt > 0) chips.push(['receipt', `대출 -${fmt(m.debt)}원`, '총자산에서 차감되는 상환액']);
+    for (const b of m.bets || []) {
+      const [ic, name] = { down: ['trendDown', '인버스'], up: ['trendUp', '불장'], symUp: ['arrowUpRight', `${symName(b.sym)} 콜`], symDown: ['arrowDownRight', `${symName(b.sym)} 풋`] }[b.type];
+      chips.push([ic, `${name} 1%당 ${fmt(b.per)}원`, '이번 라운드 변화로 정산']);
+    }
+    if (m.delistIns > 0) chips.push(['umbrella', `상폐보험 ${Math.round(m.delistIns * 100)}%`, '상장폐지 시 매입금액 보상']);
+    if (m.analyst > 0) chips.push(['telescope', `적정가 ${m.analyst}라운드`, '차트에 보라색 적정가 선 표시']);
+    $('buffs').innerHTML = chips.length ? chips.map(([i, t, d]) => `<span class="buff" title="${esc(d)}">${icon(i)} ${esc(t)}</span>`).join('') : '<span class="muted">아직 카드 효과가 없습니다. 라운드가 끝나면 카드를 고릅니다.</span>';
+    $('myCards').innerHTML = a.cards.length ? a.cards.slice().reverse().map((c) => `<li class="r-${c.rarityKey}"><b>${icon(c.icon)} ${esc(c.name)}</b><span>${esc(c.desc)}</span></li>`).join('') : '<li class="muted">획득한 카드가 없습니다</li>';
   }
 
   function renderPositions() {
@@ -409,7 +417,7 @@
   function renderHistory() {
     const a = S.account;
     const head = '<tr><th>시간</th><th>종목</th><th>구분</th><th>체결가</th><th>수량</th><th>금액</th><th>수수료·세금</th><th>실현손익</th></tr>';
-    const body = a.history.map((h) => `<tr><td class="muted">${hhmmss(h.ts)}</td><td>${esc(symName(h.sym))}</td><td class="${h.side === 'buy' ? 'up' : 'down'}">${{ buy: '매수', sell: '매도', delist: '💀상폐' }[h.side]}</td><td>${fmt(h.price)}</td><td>${fmt(h.qty)}</td><td>${fmt(h.price * h.qty)}</td><td>${fmt(h.fee)}</td><td class="${cls(h.pnl || 0)}">${h.pnl != null ? fmt(h.pnl) : ''}</td></tr>`).join('');
+    const body = a.history.map((h) => `<tr><td class="muted">${hhmmss(h.ts)}</td><td>${esc(symName(h.sym))}</td><td class="${h.side === 'buy' ? 'up' : 'down'}">${{ buy: '매수', sell: '매도', delist: '상장폐지' }[h.side]}</td><td>${fmt(h.price)}</td><td>${fmt(h.qty)}</td><td>${fmt(h.price * h.qty)}</td><td>${fmt(h.fee)}</td><td class="${cls(h.pnl || 0)}">${h.pnl != null ? fmt(h.pnl) : ''}</td></tr>`).join('');
     $('histTable').innerHTML = head + (body || '<tr><td colspan="8" class="empty">체결 내역이 없습니다</td></tr>');
   }
 
@@ -417,11 +425,11 @@
     const r = S.room;
     if (!r || !r.standings) return;
     const online = Object.fromEntries(r.players.map((p) => [p.id, p.online]));
-    $('lb').innerHTML = r.standings.map((row, i) => `<li class="${row.id === S.you ? 'mine-row' : ''}"><span class="rank">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><span class="nm">${esc(row.name)}${online[row.id] ? '' : ' 💤'}<small class="muted">${row.leverage !== 1 ? ` x${row.leverage}` : ''} · 카드 ${row.cards}</small></span><span class="eq">${fmt(row.equity)}<small class="${cls(row.ret)}">${pct(row.ret)}</small></span></li>`).join('');
+    $('lb').innerHTML = r.standings.map((row, i) => `<li class="${row.id === S.you ? 'mine-row' : ''}"><span class="rank">${i < 3 ? icon('medal', 'm' + (i + 1)) : i + 1}</span><span class="nm">${esc(row.name)}${online[row.id] ? '' : ' <span class="muted">(자리비움)</span>'}<small class="muted">${row.leverage !== 1 ? ` x${row.leverage}` : ''} · 카드 ${row.cards}</small></span><span class="eq">${fmt(row.equity)}<small class="${cls(row.ret)}">${pct(row.ret)}</small></span></li>`).join('');
   }
 
   function renderNews() {
-    $('news').innerHTML = S.news.map((n) => `<li class="k-${n.kind || 'news'}"><time>${hhmmss(n.ts)} · ${n.sym ? esc(symName(n.sym)) : '전체 시장'}</time>${esc(n.title)}</li>`).join('') || '<li class="muted">아직 뉴스가 없습니다</li>';
+    $('news').innerHTML = S.news.map((n) => `<li class="k-${n.kind || 'news'}">${icon(newsIcon(n))}<time>${hhmmss(n.ts)} · ${n.sym ? esc(symName(n.sym)) : '전체 시장'}</time>${esc(n.title)}</li>`).join('') || '<li class="muted">아직 뉴스가 없습니다</li>';
   }
 
   function addChat(item) {
@@ -436,9 +444,13 @@
   }
 
   let tickerTimer;
-  function showTicker(text, kind = '') {
+  function newsIcon(n) {
+    return { boom: 'trendUp', bust: 'trendDown', theme: 'flame', surge: n.good === false ? 'trendDown' : 'bolt', audit: 'alert', warn: 'alert',
+      rescue: 'lifebuoy', relief: 'check', delist: 'skull', ipo: 'sparkle' }[n.kind] || (n.good === false ? 'trendDown' : n.good ? 'trendUp' : 'news');
+  }
+  function showTicker(text, kind = '', ic = 'news') {
     const el = $('ticker');
-    el.textContent = text;
+    el.innerHTML = `${icon(ic)} ${esc(text)}`;
     el.className = `news-ticker show ${kind}`;
     clearTimeout(tickerTimer);
     tickerTimer = setTimeout(() => el.classList.remove('show'), 7000);
@@ -468,7 +480,7 @@
     $('cardRow').innerHTML = d.options.map((c, i) => `
       <button class="card r-${c.rarityKey}${d.picked === i ? ' chosen' : ''}${d.picked != null && d.picked !== i ? ' faded' : ''}" data-idx="${i}" ${d.picked != null ? 'disabled' : ''}>
         <span class="rarity">${c.rarityName}</span>
-        <span class="icon">${c.icon}</span>
+        <span class="icon">${icon(c.icon)}</span>
         <span class="name">${esc(c.name)}</span>
         <span class="ctype">${c.type}${c.sym ? ' · ' + esc(symName(c.sym)) : ''}</span>
         <span class="desc">${esc(c.desc)}</span>
@@ -485,7 +497,7 @@
   }
   function onPicked(m) {
     if (S.draft) { S.draft.picked = S.draft.options.findIndex((o) => o.id === m.card.id && o.rarity === m.card.rarity); renderDraft(); }
-    toast(`${m.card.icon} <b>${esc(m.card.name)}</b> (${m.card.rarityName}) 획득!`, 'gold');
+    toast(`${icon(m.card.icon)} <b>${esc(m.card.name)}</b> (${m.card.rarityName}) 획득!`, 'gold');
     if (m.msg) toast(esc(m.msg), 'gold');
   }
 
@@ -539,7 +551,7 @@
     showOverlay('mgOverlay', false);
     if (S.mgGame) { S.mgGame.end(); S.mgGame = null; }
     showOverlay('resultOverlay', true);
-    $('resultBox').innerHTML = `<h2>🎮 ${esc(m.name)} 미니게임 결과</h2>
+    $('resultBox').innerHTML = `<h2>${icon('gamepad')} ${esc(m.name)} 미니게임 결과</h2>
       <table class="grid big"><tr><th>순위</th><th>이름</th><th>점수</th><th>보상</th></tr>
       ${m.rows.map((r) => `<tr class="${r.id === S.you ? 'mine-row' : ''}"><td>${r.rank}</td><td>${esc(r.name)}</td><td>${fmt(r.score)}</td><td>${r.shares ? `${esc(m.name)} ${fmt(r.shares)}주 <span class="muted">(${fmt(r.value)}원)</span>` : '<span class="muted">없음</span>'}</td></tr>`).join('')}</table>
       <p class="muted">곧 다음 라운드가 시작됩니다…</p>`;
@@ -549,10 +561,10 @@
     S.result = m;
     ['draftOverlay', 'mgOverlay'].forEach((o) => showOverlay(o, false));
     showOverlay('resultOverlay', true);
-    const medal = ['🥇', '🥈', '🥉'];
-    $('resultBox').innerHTML = `<h2>🏆 최종 순위</h2>
+    const medal = (i) => (i < 3 ? icon('medal', 'm' + (i + 1)) : '');
+    $('resultBox').innerHTML = `<h2>${icon('trophy', 'gold')} 최종 순위</h2>
       <table class="grid big"><tr><th>순위</th><th>이름</th><th>총자산</th><th>수익</th><th>카드 빌드</th></tr>
-      ${m.rows.map((r, i) => `<tr class="${r.id === S.you ? 'mine-row' : ''}"><td>${medal[i] || r.rank}</td><td>${esc(r.name)}</td><td>${fmt(r.equity)}원</td><td class="${cls(r.profit)}">${r.profit > 0 ? '+' : ''}${fmt(r.profit)}원 (${pct(r.ret)})</td><td class="build">${r.cardList.map((c) => `<span class="r-${c.rarityKey}" title="${esc(c.name)}">${c.icon}</span>`).join('')}</td></tr>`).join('')}</table>
+      ${m.rows.map((r, i) => `<tr class="${r.id === S.you ? 'mine-row' : ''}"><td>${medal(i) || r.rank}</td><td>${esc(r.name)}</td><td>${fmt(r.equity)}원</td><td class="${cls(r.profit)}">${r.profit > 0 ? '+' : ''}${fmt(r.profit)}원 (${pct(r.ret)})</td><td class="build">${r.cardList.map((c) => `<span class="r-${c.rarityKey}" title="${esc(c.name)}">${icon(c.icon)}</span>`).join('')}</td></tr>`).join('')}</table>
       <div class="lobby-actions" id="finalBtns"></div>`;
     renderFinalButtons();
   }
@@ -573,7 +585,7 @@
   // ---------- 로비 ----------
   function renderRooms(list) {
     const phaseName = { lobby: '대기 중', trading: '게임 중', draft: '게임 중', minigame: '게임 중', mgresult: '게임 중', ended: '종료' };
-    $('roomList').innerHTML = list.length ? list.map((r) => `<li><span class="code">${r.code}</span><span>👑 ${esc(r.host)}</span><span class="muted">${r.players}/${r.max}명 · ${phaseName[r.phase]}${r.phase !== 'lobby' && r.phase !== 'ended' ? ` (R${r.round}/${r.rounds})` : ''}</span>${r.phase === 'lobby' ? `<button data-join="${r.code}">입장</button>` : ''}</li>`).join('') : '<li class="muted">열린 방이 없습니다. 방을 만들어 보세요!</li>';
+    $('roomList').innerHTML = list.length ? list.map((r) => `<li><span class="code">${r.code}</span><span>${icon('crown', 'gold')} ${esc(r.host)}</span><span class="muted">${r.players}/${r.max}명 · ${phaseName[r.phase]}${r.phase !== 'lobby' && r.phase !== 'ended' ? ` (R${r.round}/${r.rounds})` : ''}</span>${r.phase === 'lobby' ? `<button data-join="${r.code}">입장</button>` : ''}</li>`).join('') : '<li class="muted">열린 방이 없습니다. 방을 만들어 보세요!</li>';
   }
   const lobbyName = () => {
     const n = $('nameInput').value.trim();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>주식 로그라이크</title>
+  <title>증강 주식 게임</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
@@ -13,7 +13,7 @@
   <!-- 로비: 방 목록 -->
   <section class="screen" id="lobbyScreen">
     <div class="lobby">
-      <h1>📈 주식 로그라이크</h1>
+      <h1><span id="logoIcon"></span>증강 주식 게임</h1>
       <p class="tagline">같은 차트, 다른 카드. 라운드마다 카드를 골라 빌드를 만들고<br />미니게임으로 주식을 따내 최후의 부자가 되세요.</p>
       <label class="field">닉네임<input id="nameInput" maxlength="12" placeholder="2~12자" autocomplete="off" /></label>
       <div class="lobby-actions">
@@ -73,7 +73,7 @@
           <div class="q-price" id="qPrice"></div>
           <div class="q-stats" id="qStats"></div>
           <div class="tf" id="tfBtns">
-            <button id="fitBtn" class="fit" title="현재가 근처로 차트 맞추기 (차트 더블클릭도 가능)">⌖ 현재가</button>
+            <button id="fitBtn" class="fit" title="현재가 근처로 차트 맞추기 (차트 더블클릭도 가능)"><span data-icon="crosshair"></span>현재가</button>
             <button data-tf="5">5초</button><button data-tf="15" class="on">15초</button><button data-tf="60">1분</button>
           </div>
         </div>
@@ -134,7 +134,7 @@
       <h2>카드를 선택하세요 <span class="timer" id="draftTimer"></span></h2>
       <p class="muted" id="draftSub"></p>
       <div class="card-row" id="cardRow"></div>
-      <div class="draft-foot"><button id="rerollBtn">🔄 다시 뽑기 (<span id="rerollCount">0</span>)</button><span class="muted" id="draftWait"></span></div>
+      <div class="draft-foot"><button id="rerollBtn"><span data-icon="refresh"></span>다시 뽑기 (<span id="rerollCount">0</span>)</button><span class="muted" id="draftWait"></span></div>
     </div>
   </div>
 
@@ -155,6 +155,7 @@
   <div class="news-ticker" id="ticker"></div>
   <div class="toasts" id="toasts"></div>
 
+  <script src="/icons.js"></script>
   <script src="/minigames.js"></script>
   <script src="/app.js"></script>
 </body>

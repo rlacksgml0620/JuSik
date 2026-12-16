@@ -45,6 +45,7 @@ ${mod('room', 'src/room.js')}
 ${read('tools/artifact/local-server.js')}
 }
 try { localStorage.removeItem('jusik.session'); } catch (e) {}
+${read('public/icons.js')}
 ${read('public/minigames.js')}
 ${app}
 `;
@@ -59,8 +60,8 @@ body { background: var(--bg); color: var(--text); }
 .solo-note { margin-top: 16px; }
 `;
 
-const page = `<title>주식 로그라이크</title>
-<meta name="claude:search" content="봇 투자자 3명과 같은 차트에서 주식을 사고파는 로그라이크 모의투자 게임. 라운드마다 레버리지·단타·내부자 정보 같은 카드를 골라 빌드를 만들고, 기업별 미니게임으로 주식을 받으며, 호황·불황·상장폐지 이벤트를 버텨 최종 총자산 순위를 겨룹니다. 어두운 증권사 앱 같은 화면에 캔들 차트와 호가창이 있습니다.">
+const page = `<title>증강 주식 게임</title>
+<meta name="claude:search" content="봇 투자자 3명과 같은 차트에서 주식을 사고파는 모의투자 게임. 라운드마다 레버리지·옵션·작전 세력·빅 이벤트 예고 같은 증강 카드를 골라 빌드를 만들고, 기업별 미니게임으로 주식을 받으며, 호황·불황·상장폐지 이벤트를 버텨 최종 총자산 순위를 겨룹니다. 어두운 증권사 앱 같은 화면에 캔들 차트와 호가창이 있습니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>

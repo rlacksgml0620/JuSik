@@ -204,4 +204,4 @@ setInterval(() => {
   }
 }, 60_000);
 
-server.listen(PORT, () => console.log(`주식 로그라이크 서버 실행 중: http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`증강 주식 게임 서버 실행 중: http://localhost:${PORT}`));

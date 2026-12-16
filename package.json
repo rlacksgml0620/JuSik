@@ -1,7 +1,7 @@
 {
   "name": "jusik",
   "version": "1.0.0",
-  "description": "같은 차트로 거래하고 카드와 미니게임으로 빌드를 만드는 멀티플레이 주식 로그라이크",
+  "description": "같은 차트로 거래하고 카드와 미니게임으로 빌드를 만드는 멀티플레이 증강 주식 게임",
   "main": "server.js",
   "type": "commonjs",
   "scripts": {
