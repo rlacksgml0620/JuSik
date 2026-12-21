@@ -1,0 +1,13 @@
+# Render Blueprint: 홀덤 룸 웹 서비스 (holdem 브랜치)
+services:
+  - type: web
+    name: holdem
+    runtime: node
+    plan: free
+    branch: holdem
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

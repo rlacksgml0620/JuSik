@@ -1,0 +1,16 @@
+{
+  "name": "holdem-room",
+  "version": "1.0.0",
+  "description": "친구들과 실시간으로 치는 멀티플레이 텍사스 홀덤 (학습 모드 포함)",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
