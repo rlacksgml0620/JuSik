@@ -1,4 +1,4 @@
-// 오라클: 석기시대의 AI — 화면 v2 (턴제 · 해독 · 문장 조립)
+// 오라클: 석기시대의 AI — 화면 v3 (턴제 · 해독 · 문장 조립 · 수업 · 건설 · 저장 슬롯)
 (function () {
   'use strict';
   const E = window.CivEngine;
@@ -6,7 +6,7 @@
   const VSET = new Set(D.VERBS), ASET = new Set(D.ADJS);
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const SAVE_KEY = 'oracle-civ-save-v2';
+  const SLOT_N = 3, KEY = (n) => `oracle-civ-v3-slot-${n}`, META = (n) => `oracle-civ-v3-meta-${n}`, ACTIVE = 'oracle-civ-v3-active';
   const LANG_NAME = { home: '부족의 말', nb: '이방인의 말' };
 
   let S = null;
@@ -14,18 +14,54 @@
   let running = false;
   let sheet = null; // { kind: 'word'|'compose'|'result', ... }
   let selStudent = null, selTech = null, selCoin = null, selPic = null, selTalk = null;
+  let selStudents = [], selWordP = null, selWordC = null, slot = 1;
 
-  // ---------- 저장 ----------
+  // ---------- 저장: 슬롯 3개 ----------
+  const ls = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } },
+  };
+  function metaOf(s) { return { turn: s.turn, date: E.dateStr(s.day), pop: s.pop, era: E.ERAS[E.era(s)], ok: E.okCount(s), over: s.over ? (s.over.win ? '승리' : '끝') : null, at: Date.now() }; }
   function save() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); $('#save-state').textContent = `저장됨 · ${S.turn}턴`; } catch (e) { $('#save-state').textContent = '저장 불가 (브라우저 저장소 사용 불가)'; }
+    const ok = ls.set(KEY(slot), JSON.stringify(S)) && ls.set(META(slot), JSON.stringify(metaOf(S))) && ls.set(ACTIVE, String(slot));
+    $('#save-state').textContent = ok ? `슬롯 ${slot} 저장됨 · ${S.turn}턴` : '저장 불가 (브라우저 저장소 사용 불가)';
   }
+  function readSlot(n) {
+    const raw = ls.get(KEY(n)); if (!raw) return null;
+    try { const s = JSON.parse(raw); return s && s.v === 3 && s.langs && s.lessons ? s : null; } catch (e) { return null; }
+  }
+  function readMeta(n) { try { return JSON.parse(ls.get(META(n)) || 'null'); } catch (e) { return null; } }
   function load() {
-    try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.v === 2 && s.langs) return s; } } catch (e) { /* 무시 */ }
-    return null;
+    const a = +(ls.get(ACTIVE) || 1); slot = a >= 1 && a <= SLOT_N ? a : 1;
+    return readSlot(slot);
   }
-  function newGame() {
-    S = E.newGame(); running = false; sheet = null; selStudent = selTech = selCoin = selPic = selTalk = null; noteLang = 'home'; ctab = 'feed'; feedFilter = 'open';
-    renderAll(); save();
+  function resetSel() { running = false; sheet = null; selStudent = selTech = selCoin = selPic = selTalk = selWordP = selWordC = null; selStudents = []; noteLang = 'home'; ctab = 'feed'; feedFilter = 'open'; }
+  function newGame() { S = E.newGame(); resetSel(); renderAll(); save(); toast(`슬롯 ${slot}에서 새 게임 — 새로운 부족, 새로운 언어`, 'n'); }
+  function loadSlot(n) {
+    const s = readSlot(n);
+    slot = n; ls.set(ACTIVE, String(n)); resetSel();
+    if (s) { S = s; if (!S.inTurn && !S.over) running = true; renderAll(); save(); toast(`슬롯 ${n} 불러옴 · ${S.turn}턴`, 'n'); }
+    else newGame();
+  }
+  function resetAll() {
+    for (let n = 1; n <= SLOT_N; n++) { ls.del(KEY(n)); ls.del(META(n)); }
+    ls.del(ACTIVE); ls.del('oracle-civ-save-v2');
+    slot = 1; newGame(); toast('모든 저장을 지우고 처음부터 시작한다', 'n');
+  }
+  function slotsSheet() {
+    let h = `<h2>💾 저장 슬롯</h2><p class="desc">게임마다 부족·언어(소리, 철자, 어순, 문법)가 새로 정해진다. 슬롯 세 개에 서로 다른 세계를 저장해 둘 수 있다. 진행은 행동할 때마다 자동 저장된다.</p>`;
+    for (let n = 1; n <= SLOT_N; n++) {
+      const m = n === slot ? metaOf(S) : readMeta(n);
+      const has = n === slot || !!ls.get(KEY(n));
+      h += `<div class="card slot ${n === slot ? 'cur' : ''}"><h4><span>슬롯 ${n}${n === slot ? ' · 지금 플레이 중' : ''}</span><small>${m && has ? `${m.turn}턴 · ${esc(m.date)}` : '비어 있음'}</small></h4>
+        ${m && has ? `<small>${esc(m.era)} · 인구 ${m.pop} · 확인한 단어 ${m.ok}${m.over ? ' · ' + m.over : ''}</small>` : ''}
+        <div class="row" style="margin-top:6px">${n !== slot ? `<button class="pri" data-slot-load="${n}">${has ? '불러오기' : '여기서 새 게임'}</button>` : ''}
+        ${has ? `<button data-slot-new="${n}" class="${sheet.armed === 'n' + n ? 'warn' : ''}">${sheet.armed === 'n' + n ? '정말? 다시 누르기' : '이 슬롯에 새 게임'}</button>` : ''}
+        ${has && n !== slot ? `<button data-slot-del="${n}" class="${sheet.armed === 'd' + n ? 'warn' : ''}">${sheet.armed === 'd' + n ? '정말 지울까?' : '지우기'}</button>` : ''}</div></div>`;
+    }
+    h += `<div class="row sheet-foot"><button data-act="resetAll" class="${sheet.armed === 'reset' ? 'warn' : ''}">${sheet.armed === 'reset' ? '정말 모두 지울까? 다시 누르기' : '🗑️ 초기화 (모든 슬롯 지우기)'}</button><span style="flex:1"></span><button class="pri" data-act="closeSheet">닫기</button></div>`;
+    return h;
   }
 
   // ---------- 공통 조각 ----------
@@ -70,7 +106,7 @@
   const canAp = (n) => S.ap >= n && !running;
   const stars = (a) => '★'.repeat(Math.max(1, Math.min(5, Math.round(a * 3))));
   function personOpts(sel, minAge) {
-    return S.people.filter((p) => E.ageOf(S, p) >= (minAge || 0)).map((p) => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)} (${E.ageOf(S, p)}세 ${p.role}, 재능 ${E.aptOf(S, p).toFixed(1)})</option>`).join('');
+    return S.people.filter((p) => E.ageOf(S, p) >= (minAge || 0)).map((p) => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)} (${E.ageOf(S, p)}세 ${p.role}, 재능 ${E.aptOf(S, p).toFixed(1)}, ${esc(p.traits.join('·'))})</option>`).join('');
   }
 
   // ---------- 상단 ----------
@@ -165,20 +201,76 @@
     if (!open.length) return '';
     return `<div class="card"><h4><span>🏆 목표</span><small>${Object.keys(S.missions).length}/${E.MISSIONS.length}</small></h4>${open.map((m) => `<div class="mis ${m.e > e ? 'later' : ''}">☐ ${esc(m.n)} <small>→ ${esc(m.rw)}</small></div>`).join('')}</div>`;
   }
-  function progCard(kind) {
-    const L = kind === 'lesson' ? S.lesson : S.coin;
+  const traitTag = (p) => p.traits.map((t) => `<span class="trait" title="${esc(E.TRAIT_DESC[t] || '')}">${esc(t)}</span>`).join('');
+  function effChips(cs, eff) { return cs.map((c, i) => `<span class="chip ${eff[i] >= 0.6 ? 'ok' : eff[i] >= 0.22 ? 'mid' : 'no'}" title="전달 ${Math.round(eff[i] * 100)}%">${C(c).emoji} ${esc(C(c).ko)}</span>`).join(''); }
+  function lessonCard(L) {
+    const T = E.TECH[L.tid];
+    const known = E.knownTech(S, L.tid);
+    let h = `<div class="card lessonc"><h4><span>📚 ${esc(T.n)}</span><small>학생 ${L.students.length}/${E.classCap(S)}${known ? ' · 시연 가능' : ''}</small></h4>`;
+    for (const x of L.students) {
+      const p = S.people.find((q) => q.id === x.pid); if (!p) continue;
+      const eff = E.lessonEff(S, L.tid, p, L.comp);
+      const miss = T.c.filter((c) => !C(c).native && S.coined[c] && !p.coined.includes(c));
+      h += `<div class="stu"><div class="row sp"><span><b>${esc(p.name)}</b> <small>${E.ageOf(S, p)}세</small> ${traitTag(p)}</span><small>${Math.round(x.prog * 100)}%</small></div>
+        <div class="prog"><i style="width:${Math.min(100, x.prog * 100)}%"></i></div>
+        <div class="chips">${effChips(T.c, eff)}</div>
+        ${x.why ? `<div class="why">⚠ ${esc(x.why)}</div>` : ''}
+        ${miss.length ? `<div class="row">${miss.map((c) => `<button data-tw="${p.id}:${c}" ${canAp(E.COST.teachWord) ? '' : 'disabled'}>💬 “${esc(S.coined[c].word)}”(${esc(C(c).ko)}) 가르치기 ${apTxt(E.COST.teachWord)}</button>`).join('')}</div>` : ''}</div>`;
+    }
+    h += `<small>지난 설명 전달률 ${Math.round((L.u || 0) * 100)}% · 수업마다 턴당 ${apTxt(E.COST.upkeep)}</small>
+      ${L.why ? `<div class="why">⚠ ${esc(L.why)}</div>` : ''}
+      ${L.fb && L.fb.length && L.why ? `<div class="fb">${L.fb.map((x) => `· ${esc(x)}`).join('<br>')}</div>` : ''}`;
+    const add = L.students.length < E.classCap(S) ? E.teachable(S, L.tid) : [];
+    h += `<div class="row" style="margin-top:6px"><button class="pri" data-relesson="${L.id}" ${canAp(E.COST.reexplain) ? '' : 'disabled'}>다시 설명하기 ${apTxt(E.COST.reexplain)}</button>
+      ${add.length ? `<select id="sel-add-${L.id}" aria-label="학생 추가">${add.map((p) => `<option value="${p.id}">${esc(p.name)} (${E.ageOf(S, p)}세, ${esc(p.traits.join('·'))})</option>`).join('')}</select><button data-addstu="${L.id}" ${canAp(E.COST.reexplain) ? '' : 'disabled'}>+ 학생 ${apTxt(E.COST.reexplain)}</button>` : ''}
+      <button data-stoplesson="${L.id}">멈추기</button></div></div>`;
+    return h;
+  }
+  function coinCard() {
+    const L = S.coin;
     const p = S.people.find((x) => x.id === L.pid);
-    const name = kind === 'lesson' ? E.TECH[L.tid].n : `'${C(L.cid).ko}' 정의`;
-    const cs = kind === 'lesson' ? E.TECH[L.tid].c : C(L.cid).parts;
-    const eff = kind === 'lesson' ? E.lessonEff(S, L.tid, p, L.comp) : cs.map((c) => L.comp[c] || 0);
-    const comp = cs.map((c, i) => `<span class="chip ${eff[i] >= 0.6 ? 'ok' : eff[i] >= 0.22 ? 'mid' : 'no'}" title="전달 ${Math.round(eff[i] * 100)}%">${C(c).emoji} ${esc(C(c).ko)}</span>`).join('');
-    return `<div class="card"><h4><span>${kind === 'lesson' ? '📚' : '🧩'} ${esc(name)}</span><small>${p ? esc(p.name) : ''}</small></h4>
+    const cs = C(L.cid).parts, eff = cs.map((c) => L.comp[c] || 0);
+    return `<div class="card"><h4><span>🧩 '${esc(C(L.cid).ko)}' 정의</span><small>${p ? esc(p.name) : ''}</small></h4>
       <div class="prog"><i style="width:${Math.min(100, L.prog * 100)}%"></i></div>
-      <div class="chips">${comp}</div>
+      <div class="chips">${effChips(cs, eff)}</div>
       <small>지난 설명 전달률 ${Math.round((L.u || 0) * 100)}% · 진행 중엔 턴마다 ${apTxt(E.COST.upkeep)}</small>
       ${L.why ? `<div class="why">⚠ ${esc(L.why)}</div>` : ''}
       ${L.fb && L.fb.length && L.why ? `<div class="fb">${L.fb.map((x) => `· ${esc(x)}`).join('<br>')}</div>` : ''}
-      <div class="row" style="margin-top:6px"><button class="pri" data-act="${kind === 'lesson' ? 'reLesson' : 'reCoin'}" ${canAp(E.COST.reexplain) ? '' : 'disabled'}>다시 설명하기 ${apTxt(E.COST.reexplain)}</button>${kind === 'lesson' && p ? `<button data-talk="${p.id}" ${canAp(E.COST.talk) ? '' : 'disabled'}>💬 ${esc(p.name)}와 대화 ${apTxt(E.COST.talk)}</button>` : ''}<button data-act="${kind === 'lesson' ? 'cancelLesson' : 'cancelCoin'}">멈추기</button></div></div>`;
+      <div class="row" style="margin-top:6px"><button class="pri" data-act="reCoin" ${canAp(E.COST.reexplain) ? '' : 'disabled'}>다시 설명하기 ${apTxt(E.COST.reexplain)}</button><button data-act="cancelCoin">멈추기</button></div></div>`;
+  }
+  function newLessonCard() {
+    const teach = E.TECHS.filter((t) => E.canTeach(S, t.id).ok);
+    if (!teach.some((t) => t.id === selTech)) selTech = (teach.find((t) => !E.knownTech(S, t.id)) || teach[0] || {}).id || null;
+    const cap = E.classCap(S), lcap = E.lessonCap(S);
+    let h = `<div class="card"><h4><span>📚 새 수업 열기</span><small>수업 ${S.lessons.length}/${lcap} · 학생 최대 ${cap}명 · 신뢰 25</small></h4>`;
+    if (S.lessons.length >= lcap) return h + `<div class="empty">지금은 수업을 더 열 수 없다. 인구가 늘거나 학교를 지으면 동시에 여러 수업을 열 수 있다.</div></div>`;
+    if (!teach.length) return h + '<div class="empty">지금 가르칠 수 있는 지식이 없다. 지식 탭에서 조건을 보자.</div></div>';
+    const T = E.TECH[selTech], known = E.knownTech(S, selTech);
+    const cands = E.teachable(S, selTech).sort((a, b) => E.aptOf(S, b) - E.aptOf(S, a));
+    selStudents = selStudents.filter((id) => cands.some((p) => p.id === id)).slice(0, cap);
+    if (!selStudents.length && cands.length) selStudents = [cands[0].id];
+    h += `<div class="row"><select id="sel-tech" aria-label="가르칠 지식">${teach.map((t) => `<option value="${t.id}" ${t.id === selTech ? 'selected' : ''}>${E.knownTech(S, t.id) ? '↻ ' : ''}${esc(t.n)}${E.knownTech(S, t.id) ? ' (아직 모르는 사람에게)' : ''}</option>`).join('')}</select></div>
+      <div class="desc">${esc(T.d)}</div><div class="chips">${T.c.map((c) => cchip('home', c)).join('')}</div>
+      <small>${known ? `이미 아는 사람이 있어 직접 보여줄 수 있다 — 시연 ${Math.round((T.demo + 0.25) * 100)}%, 수업 1.5배 빠름.` : `이 뜻을 그들의 말로 설명해야 한다. 화면 시연으로 ${Math.round(T.demo * 100)}%까지는 대신할 수 있다.`}</small>
+      <h3 style="margin:8px 0 4px">학생 고르기 <small>${selStudents.length}/${cap}명 — 많을수록 조금씩 느려진다</small></h3>
+      <div class="stulist">${cands.map((p) => { const on = selStudents.includes(p.id); const a = E.ageOf(S, p); return `<button class="stu-pick ${on ? 'on' : ''}" data-tsel="${p.id}" ${!on && selStudents.length >= cap ? 'disabled' : ''}><b>${on ? '☑' : '☐'} ${esc(p.name)}</b> <small>${a}세 ${esc(p.role)} · 재능 ${E.aptOf(S, p).toFixed(1)}${a < 14 ? ' · 어려서 실습은 커서' : ''}</small> ${traitTag(p)}</button>`; }).join('')}</div>
+      <div class="row" style="margin-top:6px"><button class="pri" data-act="lesson" ${canAp(E.COST.lesson) && S.trust >= 25 && selStudents.length ? '' : 'disabled'}>설명 문장 만들기 ${apTxt(E.COST.lesson)}</button></div></div>`;
+    return h;
+  }
+  function teachWordCard() {
+    const ws = Object.keys(S.coined);
+    if (!ws.length) return '';
+    const ppl = S.people.filter((p) => E.ageOf(S, p) >= 3 && ws.some((c) => !p.coined.includes(c)));
+    if (!ppl.length) return '';
+    if (!ppl.some((p) => p.id === selWordP)) selWordP = ppl[0].id;
+    const p = ppl.find((x) => x.id === selWordP);
+    const left = ws.filter((c) => !p.coined.includes(c));
+    if (!left.includes(selWordC)) selWordC = left[0];
+    return `<div class="card"><h4><span>💬 새 말 가르치기</span><small>한 사람에게 콕 집어 ${apTxt(E.COST.teachWord)}</small></h4>
+      <div class="row"><select id="sel-wp" aria-label="누구에게">${ppl.map((q) => `<option value="${q.id}" ${q.id === selWordP ? 'selected' : ''}>${esc(q.name)} (${E.ageOf(S, q)}세, 모르는 말 ${ws.filter((c) => !q.coined.includes(c)).length})</option>`).join('')}</select>
+      <select id="sel-wc" aria-label="어떤 말">${left.map((c) => `<option value="${c}" ${c === selWordC ? 'selected' : ''}>${C(c).emoji} ${esc(S.coined[c].word)} = ${esc(C(c).ko)}</option>`).join('')}</select>
+      <button data-act="teachWord" ${canAp(E.COST.teachWord) ? '' : 'disabled'}>가르치기 ${apTxt(E.COST.teachWord)}</button></div>
+      <small>수업이 “새 말을 모른다”며 막혔다면 그 학생에게 바로 가르치자. 이야기꾼은 배운 말을 두 사람에게 옮긴다.</small></div>`;
   }
   function renderAct() {
     let h = missionsHtml();
@@ -186,26 +278,13 @@
     if (!selTalk || !S.people.some((p) => p.id === selTalk)) selTalk = S.people.length ? S.people[0].id : null;
     h += `<div class="card"><h4><span>👂 말 듣기</span><small>들은 문장은 ‘들은 말’에 쌓인다</small></h4>
       <div class="row"><button data-act="observe" ${canAp(E.COST.observe) ? '' : 'disabled'}>👂 관찰 ${apTxt(E.COST.observe)}</button><small>일상 대화 두 마디를 엿듣는다</small></div>
-      <div class="row"><select id="sel-pic" aria-label="보여줄 그림">${E.PIC_IDS.map((c) => `<option value="${c}" ${c === selPic ? 'selected' : ''}>${C(c).emoji} ${esc(C(c).ko)}</option>`).join('')}</select><button data-act="picture" ${canAp(E.COST.picture) ? '' : 'disabled'}>🖼️ 그림 ${apTxt(E.COST.picture)}</button></div>
-      <small>그림을 보면 그들은 그 이름을 외친다. 다만 엉뚱한 것을 가리킬 때도 있다.</small>
+      <div class="row"><select id="sel-pic" aria-label="보여줄 그림">${E.PIC_IDS.map((c) => `<option value="${c}" ${c === selPic ? 'selected' : ''}>${C(c).emoji} ${esc(C(c).ko)}</option>`).join('')}</select><button data-act="picture" ${canAp(E.COST.picture) && S.picTurn !== S.turn ? '' : 'disabled'}>🖼️ 그림 ${apTxt(E.COST.picture)}</button></div>
+      <small>${S.picTurn === S.turn ? '🔋 이번 턴엔 이미 그림을 띄웠다 — 화면을 밝히는 데 전력이 많이 든다.' : '그림은 턴당 한 번, 전력을 많이 쓴다. 그들은 그 이름을 외치지만 엉뚱한 것을 가리킬 때도 있다.'}</small>
       ${S.people.length ? `<div class="row" style="margin-top:4px"><select id="sel-talk" aria-label="대화 상대">${personOpts(selTalk)}</select><button data-act="talk" ${canAp(E.COST.talk) ? '' : 'disabled'}>💬 대화 ${apTxt(E.COST.talk)}</button></div><small>대화하면 신뢰가 쌓이고, 상대는 당신이 만든 새 말을 익힌다.</small>` : ''}</div>`;
-    if (S.lesson) h += progCard('lesson');
-    else {
-      const teach = E.TECHS.filter((t) => E.canTeach(S, t.id).ok);
-      if (!teach.some((t) => t.id === selTech)) selTech = teach.length ? teach[0].id : null;
-      if (!selStudent || !S.people.some((p) => p.id === selStudent && E.ageOf(S, p) >= 6)) { const best = S.people.filter((p) => E.ageOf(S, p) >= 6).sort((a, b) => E.aptOf(S, b) - E.aptOf(S, a))[0]; selStudent = best ? best.id : null; }
-      h += `<div class="card"><h4><span>📚 가르치기</span><small>신뢰 25 필요</small></h4>`;
-      if (!teach.length) h += '<div class="empty">지금 가르칠 수 있는 지식이 없다. 지식 탭에서 조건을 보자.</div>';
-      else {
-        const T = E.TECH[selTech];
-        h += `<div class="row"><select id="sel-tech" aria-label="가르칠 지식">${teach.map((t) => `<option value="${t.id}" ${t.id === selTech ? 'selected' : ''}>${esc(t.n)}</option>`).join('')}</select><select id="sel-student" aria-label="학생">${personOpts(selStudent, 6)}</select></div>
-          <div class="desc">${esc(T.d)}</div><div class="chips">${T.c.map((c) => cchip('home', c)).join('')}</div>
-          <small>이 뜻을 그들의 말로 설명해야 한다. 화면 시연으로 ${Math.round(T.demo * 100)}%까지는 대신할 수 있다.</small>
-          <div class="row" style="margin-top:4px"><button class="pri" data-act="lesson" ${canAp(E.COST.lesson) && S.trust >= 25 ? '' : 'disabled'}>설명 문장 만들기 ${apTxt(E.COST.lesson)}</button></div>`;
-      }
-      h += '</div>';
-    }
-    if (S.coin) h += progCard('coin');
+    for (const L of S.lessons) h += lessonCard(L);
+    h += newLessonCard();
+    h += teachWordCard();
+    if (S.coin) h += coinCard();
     else {
       const coins = E.COINED_IDS.filter((c) => !S.coined[c]);
       if (coins.length) {
@@ -267,7 +346,7 @@
 
   // ---------- 탭: 지식 ----------
   function renderTech() {
-    let h = '<p class="hint">지식은 한 사람에게 설명해(수업) → 그가 직접 해봐야(실습) → 부족에 정착한다. 정착한 지식은 사람에게서 사람으로 퍼진다. 아는 사람이 모두 죽으면 사라진다.</p>';
+    let h = '<p class="hint">지식은 학생들에게 설명해(수업) → 그가 직접 해봐야(실습) → 부족에 정착한다. 정착한 지식은 사람에게서 사람으로 퍼진다. 아는 사람이 모두 죽으면 사라진다.</p>';
     let curEra = -1;
     for (const T of E.TECHS) {
       if (T.start) continue;
@@ -283,7 +362,7 @@
       let badge = '';
       if (st.st === 'est') badge = `<span class="badge est">정착 · ${k}/${Math.max(1, Math.round(T.share * S.pop))}명</span>`;
       else if (st.st === 'prac') badge = `<span class="badge prac">실습 ${Math.round(st.pprog * 100)}%</span>`;
-      else if (S.lesson && S.lesson.tid === T.id) badge = `<span class="badge lesson">수업 ${Math.round(S.lesson.prog * 100)}%</span>`;
+      else if (E.inLesson(S, T.id)) { const L = S.lessons.find((x) => x.tid === T.id); badge = `<span class="badge lesson">수업 ${Math.round(Math.max(0, ...L.students.map((x) => x.prog)) * 100)}%</span>`; }
       else if (st.st === 'lost') badge = '<span class="badge lost">소실</span>';
       else if (st.st === 'dormant') badge = '<span class="badge dormant">기록 속에 잠듦</span>';
       const locked = !preOk && st.st !== 'est';
@@ -297,27 +376,59 @@
         if (st.saved) notes.push(`진도 ${Math.round(st.saved * 100)}%에서 시작`);
         if (st.st === 'lost') notes.push('옛이야기의 조각이 남아 수업이 빠르다');
         h += `<small>${esc(notes.join(' · '))}</small>`;
-        if ((st.st === 'none' || st.st === 'lost') && can.ok && !S.lesson) h += `<div class="row" style="margin-top:4px"><button class="pri" data-teach="${T.id}">이 지식 가르치기 →</button></div>`;
+        if ((st.st === 'none' || st.st === 'lost') && can.ok && S.lessons.length < E.lessonCap(S)) h += `<div class="row" style="margin-top:4px"><button class="pri" data-teach="${T.id}">이 지식 가르치기 →</button></div>`;
         if (st.st === 'prac' && st.why) h += `<div class="why">⏳ ${esc(st.why)}</div>`;
       }
+      if (st.st === 'est' || st.st === 'prac') { const kn = S.people.filter((p) => p.knows.includes(T.id)).map((p) => p.name); h += `<small>이름 아는 사람 중 아는 이: ${kn.length ? esc(kn.slice(0, 6).join(', ')) + (kn.length > 6 ? ` 외 ${kn.length - 6}명` : '') : '없음'}</small>`; if (can.ok && S.lessons.length < E.lessonCap(S)) h += `<div class="row" style="margin-top:4px"><button data-teach="${T.id}">↻ 모르는 사람에게 가르치기 →</button></div>`; }
       h += '</div>';
     }
     const box = $('#tab-tech'); const sc = box.scrollTop; box.innerHTML = h; box.scrollTop = sc;
   }
 
+  // ---------- 탭: 건설 ----------
+  function effTxt(eff) {
+    const N = { spoil: '부패 감소', health: '건강', drought: '가뭄 대비', retain: '지식 보존', adopt: '말·지식 확산', prac: '실습 속도', farm: '농사', hunt: '사냥', repairPlus: '수리량 +5', defense: '방어', gather: '채집', teach: '가르침', classPlus: '학생 수', lessonPlus: '동시 수업', research: '자율 연구', disease: '병 저항', winter: '겨울나기', cap: '땅의 수용력' };
+    return Object.entries(eff).map(([k, v]) => `${N[k] || k}${typeof v === 'number' && !['classPlus', 'lessonPlus', 'repairPlus', 'defense'].includes(k) ? ` +${Math.round(v * 100)}%` : typeof v === 'number' && k !== 'repairPlus' && k !== 'defense' ? ` +${v}` : ''}`).join(' · ');
+  }
+  function projBar(P) { const D = P.kind === 'h' ? E.HOUSES[P.id] : E.BLD[P.id]; return `<div class="row sp"><span>${D.icon} ${esc(D.n)} <small>짓는 중 · 이해도 ${Math.round(P.rate * 100)}%</small></span><small>${Math.round(P.prog * 100)}%</small></div><div class="prog p2"><i style="width:${Math.min(100, P.prog * 100)}%"></i></div>`; }
+  function preTxt(pre) { return pre.map((x) => (E.TECH[x] ? (S.techs[x].st === 'est' ? '✔' : '✖') + E.TECH[x].n : (S.built[x] ? '✔' : '✖') + E.BLD[x].n)).join(' '); }
+  function renderBld() {
+    const v = E.buildView(S);
+    let h = `<p class="hint">건물과 집은 말로 설명해야 생긴다. 무엇을 지을지 그들의 말로 전하면 장인들이 짓기 시작한다 (전달률 40% 이상). 짓는 속도는 장인 노동과 인구에 달렸다. 동시에 ${v.cap}개까지.</p>`;
+    if (S.projects.length) h += `<div class="card"><h4><span>🏗️ 공사 중</span><small>${v.n}/${v.cap}</small></h4>${S.projects.map(projBar).join('')}</div>`;
+    const H0 = E.HOUSES[S.house];
+    h += `<div class="card"><h4><span>${H0.icon} 지금의 집: ${esc(H0.n)}</span><small>${S.house + 1}/${E.HOUSES.length}단계</small></h4><div class="desc">${esc(H0.d)}</div>`;
+    if (v.next) {
+      const N = E.HOUSES[v.next.id];
+      h += `<h3 style="margin:8px 0 4px">다음 단계: ${N.icon} ${esc(N.n)}</h3><div class="desc">${esc(N.d)}</div><div class="chips">${N.c.map((c) => cchip('home', c)).join('')}</div><small>${esc(effTxt(N.eff))} · 선행: ${preTxt(N.pre)} · 약 ${N.days}일</small>`;
+      if (v.next.proj) h += '<div class="empty">짓는 중</div>';
+      else h += `${v.next.chk.ok ? '' : `<div class="why">${esc(v.next.chk.msg)}</div>`}<div class="row" style="margin-top:4px"><button class="pri" data-bld="h:${v.next.id}" ${v.next.chk.ok && canAp(E.COST.build) && v.n < v.cap ? '' : 'disabled'}>집 짓는 법 설명하기 ${apTxt(E.COST.build)}</button></div>`;
+    } else h += '<div class="empty">더 발전할 집이 없다.</div>';
+    h += '</div>';
+    const done = v.list.filter((b) => b.built), open = v.list.filter((b) => !b.built);
+    if (done.length) h += `<div class="card"><h4><span>🏛️ 세운 건물</span><small>${done.length}/${v.list.length}</small></h4>${done.map((b) => `<div class="row sp"><span>${b.icon} ${esc(b.n)}</span><small>${esc(effTxt(b.eff))}</small></div>`).join('')}</div>`;
+    for (const b of open) {
+      const avail = b.chk.ok;
+      h += `<div class="card tech ${avail || b.proj ? '' : 'locked'}"><h4><span>${b.icon} ${esc(b.n)}</span>${b.proj ? `<span class="badge prac">공사 ${Math.round(b.proj.prog * 100)}%</span>` : ''}</h4><div class="desc">${esc(b.d)}</div>
+        <div class="chips">${b.c.map((c) => cchip('home', c)).join('')}</div><small>${esc(effTxt(b.eff))} · 선행: ${preTxt(b.pre)} · 약 ${b.days}일</small>
+        ${!b.proj ? `<div class="row" style="margin-top:4px"><button class="pri" data-bld="b:${b.id}" ${avail && canAp(E.COST.build) && v.n < v.cap ? '' : 'disabled'}>지을 것을 설명하기 ${apTxt(E.COST.build)}</button>${avail ? '' : `<small>${esc(b.chk.msg)}</small>`}</div>` : ''}</div>`;
+    }
+    const box = $('#tab-bld'); const sc = box.scrollTop; box.innerHTML = h; box.scrollTop = sc;
+  }
+
   // ---------- 탭: 부족민 ----------
   function renderPpl() {
-    let h = '<p class="hint">당신이 이름을 아는 사람들. 이들이 죽으면 이들의 앎도 함께 사라질 수 있다.</p>';
+    let h = `<p class="hint">당신이 이름을 아는 사람 ${S.people.length}명 (부족 ${S.pop}명 · 인구가 늘면 최대 ${E.namedCap(S)}명까지). 이들이 죽으면 이들의 앎도 함께 사라질 수 있다. 성격은 배우는 속도, 실습, 수명, 신뢰를 바꾼다.</p>`;
     h += S.people.slice().sort((a, b) => (a.role === '족장' ? -1 : b.role === '족장' ? 1 : E.ageOf(S, b) - E.ageOf(S, a))).map((p) => {
       const kn = p.knows.filter((k) => !E.TECH[k].start).map((k) => E.TECH[k].n);
       const a = E.ageOf(S, p);
-      const busy = S.lesson && S.lesson.pid === p.id ? '📚 수업 중' : S.coin && S.coin.pid === p.id ? '🧩 정의 중' : '';
+      const Lp = E.studying(S, p.id); const busy = Lp ? `📚 ${E.TECH[Lp.tid].n} 수업 중` : S.coin && S.coin.pid === p.id ? '🧩 정의 중' : '';
       return `<div class="card pp"><div><div class="nm">${esc(p.name)} <small>${p.role}${p.tag === 'prodigy' ? ' 🌟' : ''} ${busy}</small></div>
         <div class="meta">${a}세 ${p.sex === 'f' ? '여' : '남'} · 재능 <span class="stars">${stars(E.aptOf(S, p))}</span> · 신뢰 ${Math.round(p.trust)}${a > 55 ? ' · ⌛ 노쇠' : ''}</div>
-        <div class="meta">성격: ${esc(p.trait)}${E.TRAIT_DESC[p.trait] ? ` — ${esc(E.TRAIT_DESC[p.trait])}` : ''}</div>
+        ${p.traits.map((t) => `<div class="meta"><span class="trait">${esc(t)}</span> ${esc(E.TRAIT_DESC[t] || '')}</div>`).join('')}
         ${kn.length ? `<div class="meta">아는 것: ${esc(kn.join(', '))}</div>` : ''}
         ${p.coined.length ? `<div class="meta">새 말: ${p.coined.map((c) => C(c).emoji).join(' ')}</div>` : ''}</div>
-        <div class="row" style="flex-direction:column;align-items:stretch"><button data-talk="${p.id}" ${canAp(E.COST.talk) ? '' : 'disabled'}>💬 대화 ${apTxt(E.COST.talk)}</button>${a >= 6 ? `<button data-pick="${p.id}" class="${selStudent === p.id ? 'on' : ''}">학생으로</button>` : ''}</div></div>`;
+        <div class="row" style="flex-direction:column;align-items:stretch"><button data-talk="${p.id}" ${canAp(E.COST.talk) ? '' : 'disabled'}>💬 대화 ${apTxt(E.COST.talk)}</button>${a >= 6 && !Lp ? `<button data-pick="${p.id}" class="${selStudents.includes(p.id) ? 'on' : ''}">${selStudents.includes(p.id) ? '☑ 학생' : '학생으로'}</button>` : ''}</div></div>`;
     }).join('');
     $('#tab-ppl').innerHTML = h;
   }
@@ -333,6 +444,8 @@
       <span>확인한 단어 / 만든 말</span><b>${E.okCount(S)} / ${Object.keys(S.coined).length}</b>
       <span>해독한 문장 / 틀린 시도</span><b>${st.solved} / ${st.wrongTries}</b>
       <span>마친 수업 / 실습 실패</span><b>${st.lessons} / ${st.fails}</b>
+      <span>건물 / 집</span><b>${Object.keys(S.built).length} / ${E.HOUSES[S.house].n}</b>
+      <span>이 언어</span><b>${esc(E.GRAM_OPTS.order.find((o) => o[0] === S.langs.home.order) && S.missions.order != null ? E.GRAM_OPTS.order.find((o) => o[0] === S.langs.home.order)[1] : '어순 미확인')}</b>
       <span>사라진 지식</span><b>${st.lost}</b>
       <span>막아낸 재난</span><b>${st.prophecies}</b>
     </div></div>`;
@@ -347,8 +460,8 @@
 
   function renderRight() {
     document.querySelectorAll('#rtabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
-    for (const k of ['act', 'lex', 'tech', 'ppl', 'chr']) $(`#tab-${k}`).classList.toggle('hidden', k !== tab);
-    if (tab === 'act') renderAct(); else if (tab === 'lex') renderLex(); else if (tab === 'tech') renderTech(); else if (tab === 'ppl') renderPpl(); else renderChr();
+    for (const k of ['act', 'lex', 'tech', 'bld', 'ppl', 'chr']) $(`#tab-${k}`).classList.toggle('hidden', k !== tab);
+    if (tab === 'act') renderAct(); else if (tab === 'lex') renderLex(); else if (tab === 'tech') renderTech(); else if (tab === 'bld') renderBld(); else if (tab === 'ppl') renderPpl(); else renderChr();
   }
   function renderAll() {
     renderTop(); renderCenter(); renderOmens(); renderLabor(); renderRight();
@@ -378,8 +491,9 @@
     el.classList.remove('hidden');
     const card = el.querySelector('.card');
     const sc = card ? card.scrollTop : 0;
-    const h = sheet.kind === 'word' ? wordSheet() : sheet.kind === 'compose' ? composeSheet() : resultSheet();
+    const h = sheet.kind === 'word' ? wordSheet() : sheet.kind === 'compose' ? composeSheet() : sheet.kind === 'slots' ? slotsSheet() : resultSheet();
     el.innerHTML = `<div class="card" role="dialog" aria-modal="true">${h}</div>`;
+    if (sheet.kind === 'word') applyFilter();
     if (sheet.keepScroll) el.querySelector('.card').scrollTop = sc;
     sheet.keepScroll = false;
   }
@@ -394,14 +508,19 @@
       <div class="row">내 노트: ${n ? `<b>${C(n.c).emoji} ${esc(C(n.c).ko)}</b> ${n.ok ? '<span class="badge est">✓ 확인됨</span>' : '<span class="badge prac">짐작</span>'}` : '<span class="empty">아직 모른다</span>'}</div>`;
     if (sheet.msg) h += `<div class="msg ${sheet.msg.cls}">${esc(sheet.msg.t)}</div>`;
     h += `<h3>이 말이 들린 문장 (${sc.length})</h3><div class="corp">${sc.slice(0, 8).map((s) => sceneHtml(s, w)).join('')}</div>`;
-    h += '<h3>뜻 고르기</h3>';
+    h += `<h3>뜻 고르기 <small>${choices.length}개</small></h3><input id="pick-q" class="pick-q" type="search" placeholder="🔎 뜻 찾기 (예: 물, 먹다, 큰)" value="${esc(sheet.filter || '')}" aria-label="뜻 찾기">`;
     for (const [gn, f] of GROUPS) {
       const cs = choices.filter(f); if (!cs.length) continue;
-      h += `<div class="pick-h">${gn}</div><div class="pick">${cs.map((c) => `<button data-setc="${c}" class="${n && n.c === c ? 'on' : ''} ${owner[c] ? 'taken' : ''}" title="${owner[c] ? `이미 “${esc(owner[c].join(', '))}”에 적은 뜻` : ''}">${C(c).emoji} ${esc(C(c).ko)}${owner[c] ? `<i>${esc(owner[c][0])}</i>` : ''}</button>`).join('')}</div>`;
+      h += `<div class="pick-h">${gn}</div><div class="pick">${cs.map((c) => `<button data-k="${esc(C(c).ko + ' ' + C(c).emoji + ' ' + c)}" data-setc="${c}" class="${n && n.c === c ? 'on' : ''} ${owner[c] ? 'taken' : ''}" title="${owner[c] ? `이미 “${esc(owner[c].join(', '))}”에 적은 뜻` : ''}">${C(c).emoji} ${esc(C(c).ko)}${owner[c] ? `<i>${esc(owner[c][0])}</i>` : ''}</button>`).join('')}</div>`;
     }
     const next = nextUnknown();
     h += `<div class="row sheet-foot">${n ? '<button data-act="clearNote">지우기</button>' : ''}${next ? `<button data-act="nextWord">다음 모르는 말 → <i>${esc(next.w)}</i></button>` : ''}<span style="flex:1"></span><button class="pri" data-act="closeSheet">닫기</button></div>`;
     return h;
+  }
+  function applyFilter() {
+    const q = (sheet.filter || '').trim().toLowerCase();
+    document.querySelectorAll('#sheet [data-setc]').forEach((b) => { b.style.display = !q || b.dataset.k.toLowerCase().includes(q) ? '' : 'none'; });
+    document.querySelectorAll('#sheet .pick').forEach((g) => { const any = [...g.children].some((b) => b.style.display !== 'none'); g.style.display = any ? '' : 'none'; if (g.previousElementSibling) g.previousElementSibling.style.display = any ? '' : 'none'; });
   }
   function nextUnknown() {
     const lang = sheet.lang, N = S.notes[lang];
@@ -499,7 +618,13 @@
     if (d.choice != null && !sheet) { onChoice(+d.choice); return; }
     if (b.id === 'btn-end') { endTurn(); return; }
     if (b.id === 'btn-help') { showHelp(); return; }
-    if (b.id === 'btn-new') { if (d.armed) { delete d.armed; b.textContent = '새 게임'; newGame(); } else { d.armed = 1; b.textContent = '정말? 한 번 더 누르기'; setTimeout(() => { delete b.dataset.armed; b.textContent = '새 게임'; }, 3000); } return; }
+    if (b.id === 'btn-new' || b.id === 'btn-reset') {
+      const lab = b.id === 'btn-new' ? '새 게임' : '초기화';
+      if (d.armed) { delete d.armed; b.textContent = lab; b.classList.remove('warn'); if (b.id === 'btn-new') newGame(); else resetAll(); }
+      else { d.armed = 1; b.classList.add('warn'); b.textContent = b.id === 'btn-new' ? `슬롯 ${slot}을 새 게임으로? 한 번 더` : '모든 저장 삭제? 한 번 더'; setTimeout(() => { delete b.dataset.armed; b.classList.remove('warn'); b.textContent = lab; }, 3000); }
+      return;
+    }
+    if (b.id === 'btn-slots') { if (running) return; sheet = { kind: 'slots' }; renderSheet(); return; }
     if (b.id === 'help-close') { delete $('#modal').dataset.help; $('#modal').classList.add('hidden'); if (S.modal.length) showModal(); return; }
     if (sheet && b.closest('#sheet')) {
       if (d.setc) {
@@ -510,6 +635,14 @@
       if (d.act === 'clearNote') { E.setNote(S, sheet.lang, sheet.w, null); sheet.msg = { cls: '', t: '지웠다.' }; save(); renderSheet(); return; }
       if (d.act === 'nextWord') { const nx = nextUnknown(); if (nx) openWord(sheet.lang, nx.w, nx.scene); return; }
       if (d.act === 'closeSheet') { closeSheet(); return; }
+      if (sheet.kind === 'slots') {
+        const arm = (k, fn) => { if (sheet.armed === k) { sheet.armed = null; fn(); } else { sheet.armed = k; renderSheet(); } };
+        if (d.slotLoad) { loadSlot(+d.slotLoad); return; }
+        if (d.slotNew) { arm('n' + d.slotNew, () => { slot = +d.slotNew; newGame(); }); return; }
+        if (d.slotDel) { arm('d' + d.slotDel, () => { ls.del(KEY(+d.slotDel)); ls.del(META(+d.slotDel)); renderSheet(); }); return; }
+        if (d.act === 'resetAll') { arm('reset', () => resetAll()); return; }
+        return;
+      }
       if (d.add) { sheet.words.push(d.add); sheet.keepScroll = true; renderSheet(); return; }
       if (d.rm != null) { sheet.words.splice(+d.rm, 1); sheet.keepScroll = true; renderSheet(); return; }
       if (d.mv) { const [i, k] = d.mv.split(':').map(Number); const j = i + k; if (j >= 0 && j < sheet.words.length) [sheet.words[i], sheet.words[j]] = [sheet.words[j], sheet.words[i]]; sheet.keepScroll = true; renderSheet(); return; }
@@ -523,17 +656,22 @@
     if (d.camp) { const I = E.CAMP_SAY[d.camp]; openCompose({ title: `🏕️ 이방인에게: ${I.n}`, lang: 'nb', cs: I.cs, cost: E.COST.camp, submit: (w) => E.campSpeak(S, d.camp, w) }); return; }
     if (d.probe) { act(E.probe(S, +d.probe)); return; }
     if (d.talk) { act(E.talk(S, +d.talk)); return; }
-    if (d.pick) { selStudent = +d.pick; tab = 'act'; renderRight(); return; }
+    if (d.pick) { const id = +d.pick; selStudent = id; selStudents = selStudents.includes(id) ? selStudents.filter((x) => x !== id) : selStudents.concat([id]); renderRight(); return; }
+    if (d.tsel) { const id = +d.tsel; selStudents = selStudents.includes(id) ? selStudents.filter((x) => x !== id) : selStudents.concat([id]).slice(0, E.classCap(S)); renderAct(); return; }
+    if (d.tw) { const [pid, c] = d.tw.split(':'); act(E.teachWord(S, +pid, c)); return; }
+    if (d.relesson) { const L = S.lessons.find((x) => x.id === +d.relesson); if (!L) return; const T = E.TECH[L.tid]; openCompose({ title: `📚 ${T.n} 다시 설명하기`, lang: 'home', cs: T.c, cost: E.COST.reexplain, submit: (w) => E.reexplain(S, L.id, w) }); return; }
+    if (d.addstu) { const sel = $(`#sel-add-${d.addstu}`); if (sel) act(E.addStudent(S, +d.addstu, +sel.value)); return; }
+    if (d.stoplesson) { act(E.cancelLesson(S, +d.stoplesson)); return; }
+    if (d.bld) { const [k, id] = d.bld.split(':'); const kind = k; const key = kind === 'h' ? +id : id; const Dd = kind === 'h' ? E.HOUSES[key] : E.BLD[key]; openCompose({ title: `${Dd.icon} ${Dd.n} 짓자고 설명하기`, desc: Dd.d, lang: 'home', cs: Dd.c, cost: E.COST.build, submitLabel: '설명하기', submit: (w) => { const r = E.startBuild(S, kind, key, w); if (r.res) { r.after = r.ok ? '그들은 고개를 끄덕이며 재료를 모으러 흩어졌다.' : '그들은 서로 얼굴만 쳐다볼 뿐이다. 단어나 어순을 고쳐 다시 설명해 보자.'; return Object.assign({}, r, { ok: true }); } return r; } }); return; }
     if (d.teach) { selTech = d.teach; tab = 'act'; renderRight(); return; }
     switch (d.act) {
       case 'observe': ctab = 'feed'; feedFilter = 'open'; act(E.observe(S)); break;
       case 'picture': ctab = 'feed'; feedFilter = 'open'; act(E.showPicture(S, selPic)); break;
       case 'talk': ctab = 'feed'; if (selTalk) act(E.talk(S, selTalk)); break;
-      case 'lesson': { const T = E.TECH[selTech]; const p = S.people.find((x) => x.id === selStudent); if (!T || !p) return; openCompose({ title: `📚 ${p.name}에게 ${T.n} 설명하기`, desc: T.d, lang: 'home', cs: T.c, cost: E.COST.lesson, who: p.name, submitLabel: '수업 시작', submit: (w) => E.startLesson(S, T.id, p.id, w) }); break; }
-      case 'reLesson': { const T = E.TECH[S.lesson.tid]; openCompose({ title: `📚 ${T.n} 다시 설명하기`, lang: 'home', cs: T.c, cost: E.COST.reexplain, submit: (w) => E.reexplain(S, w) }); break; }
+      case 'lesson': { const T = E.TECH[selTech]; const ps = selStudents.map((id) => S.people.find((x) => x.id === id)).filter(Boolean); if (!T || !ps.length) return; const ids = ps.map((p) => p.id); openCompose({ title: `📚 ${ps.map((p) => p.name).join(', ')}에게 ${T.n} 설명하기`, desc: T.d, lang: 'home', cs: T.c, cost: E.COST.lesson, who: ps.length > 1 ? '학생들' : ps[0].name, submitLabel: '수업 시작', submit: (w) => { const r = E.startLesson(S, T.id, ids, w); if (r.ok) selStudents = []; return r; } }); break; }
+      case 'teachWord': if (selWordP && selWordC) act(E.teachWord(S, selWordP, selWordC)); break;
       case 'coin': { const K = C(selCoin); const p = S.people.find((x) => x.id === selStudent); if (!p) return; openCompose({ title: `🧩 ${p.name}에게 '${K.ko}' 정의하기`, desc: `“${K.idea}”`, lang: 'home', cs: K.parts, cost: E.COST.coin, who: p.name, submitLabel: '정의 시작', submit: (w) => E.startCoin(S, selCoin, p.id, w) }); break; }
       case 'reCoin': { const K = C(S.coin.cid); openCompose({ title: `🧩 '${K.ko}' 다시 설명하기`, lang: 'home', cs: K.parts, cost: E.COST.reexplain, submit: (w) => E.reexplainCoin(S, w) }); break; }
-      case 'cancelLesson': E.cancelLesson(S); act(); break;
       case 'cancelCoin': E.cancelCoin(S); act(); break;
       case 'miracle': act(E.miracle(S)); break;
       case 'repair': act(E.repair(S)); break;
@@ -554,15 +692,17 @@
     const t = e.target;
     if (t.id === 'sel-pic') selPic = t.value;
     else if (t.id === 'sel-talk') selTalk = +t.value;
-    else if (t.id === 'sel-tech') { selTech = t.value; renderAct(); }
+    else if (t.id === 'sel-tech') { selTech = t.value; selStudents = []; renderAct(); }
+    else if (t.id === 'sel-wp') { selWordP = +t.value; selWordC = null; renderAct(); }
+    else if (t.id === 'sel-wc') selWordC = t.value;
     else if (t.id === 'sel-student' || t.id === 'sel-student2') selStudent = +t.value;
     else if (t.id === 'sel-coin') { selCoin = t.value; renderAct(); }
     else if (t.dataset.gram) { E.setGram(S, S.langs[noteLang] ? noteLang : 'home', t.dataset.gram, t.value); flushNotice(); save(); renderLex(); renderTop(); }
   });
-  document.addEventListener('input', (e) => { const t = e.target; if (t.dataset.lab) { E.setTarget(S, t.dataset.lab, t.value / 100); renderLabor(); } });
+  document.addEventListener('input', (e) => { const t = e.target; if (t.id === 'pick-q' && sheet) { sheet.filter = t.value; applyFilter(); return; } if (t.dataset.lab) { E.setTarget(S, t.dataset.lab, t.value / 100); renderLabor(); } });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && sheet) { closeSheet(); return; }
-    if ((e.key === 'n' || e.key === 'N') && !sheet && !S.modal.length && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) endTurn();
+    if ((e.key === 'n' || e.key === 'N') && !sheet && !/INPUT/.test(document.activeElement.tagName) && !S.modal.length && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) endTurn();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
@@ -577,9 +717,13 @@
       '② 문법 노트 — 어순, 꾸미는 말의 위치, 부정어, 물음 표지. 해독한 문장으로 맞는지 검증됩니다. 문장을 조립할 때 이 노트대로 단어가 놓입니다.',
       '③ 말하기 — 경고·수업·설득은 모두 그들의 말로 문장을 만들어 말해야 합니다. 틀린 단어를 쓰면 그들이 엉뚱한 것을 떠올리고, 어순이 틀리면 고개를 갸웃합니다. 그 반응이 다음 해독의 단서입니다.',
       '④ 새 개념 — 수, 계절, 세균, 금속은 그들의 말에 없습니다. 아는 말을 엮어 정의하면 새 단어가 생기고, 대화를 통해 사람들에게 퍼집니다.',
-      '⑤ 턴 — 턴마다 태양 전지로 ⚡에너지가 찹니다. 다 쓰면 ‘다음 계절’을 누르세요. 시대가 갈수록 한 턴이 반년, 1년, 몇 년으로 길어집니다. 수업·정의는 진행 중인 동안 턴마다 ⚡1을 씁니다.',
+      '⑤ 턴 — 턴마다 태양 전지로 ⚡에너지가 찹니다. 그림은 ⚡3에 턴당 한 번뿐입니다. 다 쓰면 ‘다음 계절’을 누르세요. 시대가 갈수록 한 턴이 반년, 1년, 몇 년으로 길어집니다. 수업·정의는 진행 중인 동안 턴마다 ⚡1을 씁니다.',
       '⑥ 지식은 사람 안에 있다 — 아는 사람이 모두 죽으면 사라집니다. 수업 → 실습 → 정착.',
-      '⑦ 이야기와 이방인 — 가을·겨울 밤엔 부족의 옛이야기가 들립니다. 다 해독하면 보상이 있습니다. 강 건너 이방인은 전혀 다른 말을 씁니다.',
+      '⑦ 수업과 학생 — 인구가 늘수록 한 수업에 여러 학생을, 여러 수업을 동시에 열 수 있습니다. 이미 부족이 아는 지식도 아직 모르는 사람(특히 아이)에게 다시 가르칠 수 있고, 그땐 직접 보여줄 수 있어 빠릅니다. 새 말은 한 사람에게 콕 집어 가르칠 수도 있습니다.',
+      '⑧ 건설 — 집과 건물(우물, 대장간, 학교…)은 무엇을 지을지 그들의 말로 설명해야 생깁니다. 집은 한 단계씩 발전합니다.',
+      '⑨ 성격 — 호기심·총명은 빨리 배우고, 고집은 느리지만 실습에 강하며, 이야기꾼은 말을 퍼뜨리고, 튼튼/병약은 수명을, 겁많음·의심은 신뢰를 바꿉니다.',
+      '⑩ 매 게임 다른 언어 — 소리·철자·단어 길이·어순·문법이 게임마다 새로 정해집니다. 저장 슬롯 3개에 서로 다른 세계를 둘 수 있습니다.',
+      '⑪ 이야기와 이방인 — 가을·겨울 밤엔 부족의 옛이야기가 들립니다. 다 해독하면 보상이 있습니다. 강 건너 이방인은 전혀 다른 말을 씁니다.',
       '',
       '목표: 그들이 스스로 컴퓨터를 만들게 하는 것.',
       '단축키: N 다음 턴, Esc 닫기',
@@ -598,6 +742,7 @@
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const s = E.seasonOf(S.day), era = E.era(S), F = E.fx(S);
+    cx.textAlign = 'start';
     const night = running ? Math.max(0, Math.cos(t / 260)) * 0.75 : 0;
     const skyTop = [[120, 180, 230], [90, 160, 230], [150, 170, 200], [170, 185, 200]][s];
     const mix = (c, k) => c.map((v, i) => Math.round(v * (1 - k) + [10, 14, 30][i] * k));
@@ -624,9 +769,11 @@
     for (let i = 0; i < nH; i++) {
       const x = W * (0.08 + hash(i, 4) * 0.72), y = H * (0.52 + hash(i, 5) * 0.2);
       if (Math.abs(x - W * 0.5) < 26 && y > H * 0.55) continue;
-      drawHouse(x, y, era, i, s, night, t);
+      drawHouse(x, y, S.house, i, s, night, t);
     }
-    if (era >= 3) { cx.fillStyle = '#c9b48a'; cx.fillRect(W * 0.62, H * 0.42, 30, 20); cx.fillRect(W * 0.62 + 5, H * 0.38, 20, 6); }
+    const bl = E.BUILDINGS.filter((b) => S.built[b.id]);
+    cx.font = '16px serif'; cx.textAlign = 'center';
+    bl.forEach((b, i) => { cx.fillText(b.icon, W * (0.12 + (i % 7) * 0.1), H * (0.46 + Math.floor(i / 7) * 0.05)); });
     if (F.selfProphecy) { cx.fillStyle = '#ddd'; cx.beginPath(); cx.arc(W * 0.7, H * 0.44, 9, Math.PI, 0); cx.fill(); }
     if (era >= 6) { cx.fillStyle = '#5a4a44'; cx.fillRect(W * 0.32, H * 0.3, 9, 50); smoke(W * 0.32 + 4, H * 0.3, t, 1.4); }
     if (S.techs.radio && S.techs.radio.st === 'est') { cx.strokeStyle = '#bbb'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(W * 0.4, H * 0.48); cx.lineTo(W * 0.42, H * 0.12); cx.lineTo(W * 0.44, H * 0.48); cx.stroke(); cx.fillStyle = (t / 500 | 0) % 2 ? '#f44' : '#600'; cx.beginPath(); cx.arc(W * 0.42, H * 0.12, 3, 0, 7); cx.fill(); }
@@ -634,7 +781,7 @@
     for (let i = 0; i < 3; i++) { cx.fillStyle = ['#ff6a00', '#ffb300', '#ffe680'][i]; const f = 1 + Math.sin(t / 90 + i) * 0.25; cx.beginPath(); cx.ellipse(fx0, fy0 - 4 * i * f, 7 - i * 2, 9 - i * 2 + f * 2, 0, 0, 7); cx.fill(); }
     smoke(fx0, fy0 - 14, t, 0.8);
     const mx = W * 0.5, my = H * 0.74;
-    const glow = 0.25 + S.ap / Math.max(1, E.apCap(S)) * 0.6 + (S.lesson || S.coin ? Math.sin(t / 300) * 0.15 : 0);
+    const glow = 0.25 + S.ap / Math.max(1, E.apCap(S)) * 0.6 + (S.lessons.length || S.coin ? Math.sin(t / 300) * 0.15 : 0);
     const gg = cx.createRadialGradient(mx, my - 26, 2, mx, my - 26, 46);
     gg.addColorStop(0, `rgba(94,230,224,${Math.max(0, glow)})`); gg.addColorStop(1, 'rgba(94,230,224,0)');
     cx.fillStyle = gg; cx.fillRect(mx - 50, my - 80, 100, 100);
@@ -645,30 +792,32 @@
     for (let i = 0; i < nP; i++) {
       const by = H * (0.6 + hash(i, 6) * 0.3), bx = W * (0.1 + hash(i, 7) * 0.75);
       let x = bx + Math.sin(t / (1500 + hash(i, 8) * 2500) + i) * 18, y = by;
-      if (S.lesson && i === 0) { x = mx + 22; y = my - 2; }
-      if (S.coin && i === 1) { x = mx - 22; y = my - 2; }
+      const nst = S.lessons.reduce((a, L) => a + L.students.length, 0);
+      if (i < Math.min(8, nst)) { x = mx + 20 + (i % 4) * 7; y = my - 2 + Math.floor(i / 4) * 8; }
+      if (S.coin && i === 9) { x = mx - 22; y = my - 2; }
       cx.fillStyle = S.plague && S.day < S.plague.until && hash(i, 10) < 0.3 ? '#8a6aa8' : '#3a2a20';
       cx.fillRect(x - 1.5, y - 7, 3, 7); cx.beginPath(); cx.arc(x, y - 9, 2.2, 0, 7); cx.fill();
     }
     if (s === 3) { cx.fillStyle = 'rgba(255,255,255,.85)'; const n = S.harsh && S.day < S.harsh.until ? 120 : 50; for (let i = 0; i < n; i++) { const x = (hash(i, 11) * W + t / (20 + hash(i, 12) * 40)) % W, y = (hash(i, 13) * H + t / (12 + hash(i, 14) * 10)) % H; cx.fillRect(x, y, 2, 2); } }
     if (S.plague && S.day < S.plague.until) { cx.fillStyle = 'rgba(80,40,110,.18)'; cx.fillRect(0, 0, W, H); }
     if (night > 0) { cx.fillStyle = `rgba(5,8,20,${night * 0.55})`; cx.fillRect(0, 0, W, H); }
-    $('#scene-tag').textContent = `${E.SEASONS[s]} · ${E.ERAS[era]} · 집 ${nH}채`;
+    $('#scene-tag').textContent = `${E.SEASONS[s]} · ${E.ERAS[era]} · ${E.HOUSES[S.house].n} ${nH}채${bl.length ? ` · 건물 ${bl.length}` : ''}`;
   }
   function shade(hex, n) { const v = parseInt(hex.slice(1), 16); const c = [v >> 16, (v >> 8) & 255, v & 255].map((x) => Math.max(0, Math.min(255, x + n))); return `rgb(${c})`; }
   function smoke(x, y, t, k) { for (let i = 0; i < 5; i++) { const p = ((t / 1200) + i / 5) % 1; cx.fillStyle = `rgba(200,200,200,${0.35 * (1 - p)})`; cx.beginPath(); cx.arc(x + Math.sin(p * 6 + i) * 4 * k, y - p * 40 * k, 3 + p * 6 * k, 0, 7); cx.fill(); } }
-  function drawHouse(x, y, era, i, s, night, t) {
-    const roofSnow = s === 3;
-    if (era === 0) { cx.fillStyle = '#7a5a3a'; cx.beginPath(); cx.moveTo(x - 9, y); cx.lineTo(x, y - 14); cx.lineTo(x + 9, y); cx.fill(); cx.fillStyle = '#2a1a10'; cx.fillRect(x - 2, y - 5, 4, 5); }
-    else if (era <= 2) { cx.fillStyle = era === 1 ? '#8a6a44' : '#a07850'; cx.beginPath(); cx.ellipse(x, y, 11, 10, 0, Math.PI, 0); cx.fill(); cx.fillStyle = roofSnow ? '#eef' : '#c2a060'; cx.beginPath(); cx.ellipse(x, y - 6, 12, 6, 0, Math.PI, 0); cx.fill(); cx.fillStyle = '#2a1a10'; cx.fillRect(x - 2, y - 6, 4, 6); }
-    else if (era <= 5) { cx.fillStyle = era <= 3 ? '#c9a77a' : '#bfb3a0'; cx.fillRect(x - 10, y - 12, 20, 12); cx.fillStyle = roofSnow ? '#eef' : (era <= 3 ? '#8a6a44' : '#a2483a'); cx.beginPath(); cx.moveTo(x - 12, y - 12); cx.lineTo(x, y - 21); cx.lineTo(x + 12, y - 12); cx.fill(); cx.fillStyle = night > 0.3 ? '#ffd27a' : '#40362c'; cx.fillRect(x - 6, y - 9, 4, 4); }
-    else { const h = era === 6 ? 18 : 22 + (i % 4) * 8; cx.fillStyle = era === 6 ? '#9a5a44' : '#8a96a4'; cx.fillRect(x - 8, y - h, 16, h); cx.fillStyle = night > 0.2 || era === 7 ? '#ffe08a' : '#556'; for (let k = 4; k < h - 2; k += 6) { cx.fillRect(x - 5, y - h + k, 3, 3); cx.fillRect(x + 2, y - h + k, 3, 3); } if (era === 6 && i % 3 === 0) smoke(x + 5, y - h, t, 0.6); }
+  function drawHouse(x, y, tier, i, s, night, t) {
+    const snow = s === 3, lit = night > 0.3;
+    if (tier === 0) { cx.fillStyle = '#7a5a3a'; cx.beginPath(); cx.moveTo(x - 9, y); cx.lineTo(x, y - 14); cx.lineTo(x + 9, y); cx.fill(); cx.fillStyle = '#2a1a10'; cx.fillRect(x - 2, y - 5, 4, 5); }
+    else if (tier === 1) { cx.fillStyle = '#8a6a44'; cx.beginPath(); cx.ellipse(x, y, 11, 10, 0, Math.PI, 0); cx.fill(); cx.fillStyle = snow ? '#eef' : '#c2a060'; cx.beginPath(); cx.ellipse(x, y - 6, 12, 6, 0, Math.PI, 0); cx.fill(); cx.fillStyle = '#2a1a10'; cx.fillRect(x - 2, y - 6, 4, 6); }
+    else if (tier <= 4) { cx.fillStyle = tier === 2 ? '#c9a77a' : tier === 3 ? '#bfb3a0' : '#d8cfc0'; cx.fillRect(x - 10, y - 12, 20, 12); cx.fillStyle = snow ? '#eef' : (tier === 2 ? '#8a6a44' : tier === 3 ? '#6a6058' : '#3d4a5a'); cx.beginPath(); cx.moveTo(x - 13, y - 12); cx.quadraticCurveTo(x, tier === 4 ? y - 24 : y - 21, x + 13, y - 12); cx.fill(); cx.fillStyle = lit ? '#ffd27a' : '#40362c'; cx.fillRect(x - 6, y - 9, 4, 4); }
+    else { const h = tier === 5 ? 18 : 22 + (i % 4) * 8; cx.fillStyle = tier === 5 ? '#9a5a44' : '#8a96a4'; cx.fillRect(x - 8, y - h, 16, h); cx.fillStyle = lit || tier === 6 ? '#ffe08a' : '#556'; for (let k = 4; k < h - 2; k += 6) { cx.fillRect(x - 5, y - h + k, 3, 3); cx.fillRect(x + 2, y - h + k, 3, 3); } if (tier === 5 && i % 3 === 0) smoke(x + 5, y - h, t, 0.6); }
   }
 
   function frame(t) { tickTurn(); drawScene(t); requestAnimationFrame(frame); }
 
   // ---------- 시작 ----------
-  S = load() || E.newGame();
+  S = load();
+  if (!S) { S = E.newGame(); save(); }
   if (!S.inTurn && !S.over) running = true;
   renderAll();
   requestAnimationFrame(frame);

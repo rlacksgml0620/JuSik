@@ -1,5 +1,5 @@
 'use strict';
-// 자동 플레이어로 문명 게임 v2를 끝까지 돌려 보고 진행 속도를 출력한다.
+// 자동 플레이어로 문명 게임 v3를 끝까지 돌려 보고 진행 속도를 출력한다.
 // 봇은 사람처럼 "턴마다 몇 개의 단어만 알아낸다" — 들은 장면에서 정답을 엿보되, 한 턴에 skill개까지만 적는다.
 const E = require('../public/civ/engine.js');
 
@@ -41,15 +41,32 @@ function bot(S, skill) {
     E.campSpeak(S, intent, words(S, E.CAMP_SAY[intent].cs, false, 'nb'));
   }
   const anyone = S.people.filter((p) => E.ageOf(S, p) >= 6).sort((a, b) => E.aptOf(S, b) - E.aptOf(S, a));
-  if (S.lesson && S.lesson.why && S.lesson.stall > 0) {
-    const T = E.TECH[S.lesson.tid];
-    const p = S.people.find((x) => x.id === S.lesson.pid);
-    const miss = T.c.find((c) => !E.CONCEPT[c].native && S.coined[c] && p && !p.coined.includes(c));
-    if (miss && p) E.talk(S, p.id); else E.reexplain(S, words(S, T.c));
+  for (const L of S.lessons.slice()) {
+    if (!L.why) continue;
+    const T = E.TECH[L.tid];
+    // 막힌 학생에게 모르는 새 말을 직접 가르친다
+    let fixed = false;
+    for (const x of L.students) {
+      const p = S.people.find((q) => q.id === x.pid);
+      const miss = p && T.c.find((c) => !E.CONCEPT[c].native && S.coined[c] && !p.coined.includes(c));
+      if (miss && S.ap >= 1) { E.teachWord(S, p.id, miss); fixed = true; }
+    }
+    if (!fixed && L.stall > 0) E.reexplain(S, L.id, words(S, T.c));
   }
-  if (!S.lesson && S.trust >= 25 && anyone.length) {
-    const cands = E.TECHS.filter((t) => E.canTeach(S, t.id).ok && t.c.every((c) => !E.CONCEPT[c].native ? S.coined[c] : true)).sort((a, b) => a.e - b.e || a.days - b.days);
-    if (cands.length) E.startLesson(S, cands[0].id, anyone[0].id, words(S, cands[0].c));
+  let guardL = 0;
+  while (S.lessons.length < E.lessonCap(S) && S.trust >= 25 && S.ap >= 3 && guardL++ < 4) {
+    const cands = E.TECHS.filter((t) => E.canTeach(S, t.id).ok && t.c.every((c) => !E.CONCEPT[c].native ? S.coined[c] : true))
+      .sort((a, b) => (E.knownTech(S, a.id) - E.knownTech(S, b.id)) || a.e - b.e || a.days - b.days);
+    if (!cands.length) break;
+    const t = cands[0];
+    const studs = E.teachable(S, t.id).sort((a, b) => E.aptOf(S, b) - E.aptOf(S, a)).slice(0, E.classCap(S)).map((p) => p.id);
+    if (!E.startLesson(S, t.id, studs, words(S, t.c)).ok) break;
+  }
+  // 건물과 집
+  if (S.ap >= 4 && S.projects.length < E.projCap(S)) {
+    const v = E.buildView(S);
+    if (v.next && v.next.chk.ok) E.startBuild(S, 'h', v.next.id, words(S, E.HOUSES[v.next.id].c));
+    else { const b = v.list.find((x) => x.chk.ok && x.c.every((c) => E.CONCEPT[c].native || S.coined[c])); if (b) E.startBuild(S, 'b', b.id, words(S, b.c)); }
   }
   if (S.coin && S.coin.why && S.coin.stall > 0) E.reexplainCoin(S, words(S, E.CONCEPT[S.coin.cid].parts));
   if (!S.coin && S.trust >= 30 && anyone.length) {
@@ -58,9 +75,10 @@ function bot(S, skill) {
   if (S.integrity < 75) E.repair(S);
   if (S.trust < 25 && S.ap >= 6) E.miracle(S);
   if (E.fx(S).research > 0.3 && S.ap >= 5) E.hint(S);
+  const unk = E.PIC_IDS.find((c) => { const w = E.wordOf(S, 'home', c); const n = S.notes.home[w]; return !n || !n.ok; });
+  if (unk && S.ap >= 5) E.showPicture(S, unk);
   while (S.ap >= 2) {
-    const unk = E.PIC_IDS.find((c) => { const w = E.wordOf(S, 'home', c); const n = S.notes.home[w]; return !n || !n.ok; });
-    if (unk && Math.random() < 0.5) E.showPicture(S, unk);
+    if (false) {}
     else if (S.ap >= 1 && anyone.length) E.talk(S, anyone[Math.floor(Math.random() * anyone.length)].id);
     else E.observe(S);
   }
@@ -83,7 +101,7 @@ function run(seed, maxTurns, verbose, skill) {
     if (verbose && (S.turn % 10 === 0 || e !== lastEra)) {
       if (e !== lastEra) console.log(`  >> ${E.ERAS[e]} @ ${S.turn}턴 ${E.dateStr(S.day)}`);
       lastEra = e;
-      console.log(`T${S.turn} ${E.dateStr(S.day)} 인구 ${S.pop} 식량 ${Math.round(S.food)} 신뢰 ${S.trust.toFixed(0)} 무결 ${S.integrity.toFixed(0)} ⚡${S.ap} 단어✓ ${E.okCount(S)} 새말 ${Object.keys(S.coined).length} 기술 ${E.TECHS.filter((t) => S.techs[t.id].st === 'est').length} 신화 ${S.myths.length} 목표 ${Object.keys(S.missions).length} ${S.lesson ? '수업:' + S.lesson.tid + ':' + S.lesson.prog.toFixed(2) + (S.lesson.why || '') : ''}`);
+      console.log(`T${S.turn} ${E.dateStr(S.day)} 인구 ${S.pop} 식량 ${Math.round(S.food)} 신뢰 ${S.trust.toFixed(0)} 무결 ${S.integrity.toFixed(0)} ⚡${S.ap} 단어✓ ${E.okCount(S)} 새말 ${Object.keys(S.coined).length} 기술 ${E.TECHS.filter((t) => S.techs[t.id].st === 'est').length} 신화 ${S.myths.length} 목표 ${Object.keys(S.missions).length} 명 ${S.people.length} 수업 ${S.lessons.map((L) => L.tid + 'x' + L.students.length).join(',')} 건물 ${Object.keys(S.built).length} 집 ${S.house}`);
     }
   }
   return S;

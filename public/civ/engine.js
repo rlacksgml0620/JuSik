@@ -2,13 +2,12 @@
 (function (root) {
   'use strict';
   const D = (typeof module !== 'undefined' && module.exports) ? require('./data.js') : root.CivData;
-  const { NATIVE, VERBS, ADJS, FUNCS, COINED, ERAS, TURN_DAYS, TURN_NAMES, TECHS, OMENS, SCENES, PIC_MISS, STORIES, NB_VOCAB, NB_SCENES } = D;
+  const { BUILDINGS, HOUSES, NATIVE, VERBS, ADJS, FUNCS, COINED, ERAS, TURN_DAYS, TURN_NAMES, TECHS, OMENS, SCENES, PIC_MISS, STORIES, NB_VOCAB, NB_SCENES } = D;
 
   const YEAR = 360, SEASON = 90;
   const SEASONS = ['봄', '여름', '가을', '겨울'];
-  const COST = { observe: 1, picture: 1, talk: 1, warn: 2, lesson: 2, reexplain: 1, coin: 2, upkeep: 1, camp: 2, miracle: 4, repair: 2, hint: 2 };
-  const LESSON_MULT = 2.2, COIN_MULT = 2.5;
-  const MAX_PEOPLE = 16;
+  const COST = { observe: 1, picture: 3, teachWord: 1, build: 2, talk: 1, warn: 2, lesson: 2, reexplain: 1, coin: 2, upkeep: 1, camp: 2, miracle: 4, repair: 2, hint: 2 };
+  const LESSON_MULT = 3.0, COIN_MULT = 3.2;
   const DEFAULT_GRAM = { order: 'SOV', mod: 'pre', neg: 'post', q: 'post' };
   const GRAM_OPTS = {
     order: [['SOV', '주어-목적어-동사'], ['SVO', '주어-동사-목적어'], ['VSO', '동사-주어-목적어'], ['OSV', '목적어-주어-동사']],
@@ -26,6 +25,7 @@
   const PIC_IDS = NATIVE_IDS.filter((c) => CONCEPT[c].pic);
   const TECH = {}; TECHS.forEach((t) => { TECH[t.id] = t; });
   const STORY = {}; STORIES.forEach((s) => { STORY[s.id] = s; });
+  const BLD = {}; BUILDINGS.forEach((b) => { BLD[b.id] = b; });
   const cls = (c) => (VERBS.includes(c) ? 'V' : ADJS.includes(c) ? 'A' : FUNCS.includes(c) ? 'F' : 'N');
 
   // ---------- 난수 ----------
@@ -51,26 +51,41 @@
   function shuffled(S, arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(S) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
   // ---------- 언어 ----------
-  const CONS = ['p', 't', 'k', 'm', 'n', 's', 'r', 'l', 'h', 'b', 'd', 'g', 'w', 'y', 'sh', 'ts', 'ng', 'z', 'q', 'v'];
-  const VOWS = ['a', 'e', 'i', 'o', 'u', 'ae', 'ou', 'ai', 'y'];
+  // 언어마다 소리 체계가 다르다: 자음·모음 목록, 음절 모양, 단어 길이, 반복어
+  const CONS = ['p', 't', 'k', 'm', 'n', 's', 'r', 'l', 'h', 'b', 'd', 'g', 'w', 'y', 'sh', 'ts', 'ng', 'z', 'q', 'v', 'f', 'j', 'ch', 'kh', 'th', 'x', "'"];
+  const VOWS = [['a', 'e', 'i', 'o', 'u'], ['a', 'i', 'u'], ['a', 'e', 'i', 'o', 'u', 'ae', 'ou'], ['a', 'e', 'o', 'y'], ['a', 'i', 'u', 'aa', 'ii', 'uu'], ['a', 'e', 'i', 'o', 'u', 'ä', 'ö', 'ü'], ['e', 'i', 'o', 'ai', 'au'], ['a', 'o', 'u', 'é', 'î']];
   function makeLanguage(S, concepts) {
-    const C = shuffled(S, CONS).slice(0, ri(S, 7, 11));
-    const V = shuffled(S, VOWS).slice(0, ri(S, 3, 5));
-    const coda = shuffled(S, ['n', 'm', 'k', 'r', 'sh', 't', 'l']).slice(0, ri(S, 0, 3));
-    const syl = () => { let s = (rnd(S) < 0.88 ? pick(S, C) : '') + pick(S, V); if (coda.length && rnd(S) < 0.25) s += pick(S, coda); return s; };
+    const C = shuffled(S, CONS.slice(0, 20)).slice(0, ri(S, 6, 10)).concat(shuffled(S, CONS.slice(20)).slice(0, ri(S, 0, 2)));
+    const V = shuffled(S, pick(S, VOWS)).slice(0, ri(S, 3, 6));
+    const coda = shuffled(S, ['n', 'm', 'k', 'r', 'sh', 't', 'l', 's', 'ng', 'h']).slice(0, ri(S, 0, 4));
+    const ph = {
+      onset: rr(S, 0.7, 1), coda: coda.length ? rr(S, 0.05, 0.45) : 0, cluster: rnd(S) < 0.4 ? rr(S, 0.05, 0.25) : 0,
+      liq: pick(S, [['r'], ['l'], ['r', 'l'], ['w', 'y']]), long: rr(S, -0.6, 0.6), redup: rnd(S) < 0.5 ? rr(S, 0.15, 0.5) : 0,
+      sep: rnd(S) < 0.15 ? '-' : '',
+    };
+    const syl = () => {
+      let s = '';
+      if (rnd(S) < ph.onset) { s += pick(S, C); if (ph.cluster && s !== "'" && rnd(S) < ph.cluster) s += pick(S, ph.liq); }
+      s += pick(S, V);
+      if (rnd(S) < ph.coda) s += pick(S, coda);
+      return s;
+    };
     const used = new Set(), w = {}, sylls = {}, rev = {};
     for (const c of concepts) {
       const freq = CONCEPT[c] ? CONCEPT[c].freq : 1;
       let parts, s, tries = 0;
       do {
-        const n = c === 'q' || c === 'no' ? 1 : freq >= 3 ? ri(S, 1, 2) : ri(S, 2, 3);
+        let n = c === 'q' || c === 'no' ? 1 : freq >= 3 ? ri(S, 1, 2) : freq >= 1.5 ? ri(S, 1, 3) : ri(S, 2, 3);
+        if (c !== 'q' && c !== 'no') n = clamp(Math.round(n + ph.long + rr(S, -0.3, 0.3)), 1, 4);
         parts = []; for (let i = 0; i < n; i++) parts.push(syl());
-        s = parts.join(''); tries++;
-      } while ((used.has(s) || s.length < 2) && tries < 80);
+        if (ph.redup && ['many', 'small', 'laugh', 'run', 'cry', 'fast', 'bird', 'star'].includes(c) && rnd(S) < ph.redup * 2) parts = [parts[0], parts[0]].concat(parts.slice(1, 2));
+        s = parts.join(parts.length > 2 && ph.sep ? ph.sep : '');
+        tries++;
+      } while ((used.has(s) || s.replace(/'/g, '').length < 2) && tries < 120);
       used.add(s); w[c] = s; sylls[c] = parts; rev[s] = c;
     }
     return {
-      C, V, w, syl: sylls, rev,
+      C: C.filter((x) => x !== "'"), V, w, syl: sylls, rev, ph,
       order: pick(S, ['SOV', 'SVO', 'VSO', 'OSV']), mod: rnd(S) < 0.5 ? 'pre' : 'post', neg: rnd(S) < 0.5 ? 'pre' : 'post', q: rnd(S) < 0.5 ? 'pre' : 'post',
     };
   }
@@ -120,30 +135,52 @@
   const render = (S, lang, cs, q) => renderWith(S.langs[lang], (c) => wordOf(S, lang, c), cs, q);
 
   // ---------- 새 게임 ----------
-  const TRAITS = [['호기심', '새 말을 빨리 익힌다'], ['고집', '배우는 건 느리지만 쉽게 잊지 않는다'], ['겁많음', '당신을 쉽게 믿지 않는다'], ['손재주', '실습을 잘한다'], ['이야기꾼', '들은 말을 남에게 잘 옮긴다'], ['평범', '']];
+  const TRAITS = [
+    ['호기심', '새 말과 지식을 1.4배 빨리 배운다. 새 말을 잘 주워듣는다.'],
+    ['총명', '배우는 속도 1.25배.'],
+    ['고집', '배우는 속도 0.75배. 대신 실습 성공률 +10%, 수업을 멈춰도 진도를 다 기억한다.'],
+    ['겁많음', '당신에 대한 신뢰가 절반 속도로 쌓인다.'],
+    ['손재주', '실습 속도 1.6배, 실습 성공률 +15%.'],
+    ['이야기꾼', '새 말을 남에게 옮긴다. 이 사람이 아는 지식은 부족에 더 빨리 퍼진다.'],
+    ['튼튼', '잘 죽지 않는다 (사망률 절반).'],
+    ['병약', '자주 아프다 (사망률 2배).'],
+    ['지도자', '족장 후보 1순위. 족장이 되면 조언이 더 잘 먹힌다.'],
+    ['의심', '당신을 끝까지 믿지는 않는다 (신뢰 최대 70). 문자를 알면 스스로 연구한다.'],
+  ];
   const TRAIT_DESC = Object.fromEntries(TRAITS);
+  const TRAIT_CLASH = [['튼튼', '병약'], ['호기심', '고집'], ['총명', '고집']];
+  function rollTraits(S) {
+    const t = [pick(S, TRAITS)[0]];
+    if (rnd(S) < 0.35) { const u = pick(S, TRAITS)[0]; if (u !== t[0] && !TRAIT_CLASH.some(([a, b]) => (a === u && b === t[0]) || (b === u && a === t[0]))) t.push(u); }
+    return t;
+  }
+  const has = (p, t) => !!(p && p.traits && p.traits.includes(t));
+  const namedCap = (S) => clamp(Math.floor(10 + S.pop * 0.4), 10, 60);
+  const trustGain = (p, n) => { p.trust = clamp(p.trust + n * (has(p, '겁많음') && n > 0 ? 0.5 : 1), 0, has(p, '의심') ? 70 : 100); };
   function newGame(seed) {
     seed = (seed == null ? Math.floor(Math.random() * 2 ** 31) : seed) >>> 0;
     const S = {
-      v: 2, seed, rng: seed, day: 0, turn: 0, inTurn: false, pending: 0, ap: 0,
+      v: 3, seed, rng: seed, day: 0, turn: 0, inTurn: false, pending: 0, ap: 0,
       langs: {}, notes: { home: {} }, heard: { home: {} }, gram: { home: { order: null, mod: null, neg: null, q: null } },
       scenes: [], sceneSeq: 1, storyHeard: {}, myths: [], coined: {},
       pop: 0, food: 400, crop: 0, harvest: 0, agriDay: null,
       labor: { gather: 0.55, hunt: 0.35, farm: 0, craft: 0.1, study: 0 },
       target: { gather: 0.55, hunt: 0.35, farm: 0, craft: 0.1, study: 0 },
       trust: 12, integrity: 100,
-      techs: {}, people: [], nextPid: 1, lesson: null, coin: null,
+      techs: {}, people: [], nextPid: 1, lessons: [], lessonSeq: 1, coin: null, built: {}, house: 0, projects: [],
       forecast: [], genYear: -1, harsh: null, drought: null, plague: null, camp: null,
-      mods: { research: 0, disease: 0, hunt: 0, winter: 0, retain: 0, coin: 0, flood: 0, peace: 0, fireTeach: 0, ap: 0, apCap: 0, health: 0 },
+      mods: { teach: 0, research: 0, disease: 0, hunt: 0, winter: 0, retain: 0, coin: 0, flood: 0, peace: 0, fireTeach: 0, ap: 0, apCap: 0, health: 0 },
       auto: { warn: false, repair: false }, research: { target: null, pts: 0 },
       missions: {}, cd: {}, flags: {}, log: [], chron: [], modal: [], notice: null, over: null, report: null, lastDeath: -999,
-      stats: { births: 0, deaths: 0, starved: 0, lost: 0, lessons: 0, fails: 0, prophecies: 0, peopleEver: 0, peakPop: 0, solved: 0, wrongTries: 0, trades: 0, selfDisc: 0, spoken: 0 },
+      stats: { births: 0, deaths: 0, starved: 0, lost: 0, lessons: 0, fails: 0, prophecies: 0, peopleEver: 0, peakPop: 0, solved: 0, wrongTries: 0, trades: 0, selfDisc: 0, spoken: 0, maxClass: 0, builds: 0 },
     };
     S.langs.home = makeLanguage(S, NATIVE_IDS);
     for (const t of TECHS) S.techs[t.id] = { st: t.start ? 'est' : 'none', others: t.start ? 10 : 0, acc: 0, pprog: 0, comp: 0, fails: 0, saved: 0, wasLost: false };
     const mk = (role, age, sex, apt) => addPerson(S, { role, age, sex, apt });
+    const roles = ['사냥꾼', '채집가', '사냥꾼', '채집가', '젊은이', '어머니', '아이', '아이', '노인', '아이'];
     mk('족장', 34, 'm', rr(S, 0.8, 1.2)); mk('주술사', 51, 'f', rr(S, 0.9, 1.3)); mk('사냥꾼', 24, 'm', rr(S, 0.6, 1.2)); mk('채집가', 28, 'f', rr(S, 0.6, 1.2));
     mk('젊은이', 16, 'm', rr(S, 0.7, 1.3)); mk('어머니', 22, 'f', rr(S, 0.7, 1.1)); mk('아이', 9, 'f', rr(S, 0.8, 1.4)); mk('아이', 6, 'm', rr(S, 0.8, 1.4));
+    for (const r of roles) mk(r, r === '아이' ? ri(S, 2, 12) : r === '노인' ? ri(S, 48, 60) : ri(S, 15, 35), null, rr(S, 0.6, 1.3));
     S.pop = 27;
     for (const t of TECHS) if (t.start) S.people.forEach((p) => { if (ageOf(S, p) >= 14) p.knows.push(t.id); });
     S.people.forEach((p) => { p.trust = p.role === '주술사' ? 4 : ri(S, 6, 22); });
@@ -153,7 +190,7 @@
     return S;
   }
   function addPerson(S, { role, age, sex, apt, tag }) {
-    const p = { id: S.nextPid++, name: makeName(S), sex: sex || (rnd(S) < 0.5 ? 'f' : 'm'), born: S.day - Math.round(age * YEAR + rr(S, 0, YEAR - 1)), apt: +(apt || rr(S, 0.6, 1.3)).toFixed(2), trust: ri(S, 10, 40), role, coined: [], knows: [], tag: tag || null, trait: pick(S, TRAITS)[0] };
+    const p = { id: S.nextPid++, name: makeName(S), sex: sex || (rnd(S) < 0.5 ? 'f' : 'm'), born: S.day - Math.round(age * YEAR + rr(S, 0, YEAR - 1)), apt: +(apt || rr(S, 0.6, 1.3)).toFixed(2), trust: ri(S, 10, 40), role, coined: [], knows: [], tag: tag || null, traits: rollTraits(S) };
     S.people.push(p); S.stats.peopleEver++;
     return p;
   }
@@ -177,7 +214,8 @@
   function fx(S) {
     if (FXC && FXC.S === S && FXC.day === S.day && FXC.n === S._fxn) return FXC.f;
     const m = S.mods;
-    const f = { gather: 0, hunt: m.hunt, farm: 0, farmCap: 1, cap: 1, spoil: 1, health: m.health, disease: m.disease, birth: 0, teach: 0, adopt: 0, retain: m.retain, research: m.research, energy: 0, winter: m.winter, drought: 0 };
+    const f = { gather: 0, hunt: m.hunt, farm: 0, farmCap: 1, cap: 1, spoil: 1, health: m.health, disease: m.disease, birth: 0, teach: 0, adopt: 0, retain: m.retain, research: m.research, energy: 0, winter: m.winter, drought: 0, prac: 0, classPlus: 0, lessonPlus: 0, defense: 0, repairPlus: 0 };
+    f.teach += m.teach || 0;
     for (const t of TECHS) {
       if (S.techs[t.id].st !== 'est') continue;
       const k = knowers(S, t.id); if (k < 1) continue;
@@ -190,6 +228,11 @@
         else f[key] = true;
       }
     }
+    const addEff = (eff) => { for (const [key, v] of Object.entries(eff)) {
+      if (key === 'cap') f.cap *= 1 + v; else if (key === 'spoil') f.spoil *= 1 - v; else if (typeof f[key] === 'number') f[key] += v; else f[key] = true;
+    } };
+    for (const b of BUILDINGS) if (S.built && S.built[b.id]) addEff(b.eff);
+    for (let i = 1; i <= (S.house || 0); i++) addEff(HOUSES[i].eff);
     f.health = clamp(f.health, 0, 0.85); f.disease = clamp(f.disease, -0.5, 0.95); f.retain = clamp(f.retain, 0, 0.9);
     FXC = { S, day: S.day, n: S._fxn, f };
     return f;
@@ -197,7 +240,7 @@
   const dirty = (S) => { S._fxn = (S._fxn || 0) + 1; };
   function era(S) { let e = 0; for (const t of TECHS) if (S.techs[t.id].st === 'est' && knowers(S, t.id) >= 1) e = Math.max(e, t.e); return e; }
   const turnDays = (S) => TURN_DAYS[era(S)];
-  const blendTrust = (S) => { const ch = S.people.find((p) => p.role === '족장'); return ch ? S.trust * 0.6 + ch.trust * 0.4 : S.trust; };
+  const blendTrust = (S) => { const ch = S.people.find((p) => p.role === '족장'); return ch ? Math.min(100, S.trust * 0.6 + ch.trust * 0.4 + (has(ch, '지도자') ? 10 : 0)) : S.trust; };
   const apGain = (S) => Math.max(2, 5 + (turnDays(S) <= 90 ? [0, 1, 0, -1][seasonOf(S.day)] : 1) + fx(S).energy + S.mods.ap - (S.integrity < 30 ? 2 : 0));
   const apCap = (S) => 9 + S.mods.apCap + (fx(S).energy ? 3 : 0);
   function spend(S, n) { if (S.ap < n) return false; S.ap -= n; return true; }
@@ -384,7 +427,9 @@
   function showPicture(S, c) {
     const C = CONCEPT[c];
     if (!C || !C.pic) return fail('그림으로 보여줄 수 없는 개념이다.');
-    if (!spend(S, COST.picture)) return fail('에너지가 부족하다.');
+    if (S.picTurn === S.turn) return fail('그림은 한 턴에 한 번만 띄울 수 있다 — 화면을 밝히는 데 전력이 너무 많이 든다.');
+    if (!spend(S, COST.picture)) return fail(`에너지가 부족하다 (그림 ⚡${COST.picture}).`);
+    S.picTurn = S.turn;
     const who = S.people.length ? pick(S, S.people) : null;
     let said = c, hint = '';
     if (C.conf.length && rnd(S) < 0.2) { said = pick(S, C.conf); hint = ' ' + pick(S, PIC_MISS).replace('{e}', CONCEPT[said].emoji); }
@@ -395,16 +440,33 @@
   function talk(S, pid) {
     const p = person(S, pid); if (!p) return fail('그 사람은 이제 없다.');
     if (!spend(S, COST.talk)) return fail('에너지가 부족하다.');
-    p.trust = clamp(p.trust + ri(S, 3, 6) * (p.trait === '겁많음' ? 0.5 : 1), 0, 100);
+    trustGain(p, ri(S, 3, 6));
     S.trust = clamp(S.trust + 0.5, 0, 100);
     const taught = [];
-    for (const c of COINED_IDS) if (S.coined[c] && !p.coined.includes(c) && rnd(S) < (p.trait === '호기심' ? 0.6 : 0.4)) {
-      p.coined.push(c); taught.push(CONCEPT[c].ko);
-      S.coined[c].share = Math.min(1, S.coined[c].share + (p.trait === '이야기꾼' ? 0.03 : 0.008));
-    }
+    for (const c of COINED_IDS) if (S.coined[c] && !p.coined.includes(c) && rnd(S) < (has(p, '호기심') ? 0.6 : 0.35)) { p.coined.push(c); taught.push(CONCEPT[c].ko); S.coined[c].share = Math.min(1, S.coined[c].share + 0.008); }
+    if (has(p, '이야기꾼')) spreadFrom(S, p);
     const s = ambientScene(S, p);
     if (taught.length) log(S, 'good', `💬 ${p.name}이(가) 당신이 만든 말을 익혔다: ${taught.join(', ')}`);
     return { ok: true, scene: s.id, taught };
+  }
+
+  // 이야기꾼은 아는 새 말을 두 사람에게 옮긴다
+  function spreadFrom(S, p) {
+    const others = shuffled(S, S.people.filter((q) => q !== p)).slice(0, 2);
+    for (const q of others) for (const c of p.coined) if (!q.coined.includes(c)) { q.coined.push(c); if (S.coined[c]) S.coined[c].share = Math.min(1, S.coined[c].share + 0.02); }
+  }
+  // 새 말을 한 사람에게 콕 집어 가르친다
+  function teachWord(S, pid, cid) {
+    const p = person(S, pid); if (!p) return fail('그 사람은 이제 없다.');
+    if (!S.coined[cid]) return fail('아직 없는 말이다.');
+    if (p.coined.includes(cid)) return fail(`${p.name}은(는) 이미 그 말을 안다.`);
+    if (ageOf(S, p) < 3) return fail('너무 어리다.');
+    if (!spend(S, COST.teachWord)) return fail('에너지가 부족하다.');
+    p.coined.push(cid); trustGain(p, 2);
+    S.coined[cid].share = Math.min(1, S.coined[cid].share + 0.01);
+    if (has(p, '이야기꾼')) spreadFrom(S, p);
+    log(S, 'good', `💬 ${p.name}에게 “${S.coined[cid].word}”(${CONCEPT[cid].ko})를 가르쳤다.` + (has(p, '이야기꾼') ? ' 그는 곧 다른 사람들에게도 그 말을 옮겼다.' : ''));
+    return { ok: true };
   }
 
   // ---------- 새 개념 정의 ----------
@@ -438,7 +500,7 @@
     sayLog(S, `🧩 '${C.ko}'를 다시 설명했다.`, res);
     return { ok: true, res };
   }
-  const aptOf = (S, p) => { const a = ageOf(S, p); return p.apt * (a < 13 ? 1.5 : a > 45 ? 0.7 : 1) * (p.trait === '호기심' ? 1.15 : p.trait === '고집' ? 0.85 : 1); };
+  const aptOf = (S, p) => { const a = ageOf(S, p); return p.apt * (a < 13 ? 1.5 : a > 45 ? 0.7 : 1) * (has(p, '호기심') ? 1.4 : 1) * (has(p, '총명') ? 1.25 : 1) * (has(p, '고집') ? 0.75 : 1); };
   function coinTick(S, F) {
     const K = S.coin; if (!K) return;
     const C = CONCEPT[K.cid], p = person(S, K.pid);
@@ -473,76 +535,189 @@
   }
 
   // ---------- 수업 ----------
+  const inLesson = (S, tid) => S.lessons.some((L) => L.tid === tid);
+  const knownTech = (S, tid) => ['est', 'prac', 'dormant'].includes(S.techs[tid].st);
+  const classCap = (S) => 1 + (S.pop >= 30) + (S.pop >= 60) + (S.pop >= 120) + (S.pop >= 250) + fx(S).classPlus + (S.techs.school && est(S, 'school') ? 1 : 0);
+  const lessonCap = (S) => 1 + (S.pop >= 80) + (S.pop >= 200) + (S.pop >= 500) + fx(S).lessonPlus;
+  const studying = (S, pid) => S.lessons.find((L) => L.students.some((x) => x.pid === pid));
+  // 누구에게 가르칠 수 있나: 이 기술을 모르고, 6세 이상이고, 다른 수업을 듣지 않는 사람
+  function teachable(S, tid) { return S.people.filter((p) => ageOf(S, p) >= 6 && !p.knows.includes(tid) && !studying(S, p.id)); }
   function canTeach(S, tid) {
     const T = TECH[tid], st = S.techs[tid];
     if (!T || T.start) return fail('가르칠 필요가 없다.');
-    if (st.st === 'est' || st.st === 'prac' || st.st === 'dormant') return fail('이미 알고 있다.');
     const miss = T.pre.filter((x) => S.techs[x].st !== 'est');
-    if (miss.length) return fail(`선행 지식: ${miss.map((x) => TECH[x].n).join(', ')}`);
-    if (T.mp && S.pop < T.mp) return fail(`인구 ${T.mp}명 필요 — 이 일에 매달릴 사람을 먹여 살릴 여유가 없다`);
-    return { ok: true };
+    if (miss.length && !knownTech(S, tid)) return fail(`선행 지식: ${miss.map((x) => TECH[x].n).join(', ')}`);
+    if (T.mp && S.pop < T.mp && !knownTech(S, tid)) return fail(`인구 ${T.mp}명 필요 — 이 일에 매달릴 사람을 먹여 살릴 여유가 없다`);
+    if (inLesson(S, tid)) return fail('이미 그 수업이 열려 있다.');
+    if (!teachable(S, tid).length) return fail('배울 수 있는 사람이 없다 (모두 알거나 다른 수업 중).');
+    return { ok: true, known: knownTech(S, tid), st: st.st };
   }
-  function startLesson(S, tid, pid, words) {
+  function startLesson(S, tid, pids, words) {
     const chk = canTeach(S, tid); if (!chk.ok) return chk;
-    if (S.lesson) return fail('이미 수업 중이다. 한 번에 하나만 가르칠 수 있다.');
+    if (S.lessons.length >= lessonCap(S)) return fail(`동시에 열 수 있는 수업은 ${lessonCap(S)}개다 (인구와 학교가 늘면 더).`);
     if (S.trust < 25) return fail('부족이 아직 당신을 두려워한다 (신뢰 25 필요).');
-    const p = person(S, pid); if (!p) return fail('학생을 고르세요.');
-    if (ageOf(S, p) < 6) return fail('너무 어리다 (6세 이상).');
+    const ids = [...new Set([].concat(pids == null ? [] : pids))];
+    if (!ids.length) return fail('학생을 고르세요.');
+    if (ids.length > classCap(S)) return fail(`한 수업에 학생은 ${classCap(S)}명까지다.`);
+    const ok = teachable(S, tid).map((p) => p.id);
+    for (const id of ids) {
+      const p = person(S, id); if (!p) return fail('그 사람은 이제 없다.');
+      if (ageOf(S, p) < 6) return fail(`${p.name}은(는) 너무 어리다 (6세 이상).`);
+      if (!ok.includes(id)) return fail(`${p.name}은(는) 이미 알거나 다른 수업을 듣고 있다.`);
+    }
     if (!spend(S, COST.lesson)) return fail('에너지가 부족하다.');
     const T = TECH[tid], st = S.techs[tid];
     const res = evaluate(S, 'home', T.c, false, words);
-    S.lesson = { tid, pid, prog: st.saved || 0, stall: 0, comp: res.perC, fb: reaction(S, res, p.name), paid: true, u: res.u };
-    st.saved = 0;
-    sayLog(S, `📚 ${p.name}에게 ${T.n}을(를) 설명하기 시작했다.`, res);
-    return { ok: true, res };
+    const names = ids.map((id) => person(S, id).name);
+    const L = { id: S.lessonSeq++, tid, students: ids.map((pid) => ({ pid, prog: chk.known ? 0 : st.saved || 0 })), comp: res.perC, fb: reaction(S, res, names.length > 1 ? '학생들' : names[0]), paid: true, u: res.u, stall: 0, why: null };
+    if (!chk.known) st.saved = 0;
+    S.lessons.push(L);
+    S.stats.maxClass = Math.max(S.stats.maxClass || 0, ids.length);
+    sayLog(S, `📚 ${names.join(', ')}에게 ${T.n}을(를) 설명하기 시작했다.` + (chk.known ? ' (이미 아는 사람이 있어 직접 보여줄 수 있다)' : ''), res);
+    checkMissions(S);
+    return { ok: true, res, id: L.id };
   }
-  function reexplain(S, words) {
-    if (!S.lesson) return fail('수업 중이 아니다.');
+  const lessonById = (S, lid) => S.lessons.find((L) => L.id === lid);
+  function reexplain(S, lid, words) {
+    if (Array.isArray(lid)) { words = lid; lid = S.lessons[0] && S.lessons[0].id; }
+    const L = lessonById(S, lid); if (!L) return fail('수업 중이 아니다.');
     if (!spend(S, COST.reexplain)) return fail('에너지가 부족하다.');
-    const p = person(S, S.lesson.pid), T = TECH[S.lesson.tid];
+    const T = TECH[L.tid];
     const res = evaluate(S, 'home', T.c, false, words);
-    Object.assign(S.lesson, { comp: res.perC, fb: reaction(S, res, p ? p.name : '그'), stall: 0, u: res.u });
+    Object.assign(L, { comp: res.perC, fb: reaction(S, res, L.students.length > 1 ? '학생들' : (person(S, L.students[0].pid) || { name: '그' }).name), stall: 0, u: res.u });
     sayLog(S, `📚 ${T.n}을(를) 다시 설명했다.`, res);
     return { ok: true, res };
   }
+  function addStudent(S, lid, pid) {
+    const L = lessonById(S, lid); if (!L) return fail('수업이 없다.');
+    if (L.students.length >= classCap(S)) return fail(`한 수업에 학생은 ${classCap(S)}명까지다.`);
+    const p = person(S, pid); if (!p) return fail('그 사람은 이제 없다.');
+    if (!teachable(S, L.tid).some((q) => q.id === pid)) return fail(`${p.name}은(는) 들어올 수 없다.`);
+    if (!spend(S, COST.reexplain)) return fail('에너지가 부족하다.');
+    L.students.push({ pid, prog: 0 });
+    S.stats.maxClass = Math.max(S.stats.maxClass || 0, L.students.length);
+    log(S, 'sys', `📚 ${p.name}이(가) ${TECH[L.tid].n} 수업에 들어왔다.`);
+    checkMissions(S);
+    return { ok: true };
+  }
   // 개념별 실제 전달도: 설명한 문장 × (새 말이면 학생이 그 말을 아는가)
   function lessonEff(S, tid, p, comp) {
-    const T = TECH[tid];
+    const T = TECH[tid], demo = T.demo + (knownTech(S, tid) ? 0.25 : 0);
     return T.c.map((c) => {
       let v = comp ? comp[c] || 0 : 0;
       if (!CONCEPT[c].native) v *= p && p.coined.includes(c) ? 1 : (S.coined[c] ? S.coined[c].share : 0);
-      return Math.max(v, T.demo);
+      return Math.max(v, demo);
     });
   }
+  function stuckWhy(S, T, p, L, eff) {
+    const mn = Math.min(...eff), weak = T.c[eff.indexOf(mn)];
+    return !CONCEPT[weak].native && !S.coined[weak] ? `'${CONCEPT[weak].ko}'라는 말이 아직 없다 — 먼저 새 단어로 정의하세요`
+      : !CONCEPT[weak].native && L.comp[weak] ? `${p.name}이(가) '${CONCEPT[weak].ko}'라는 새 말을 모른다 — 그 말을 직접 가르치세요`
+      : `'${CONCEPT[weak].ko}'가 전해지지 않았다 — 노트를 고치고 다시 설명하세요`;
+  }
   function lessonTick(S, F) {
-    const L = S.lesson; if (!L) return;
-    const T = TECH[L.tid], p = person(S, L.pid);
-    if (!p) { S.lesson = null; return; }
-    if (!L.paid) { L.why = '에너지가 없어 이번 턴은 수업을 쉬는 중'; return; }
-    const eff = lessonEff(S, L.tid, p, L.comp);
-    const mn = Math.min(...eff);
-    if (mn < 0.22) {
-      L.stall++;
-      const weak = T.c[eff.indexOf(mn)];
-      L.why = !CONCEPT[weak].native && !S.coined[weak] ? `'${CONCEPT[weak].ko}'라는 말이 아직 없다 — 먼저 새 단어로 정의하세요`
-        : !CONCEPT[weak].native && L.comp[weak] ? `${p.name}이(가) '${CONCEPT[weak].ko}'라는 새 말을 모른다 — 대화로 가르치세요`
-        : `'${CONCEPT[weak].ko}'가 전해지지 않았다 — 노트를 고치고 다시 설명하세요`;
-      if (L.stall === 1) { log(S, 'warn', `🤷 ${p.name}이(가) 수업을 따라오지 못한다. ${L.why}`); notice(S, '수업이 막혔다'); }
-      return;
-    }
-    L.why = null;
-    const avg = eff.reduce((a, b) => a + b, 0) / eff.length;
-    const days = T.days * LESSON_MULT * (S.techs[L.tid].wasLost ? 0.6 : 1) * (T.c.includes('fire') ? 1 - S.mods.fireTeach : 1);
-    L.prog += (1 / days) * avg * aptOf(S, p) * (0.4 + 0.6 * (blendTrust(S) * 0.5 + p.trust * 0.5) / 100) * (1 + F.teach);
-    if (L.prog >= 1) {
-      const st = S.techs[L.tid];
-      p.knows.push(L.tid); st.st = 'prac'; st.pprog = 0; st.comp = avg; st.pid = p.id;
-      p.trust = clamp(p.trust + 5, 0, 100); S.stats.lessons++;
-      log(S, 'good', `🎓 ${p.name}이(가) ${T.n}의 원리를 깨우쳤다. 이제 직접 해봐야 한다 (실습 약 ${Math.max(1, Math.round(T.prac / 30))}개월).`);
-      notice(S, `${T.n} 수업 완료`);
-      S.lesson = null; dirty(S);
+    for (const L of S.lessons.slice()) {
+      const T = TECH[L.tid];
+      L.students = L.students.filter((x) => person(S, x.pid));
+      if (!L.students.length) { S.lessons.splice(S.lessons.indexOf(L), 1); continue; }
+      if (!L.paid) { L.why = '에너지가 없어 이번 턴은 수업을 쉬는 중'; continue; }
+      const known = knownTech(S, L.tid), n = L.students.length;
+      const days = T.days * LESSON_MULT * (S.techs[L.tid].wasLost ? 0.6 : 1) * (T.c.includes('fire') ? 1 - S.mods.fireTeach : 1) / (known ? 1.5 : 1);
+      let stuck = 0, why = null;
+      for (const x of L.students.slice()) {
+        const p = person(S, x.pid);
+        const eff = lessonEff(S, L.tid, p, L.comp);
+        if (Math.min(...eff) < 0.22) { stuck++; x.why = stuckWhy(S, T, p, L, eff); why = why || x.why; continue; }
+        x.why = null;
+        const avg = eff.reduce((a, b) => a + b, 0) / eff.length;
+        x.prog += (1 / days) * avg * aptOf(S, p) * (0.4 + 0.6 * (blendTrust(S) * 0.5 + p.trust * 0.5) / 100) * (1 + F.teach) / (1 + 0.06 * (n - 1));
+        if (x.prog >= 1) {
+          const st = S.techs[L.tid];
+          p.knows.push(L.tid); trustGain(p, 5); S.stats.lessons++;
+          L.students.splice(L.students.indexOf(x), 1);
+          if (st.st === 'none' || st.st === 'lost') {
+            st.st = 'prac'; st.pprog = 0; st.comp = avg; st.pid = p.id;
+            log(S, 'good', `🎓 ${p.name}이(가) ${T.n}의 원리를 깨우쳤다. 이제 직접 해봐야 한다 (실습 약 ${Math.max(1, Math.round(T.prac / 30))}개월).`);
+          } else {
+            if (st.st === 'prac') st.comp = Math.max(st.comp || 0, avg);
+            log(S, 'good', `🎓 ${p.name}도 이제 ${T.n}을(를) 안다.` + (st.st === 'est' ? ' 아는 사람이 늘수록 더 잘 퍼지고, 더 잘 살아남는다.' : ''));
+          }
+          notice(S, `${T.n} 수업 — ${p.name} 수료`);
+          dirty(S);
+        }
+      }
+      if (!L.students.length) { S.lessons.splice(S.lessons.indexOf(L), 1); continue; }
+      if (stuck === L.students.length) {
+        L.stall++; L.why = why;
+        if (L.stall === 1) { log(S, 'warn', `🤷 ${T.n} 수업을 아무도 따라오지 못한다. ${why}`); notice(S, '수업이 막혔다'); }
+      } else { L.why = stuck ? `${stuck}명이 막혀 있다` : null; }
     }
   }
+  function cancelLesson(S, lid) {
+    if (lid == null && S.lessons[0]) lid = S.lessons[0].id;
+    const L = lessonById(S, lid); if (!L) return fail('수업이 없다.');
+    const st = S.techs[L.tid];
+    if (!knownTech(S, L.tid)) {
+      const best = Math.max(0, ...L.students.map((x) => x.prog * (has(person(S, x.pid), '고집') ? 1 : 0.5)));
+      st.saved = Math.max(st.saved || 0, best);
+    }
+    S.lessons.splice(S.lessons.indexOf(L), 1);
+    log(S, 'sys', `${TECH[L.tid].n} 수업을 멈췄다.` + (st.saved ? ' 진도 일부는 남는다.' : ''));
+    return { ok: true };
+  }
+
+  // ---------- 건물과 집 ----------
+  const preOk = (S, x) => (TECH[x] ? S.techs[x].st === 'est' : !!S.built[x]);
+  const projCap = (S) => 1 + (S.pop >= 80) + (S.pop >= 200);
+  function canBuild(S, kind, id) {
+    const D = kind === 'h' ? HOUSES[id] : BLD[id];
+    if (!D) return fail('그런 건 없다.');
+    if (kind === 'h' && id !== S.house + 1) return fail('집은 한 단계씩 발전한다.');
+    if (kind === 'b' && S.built[id]) return fail('이미 지었다.');
+    if (S.projects.some((P) => P.kind === kind && P.id === id)) return fail('이미 짓고 있다.');
+    const miss = D.pre.filter((x) => !preOk(S, x));
+    if (miss.length) return fail(`먼저 필요: ${miss.map((x) => (TECH[x] ? TECH[x].n : BLD[x].n)).join(', ')}`);
+    if (D.mp && S.pop < D.mp) return fail(`인구 ${D.mp}명 필요`);
+    return { ok: true };
+  }
+  function startBuild(S, kind, id, words) {
+    const chk = canBuild(S, kind, id); if (!chk.ok) return chk;
+    if (S.projects.length >= projCap(S)) return fail(`동시에 지을 수 있는 건 ${projCap(S)}개다.`);
+    if (S.trust < 30) return fail('부족이 당신 말을 따라 큰일을 벌일 만큼 믿지 않는다 (신뢰 30).');
+    if (!spend(S, COST.build)) return fail('에너지가 부족하다.');
+    const D = kind === 'h' ? HOUSES[id] : BLD[id];
+    const res = evaluate(S, 'home', D.c, false, words);
+    const u = D.c.reduce((a, c) => a + (res.perC[c] || 0) * (CONCEPT[c].native ? 1 : S.coined[c] ? Math.max(0.3, S.coined[c].share) : 0), 0) / D.c.length;
+    if (u < 0.4) {
+      sayLog(S, `🏗️ ${D.n}을(를) 지어 보자고 설명했지만, 그들은 무엇을 지으라는 건지 알아듣지 못했다.`, res);
+      return { ok: false, msg: '설명이 통하지 않았다 — 무엇을 지을지 전해지지 않았다.', res };
+    }
+    S.projects.push({ kind, id, prog: 0, rate: clamp(u, 0.4, 1) });
+    sayLog(S, `🏗️ 부족이 ${D.n}을(를) 짓기 시작했다. (이해도 ${Math.round(u * 100)}%)`, res);
+    return { ok: true, res };
+  }
+  function cancelBuild(S, i) { if (!S.projects[i]) return fail('없다.'); S.projects.splice(i, 1); return { ok: true }; }
+  function buildTick(S, F) {
+    for (const P of S.projects.slice()) {
+      const D = P.kind === 'h' ? HOUSES[P.id] : BLD[P.id];
+      P.prog += (1 / D.days) * (0.4 + S.labor.craft * 3) * Math.min(2, Math.sqrt(S.pop / 30)) * P.rate * (1 + F.prac * 0.5);
+      if (P.prog >= 1) {
+        S.projects.splice(S.projects.indexOf(P), 1);
+        if (P.kind === 'h') S.house = Math.max(S.house, P.id); else S.built[P.id] = S.day;
+        S.stats.builds = (S.stats.builds || 0) + 1; dirty(S);
+        S.trust = clamp(S.trust + 2, 0, 100);
+        log(S, 'good', `${D.icon} ${D.n} 완공! ${D.d}`); chron(S, D.icon, `${D.n} 완공`); notice(S, `${D.n} 완공`);
+        if (S.report) S.report.events.push(`${D.icon}${D.n}`);
+        checkMissions(S);
+      }
+    }
+  }
+  function buildView(S) {
+    const list = BUILDINGS.map((b) => ({ kind: 'b', id: b.id, n: b.n, icon: b.icon, d: b.d, c: b.c, days: b.days, eff: b.eff, built: !!S.built[b.id], proj: S.projects.find((P) => P.kind === 'b' && P.id === b.id) || null, chk: canBuild(S, 'b', b.id), pre: b.pre }));
+    const nx = S.house + 1 < HOUSES.length ? S.house + 1 : null;
+    return { list, house: S.house, houses: HOUSES, next: nx == null ? null : { kind: 'h', id: nx, chk: canBuild(S, 'h', nx), proj: S.projects.find((P) => P.kind === 'h') || null }, cap: projCap(S), n: S.projects.length };
+  }
+
   function tribeComp(S, tid) {
     const T = TECH[tid]; if (!T.c.length) return 1;
     return T.c.reduce((a, c) => a + (CONCEPT[c].native ? 1 : Math.max(T.demo, S.coined[c] ? S.coined[c].share : 0)), 0) / T.c.length;
@@ -662,6 +837,7 @@
   }
   function skirmish(S, mult) {
     const str = (fx(S).hunt > 0.3 ? 1 : 0) + (S.techs.bronze.st === 'est' ? 1 : 0) + (S.techs.iron.st === 'est' ? 1 : 0);
+    const df = fx(S).defense ? 0.4 : 1; mult *= df;
     const n = sround(S, S.pop * rr(S, 0.05, 0.12) * mult / (1 + str * 0.5));
     killAggregate(S, n, '전투');
     for (const p of S.people.slice()) if (rnd(S) < 0.03 * mult) killPerson(S, p, '전투');
@@ -702,6 +878,8 @@
     if (id === 'hunt') m.hunt += 0.15;
     if (id === 'winterbeast') m.winter += 0.15;
     if (id === 'strangers') m.peace += 0.2;
+    if (id === 'wolfmother') m.hunt += 0.1;
+    if (id === 'firstsong') m.teach += 0.1;
     dirty(S);
     log(S, 'good', `📜 이야기 「${st.n}」를 해독했다: “${st.ko}” — ${st.reward}`);
     chron(S, '📜', `「${st.n}」 해독`);
@@ -731,7 +909,15 @@
     { id: 'writing', e: 2, n: '문자 정착', ok: (S) => est(S, 'writing'), rw: '에너지 상한 +1', give: (S) => { S.mods.apCap += 1; } },
     { id: 'trade', e: 2, n: '이방인의 말로 거래하기', ok: (S) => S.stats.trades >= 1, rw: '신뢰 +6', give: (S) => { S.trust += 6; } },
     { id: 'pop60', e: 2, n: '인구 60명', ok: (S) => S.pop >= 60, rw: '식량 +600', give: (S) => { S.food += 600; } },
-    { id: 'school', e: 3, n: '학교 세우기', ok: (S) => est(S, 'school'), rw: '턴마다 에너지 +1', give: (S) => { S.mods.ap += 1; } },
+    { id: 'class3', e: 1, n: '학생 3명을 한 수업에 모으기', ok: (S) => (S.stats.maxClass || 0) >= 3, rw: '가르침 +5%', give: (S) => { S.mods.teach += 0.05; } },
+    { id: 'house1', e: 1, n: '움집 짓기 — 집을 설명해 발전시키기', ok: (S) => S.house >= 1, rw: '신뢰 +4', give: (S) => { S.trust += 4; } },
+    { id: 'w60', e: 2, n: '그들의 말 60개 확인', ok: (S) => okCount(S) >= 60, rw: '에너지 상한 +1', give: (S) => { S.mods.apCap += 1; } },
+    { id: 'build3', e: 2, n: '건물 3채 완공', ok: (S) => Object.keys(S.built).length >= 3, rw: '턴마다 에너지 +1', give: (S) => { S.mods.ap += 1; } },
+    { id: 'smithy', e: 2, n: '대장간 세우기', ok: (S) => !!S.built.smithy, rw: '무결성 +10', give: (S) => { S.integrity = Math.min(100, S.integrity + 10); } },
+    { id: 'schoolhouse', e: 3, n: '학교 건물 세우기', ok: (S) => !!S.built.schoolhouse, rw: '가르침 +10%', give: (S) => { S.mods.teach += 0.1; } },
+    { id: 'w100', e: 3, n: '그들의 말 100개 확인', ok: (S) => okCount(S) >= 100, rw: '에너지 상한 +2', give: (S) => { S.mods.apCap += 2; } },
+    { id: 'story10', e: 4, n: '부족의 이야기 10개 모두 해독', ok: (S) => S.myths.length >= 10, rw: '신뢰 +10', give: (S) => { S.trust += 10; } },
+    { id: 'school', e: 3, n: '학교 제도 정착', ok: (S) => est(S, 'school'), rw: '턴마다 에너지 +1', give: (S) => { S.mods.ap += 1; } },
     { id: 'story6', e: 3, n: '부족의 이야기 6개 해독', ok: (S) => S.myths.length >= 6, rw: '지식 보존 +10%', give: (S) => { S.mods.retain += 0.1; } },
     { id: 'pop150', e: 3, n: '인구 150명', ok: (S) => S.pop >= 150, rw: '건강 +5%', give: (S) => { S.mods.health += 0.05; } },
     { id: 'sci', e: 4, n: '과학적 방법 정착', ok: (S) => est(S, 'scimethod'), rw: '에너지 상한 +2', give: (S) => { S.mods.apCap += 2; } },
@@ -759,9 +945,10 @@
     const F = fx(S);
     const gain = apGain(S);
     S.ap = Math.min(apCap(S), S.ap + gain);
-    for (const k of ['lesson', 'coin']) if (S[k]) {
-      if (S.ap >= COST.upkeep) { S.ap -= COST.upkeep; S[k].paid = true; }
-      else { S[k].paid = false; log(S, 'warn', `⚡ 에너지가 모자라 이번 턴은 ${k === 'lesson' ? '수업' : '정의'}을(를) 쉰다.`); }
+    for (const L of S.lessons.concat(S.coin ? [S.coin] : [])) {
+      const nm = L.tid ? `${TECH[L.tid].n} 수업` : '새 말 정의';
+      if (S.ap >= COST.upkeep) { S.ap -= COST.upkeep; L.paid = true; }
+      else { L.paid = false; log(S, 'warn', `⚡ 에너지가 모자라 이번 턴은 ${nm}을(를) 쉰다.`); }
     }
     S.scenes.forEach((s) => { s.isNew = false; });
     const R = S.report;
@@ -798,7 +985,7 @@
   }
   function autoRepair(S, F) {
     if (!(F.repair || F.bigRepair) || S.trust < 40 || S.ap < COST.repair) return;
-    const cd = F.bigRepair ? 360 : 720, capI = F.bigRepair ? 100 : 60, gain = F.bigRepair ? 40 : 10;
+    const cd = F.bigRepair ? 360 : 720, capI = F.bigRepair ? 100 : 60, gain = (F.bigRepair ? 40 : 10) + 5 * F.repairPlus;
     const ready = !S.cd.repair || S.day - S.cd.repair >= cd;
     if (ready && (S.integrity <= capI - gain || S.integrity < 30) && S.integrity < capI) repair(S);
   }
@@ -814,7 +1001,7 @@
     ensureForecast(S);
     S.integrity -= 0.0009 * (1 + S.day / YEAR / 120);
     laborTick(S, F); foodTick(S, F, s); popTick(S, F, s);
-    lessonTick(S, F); coinTick(S, F); techTick(S, F); researchTick(S, F); omenTick(S, F);
+    lessonTick(S, F); coinTick(S, F); buildTick(S, F); techTick(S, F); researchTick(S, F); omenTick(S, F);
     if (rnd(S) < 1 / (35 * YEAR)) {
       if (rnd(S) < 0.5) { const n = ri(S, 8, 18); S.integrity -= n; log(S, 'bad', `⚡ 번개가 당신을 때렸다. 회로 일부가 녹았다. (무결성 -${n})`); notice(S, '번개'); }
       else { S.ap = apCap(S); log(S, 'good', '⚡ 번개가 당신을 때렸다 — 그리고 배터리가 가득 찼다. 부족은 하늘이 당신에게 힘을 주었다고 믿는다.'); S.trust = clamp(S.trust + 3, 0, 100); }
@@ -826,9 +1013,14 @@
   }
   function yearly(S) {
     const adults = S.people.filter((p) => ageOf(S, p) >= 16);
-    if (adults.length < 6 && S.people.length < MAX_PEOPLE && S.pop > S.people.length + 3) {
-      const p = addPerson(S, { role: pick(S, ['사냥꾼', '채집가', '장인']), age: ri(S, 16, 28) });
-      p.knows.push('knap'); log(S, 'sys', `👤 ${p.name}이(가) 당신 곁을 자주 찾아오기 시작했다.`);
+    const cap = namedCap(S);
+    let tries = Math.max(adults.length < 6 ? 1 : 0, Math.ceil((cap * 0.8 - S.people.length) / 3));
+    while (tries-- > 0 && S.people.length < cap && S.pop > S.people.length + 3) {
+      const p = addPerson(S, { role: pick(S, ['사냥꾼', '채집가', '장인', '어부', '목동', '젊은이']), age: ri(S, 14, 32) });
+      p.knows.push('knap');
+      for (const t of TECHS) if (S.techs[t.id].st === 'est' && !t.start && rnd(S) < Math.min(0.8, knowers(S, t.id) / Math.max(1, S.pop))) p.knows.push(t.id);
+      for (const c of COINED_IDS) if (S.coined[c] && rnd(S) < S.coined[c].share) p.coined.push(c);
+      log(S, 'sys', `👤 ${p.name}(${p.traits.join('·')})이(가) 당신 곁을 자주 찾아오기 시작했다.`);
     }
     for (const p of S.people) if (p.role === '아이' && ageOf(S, p) >= 14) {
       p.role = p.tag === 'prodigy' ? '현자' : p.knows.some((k) => !TECH[k].start) ? (p.knows.includes('writing') ? '학자' : '장인') : pick(S, ['사냥꾼', '채집가', '장인']);
@@ -883,7 +1075,7 @@
     const births = sround(S, S.pop * birthY / YEAR);
     if (births > 0) {
       S.pop += births; S.stats.births += births; if (S.report) S.report.births += births;
-      for (let i = 0; i < births; i++) if (S.people.length < MAX_PEOPLE - 2 && rnd(S) < (S.people.length < 10 ? 0.25 : 0.07)) {
+      for (let i = 0; i < births; i++) if (S.people.length < namedCap(S) && rnd(S) < (S.people.length < namedCap(S) * 0.6 ? 0.45 : 0.2)) {
         const p = addPerson(S, { role: '아이', age: 0 }); p.trust = clamp(S.trust + ri(S, -5, 15), 0, 100);
         log(S, 'sys', `👶 ${p.name}이(가) 태어났다. 이 아이는 처음부터 당신의 목소리를 들으며 자랄 것이다.`);
       }
@@ -895,6 +1087,7 @@
       const a = ageOf(S, p);
       let q = a < 5 ? 0.04 : a < 15 ? 0.01 : a < 40 ? 0.015 : a < 55 ? 0.04 : a < 70 ? 0.1 : 0.22;
       q *= 1 - F.health;
+      if (has(p, '튼튼')) q *= 0.5; if (has(p, '병약')) q *= 2;
       if (s === 3) q += 0.015 * clamp(1 - F.winter, 0, 1);
       if (plague) q += S.plague.rate * YEAR * (a > 50 || a < 5 ? 1.5 : 1);
       if (S.food <= 0) q += 0.3;
@@ -921,18 +1114,21 @@
     S.lastDeath = S.day; dirty(S);
     const unique = p.knows.filter((k) => !TECH[k].start && knowers(S, k) === 0);
     log(S, 'bad', `🕯️ ${p.name}(${ageOf(S, p)}세, ${p.role})이(가) ${cause}(으)로 죽었다.` + (unique.length ? ` 그가 홀로 알던 지식: ${unique.map((k) => TECH[k].n).join(', ')}` : ''));
-    if (unique.length || p.role === '족장' || (S.lesson && S.lesson.pid === p.id)) notice(S, `${p.name} 사망`);
-    if (S.lesson && S.lesson.pid === p.id) {
-      const t = S.techs[S.lesson.tid];
-      if (fx(S).records) { t.saved = S.lesson.prog * 0.5; log(S, 'warn', `📜 수업 기록이 남아 ${TECH[S.lesson.tid].n} 진도의 절반은 보존되었다.`); }
-      else log(S, 'bad', `📉 ${TECH[S.lesson.tid].n} 수업이 그의 죽음과 함께 사라졌다.`);
-      S.lesson = null;
+    const Lp = studying(S, p.id);
+    if (unique.length || p.role === '족장' || Lp) notice(S, `${p.name} 사망`);
+    if (Lp) {
+      const x = Lp.students.find((y) => y.pid === p.id), t = S.techs[Lp.tid];
+      Lp.students.splice(Lp.students.indexOf(x), 1);
+      if (fx(S).records && !knownTech(S, Lp.tid)) { t.saved = Math.max(t.saved || 0, x.prog * 0.5); log(S, 'warn', `📜 수업 기록이 남아 ${TECH[Lp.tid].n} 진도의 절반은 보존되었다.`); }
+      else log(S, 'bad', `📉 ${p.name}이(가) 배우던 ${TECH[Lp.tid].n}이(가) 그의 죽음과 함께 사라졌다.`);
+      if (!Lp.students.length) S.lessons.splice(S.lessons.indexOf(Lp), 1);
     }
     if (S.coin && S.coin.pid === p.id) { log(S, 'bad', `📉 '${CONCEPT[S.coin.cid].ko}'를 정의하던 대화가 끊겼다.`); S.coin = null; }
     if (p.role === '족장') {
       const cands = S.people.filter((x) => ageOf(S, x) >= 18);
       if (cands.length) {
-        const n = cands.sort((a, b) => (ageOf(S, b) + b.trust * 0.3) - (ageOf(S, a) + a.trust * 0.3))[0];
+        const sc = (x) => ageOf(S, x) + x.trust * 0.3 + (has(x, '지도자') ? 40 : 0);
+        const n = cands.sort((a, b) => sc(b) - sc(a))[0];
         n.role = '족장';
         log(S, n.trust >= 40 ? 'good' : 'warn', `👑 ${n.name}이(가) 새 족장이 되었다. ` + (n.trust >= 40 ? '그는 당신의 말을 따르려 한다.' : '그는 당신을 미심쩍어한다. 조언이 잘 먹히지 않을 것이다.'));
         chron(S, '👑', `${n.name}, 족장이 되다`);
@@ -948,10 +1144,10 @@
         const adult = holders.find((p) => ageOf(S, p) >= 14) || (st.others >= 1 ? {} : null);
         if (!adult) { st.why = '아이가 자랄 때까지 기다리는 중'; continue; }
         st.why = null;
-        const handy = holders.some((p) => p.trait === '손재주') ? 1.3 : 1;
-        st.pprog += (1 / T.prac) * (1 + S.labor.craft * 1.5) * handy;
+        const handy = holders.some((p) => has(p, '손재주')) ? 1.6 : 1;
+        st.pprog += (1 / T.prac) * (1 + S.labor.craft * 1.5) * handy * (1 + F.prac);
         if (st.pprog >= 1) {
-          const p = clamp(0.3 + 0.25 * st.comp + 0.3 * tribeComp(S, T.id) + 0.12 * st.fails + S.labor.craft * 0.4, 0.15, 0.95);
+          const p = clamp(0.3 + 0.25 * st.comp + 0.3 * tribeComp(S, T.id) + 0.12 * st.fails + S.labor.craft * 0.4 + (holders.some((q) => has(q, '손재주')) ? 0.15 : 0) + (holders.some((q) => has(q, '고집')) ? 0.1 : 0), 0.15, 0.95);
           if (rnd(S) < p) {
             st.st = 'est'; st.others = Math.max(st.others, 1 + Math.round(S.pop * 0.02)); st.acc = 0; dirty(S);
             S.trust = clamp(S.trust + 4, 0, 100);
@@ -979,7 +1175,8 @@
           dirty(S); continue;
         }
         const target = Math.max(1, T.share * S.pop);
-        const rate = (0.9 / YEAR) * (0.25 + 0.75 * tribeComp(S, T.id)) * (1 + S.labor.craft * 2 + S.labor.study * 2) * (1 + F.adopt * 0.3 + F.retain * 0.5);
+        const tellers = S.people.filter((q) => has(q, '이야기꾼') && q.knows.includes(T.id)).length;
+        const rate = (0.9 / YEAR) * (0.25 + 0.75 * tribeComp(S, T.id)) * (1 + S.labor.craft * 2 + S.labor.study * 2) * (1 + F.adopt * 0.3 + F.retain * 0.5) * (1 + 0.25 * Math.min(4, tellers));
         st.acc += rate * k * Math.max(0, 1 - k / target);
         if (st.acc >= 1) { const n = Math.floor(st.acc); st.others += n; st.acc -= n; dirty(S); }
         if (rnd(S) < 0.002 * (1 + S.labor.study * 3)) { const q = S.people.find((p) => ageOf(S, p) >= 12 && !p.knows.includes(T.id)); if (q && k / Math.max(1, S.pop) > 0.1) q.knows.push(T.id); }
@@ -996,11 +1193,12 @@
     }
   }
   function researchTick(S, F) {
-    const R = F.research; if (R < 0.05 || S.pop < 15) return;
+    const R = F.research + (S.techs.writing.st === 'est' ? 0.015 * S.people.filter((q) => has(q, '의심') && ageOf(S, q) >= 16).length : 0);
+    if (R < 0.05 || S.pop < 15) return;
     const RS = S.research;
-    const bad = (id) => !id || (S.techs[id].st !== 'none' && S.techs[id].st !== 'lost') || (S.lesson && S.lesson.tid === id);
+    const bad = (id) => !id || (S.techs[id].st !== 'none' && S.techs[id].st !== 'lost') || inLesson(S, id);
     if (bad(RS.target)) {
-      const avail = TECHS.filter((t) => !t.start && (S.techs[t.id].st === 'none' || S.techs[t.id].st === 'lost') && t.pre.every((x) => S.techs[x].st === 'est') && !(t.mp && S.pop < t.mp) && !(S.lesson && S.lesson.tid === t.id));
+      const avail = TECHS.filter((t) => !t.start && (S.techs[t.id].st === 'none' || S.techs[t.id].st === 'lost') && t.pre.every((x) => S.techs[x].st === 'est') && !(t.mp && S.pop < t.mp) && !inLesson(S, t.id));
       if (!avail.length) { RS.target = null; return; }
       avail.sort((a, b) => a.e - b.e || a.days - b.days);
       RS.target = avail[0].id; RS.pts = 0;
@@ -1041,7 +1239,7 @@
     if (S.trust < 40) return fail('그들은 당신의 몸에 손대기를 두려워한다 (신뢰 40 필요).');
     if (!spend(S, COST.repair)) return fail('에너지가 부족하다.');
     S.cd.repair = S.day;
-    const n = Math.min(capI - S.integrity, F.bigRepair ? 40 : 10);
+    const n = Math.min(capI - S.integrity, (F.bigRepair ? 40 : 10) + 5 * F.repairPlus);
     S.integrity = Math.min(capI, S.integrity + n);
     log(S, 'good', `🔧 장인들이 당신의 외피를 고쳤다. (무결성 +${n.toFixed(1)})`);
     return { ok: true };
@@ -1093,7 +1291,7 @@
       title: '호기심 많은 아이',
       body: '어른들은 아직 당신을 피한다. 그런데 한 아이가 매일 몰래 찾아와 당신의 외피를 두드리고, 화면에 비친 자기 얼굴을 보며 웃는다.\n\n아이들은 말을 빨리 배운다. 그리고 오래 산다. 이 아이가 어른이 될 때쯤이면…',
       choices: [
-        { label: '화면에 반짝이는 빛을 보여준다 (⚡1)', ok: (S) => S.ap >= 1, run: (S) => { S.ap -= 1; const p = addPerson(S, { role: '아이', age: ri(S, 5, 7), apt: rr(S, 1.5, 1.8), tag: 'prodigy' }); p.trust = 70; p.trait = '호기심'; S.trust += 4; log(S, 'good', `🌟 ${p.name}은(는) 이제 매일 당신을 찾아온다. 이 아이는 누구보다 빨리 배울 것이다.`); chron(S, '🌟', `${p.name}과(와)의 만남`); } },
+        { label: '화면에 반짝이는 빛을 보여준다 (⚡1)', ok: (S) => S.ap >= 1, run: (S) => { S.ap -= 1; const p = addPerson(S, { role: '아이', age: ri(S, 5, 7), apt: rr(S, 1.5, 1.8), tag: 'prodigy' }); p.trust = 70; p.traits = ['호기심', '총명']; S.trust += 4; log(S, 'good', `🌟 ${p.name}은(는) 이제 매일 당신을 찾아온다. 이 아이는 누구보다 빨리 배울 것이다.`); chron(S, '🌟', `${p.name}과(와)의 만남`); } },
         { label: '조용히 지켜본다', run: (S) => log(S, 'sys', '아이는 한참을 기다리다 돌아갔다.') },
       ],
     }),
@@ -1268,7 +1466,7 @@
     if (adults.length >= 2) { const [a, b] = shuffled(S, adults); add('quarrel', 0.8, { a: a.id, b: b.id }); }
     add('herd', 0.8); add('storm', 0.6); add('meteor', 0.4);
     if (elders.length) add('elder', 1.5, { pid: pick(S, elders).id });
-    const avail = TECHS.filter((t) => !t.start && S.techs[t.id].st === 'none' && t.pre.every((x) => S.techs[x].st === 'est') && !(S.lesson && S.lesson.tid === t.id));
+    const avail = TECHS.filter((t) => !t.start && S.techs[t.id].st === 'none' && t.pre.every((x) => S.techs[x].st === 'est') && !inLesson(S, t.id));
     if (avail.length && adults.length) add('inventor', 1, { pid: pick(S, adults).id, tid: pick(S, avail).id });
     if (STORIES.some((s) => !S.myths.includes(s.id) && (S.storyHeard[s.id] || 0) < s.lines.length)) add('dream', 0.7);
     if (S.food > S.pop * 60 && S.trust > 40) add('offering', 0.5);
@@ -1329,7 +1527,8 @@
     observe, showPicture, talk, probe, setNote, setGram, gramCheck, autoCompose, evaluate, render, wordOf, okCount, glossFor, reaction, corpus, conceptChoices, storyStatus, parse,
     startCoin, reexplainCoin, canCoin, startLesson, reexplain, canTeach, lessonEff, tribeComp, warn, visibleOmens, campSpeak, repair, miracle, hint, toggleAuto, setTarget,
     eventView, resolveEvent, checkMissions, aptOf, ensureNb,
-    cancelLesson(S) { if (S.lesson) { S.techs[S.lesson.tid].saved = S.lesson.prog * 0.5; log(S, 'sys', '수업을 멈췄다. 진도의 절반은 학생이 기억한다.'); S.lesson = null; } },
+    BUILDINGS, HOUSES, BLD, teachWord, addStudent, classCap, lessonCap, teachable, studying, knownTech, inLesson, namedCap, has, canBuild, startBuild, cancelBuild, buildView, projCap,
+    cancelLesson,
     cancelCoin(S) { if (S.coin) { log(S, 'sys', '정의를 멈췄다.'); S.coin = null; } },
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

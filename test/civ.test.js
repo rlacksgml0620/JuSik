@@ -1,5 +1,5 @@
 'use strict';
-// 문명 게임 엔진 v2: 불변식, 저장/불러오기 결정성, 해독·문법·문장 조립 규칙
+// 문명 게임 엔진 v3: 불변식, 저장/불러오기 결정성, 해독·문법·문장 조립 규칙
 const assert = require('assert');
 const E = require('../public/civ/engine.js');
 const { run } = require('./civ.sim.js');
@@ -34,7 +34,7 @@ const truthNote = (S, lang, n) => { let k = 0; for (const s of S.scenes) for (co
     assert(S.over && S.over.win, `seed ${seed}: 봇이 이겨야 한다 (${S.turn}턴)`);
     turns.push(S.turn);
   }
-  assert(turns.every((t) => t >= 90 && t <= 320), `승리까지 턴 수가 너무 짧거나 길다: ${turns}`);
+  assert(turns.every((t) => t >= 60 && t <= 320), `승리까지 턴 수가 너무 짧거나 길다: ${turns}`);
 }
 
 // 2) JSON 저장 후 이어하기 == 그대로 진행 (결정성)
@@ -123,17 +123,81 @@ const truthNote = (S, lang, n) => { let k = 0; for (const s of S.scenes) for (co
   const p = S.people.find((x) => E.ageOf(S, x) >= 14);
   const r = E.startLesson(S, 'oral', p.id, []);
   assert(r.ok);
+  const L = () => S.lessons[0];
   for (let d = 0; d < 60; d++) E.step(S);
-  assert(S.lesson && S.lesson.why && S.lesson.prog === 0, '아무 말도 못 하면 수업이 막힌다');
+  assert(L() && L().why && L().students[0].prog === 0, '아무 말도 못 하면 수업이 막힌다');
   S.ap = 9;
-  E.reexplain(S, E.render(S, 'home', E.TECH.oral.c, false).map((t) => t.w));
+  E.reexplain(S, L().id, E.render(S, 'home', E.TECH.oral.c, false).map((t) => t.w));
   for (let d = 0; d < 30; d++) E.step(S);
-  assert(S.lesson === null || S.lesson.prog > 0, '맞게 설명하면 수업이 진행된다');
+  assert(!L() || L().students[0].prog > 0, '맞게 설명하면 수업이 진행된다');
   // 새 단어가 필요한 기술은 그 단어 없이 막힌다
-  S.lesson = null; S.ap = 9;
+  S.lessons = []; S.ap = 9;
   E.startLesson(S, 'counting', p.id, E.render(S, 'home', ['hand', 'many'], false).map((t) => t.w));
   for (let d = 0; d < 30; d++) E.step(S);
-  assert(S.lesson && /수/.test(S.lesson.why || ''), '수(數)라는 말이 없으면 막힌다');
+  assert(L() && /수/.test(L().why || ''), '수(數)라는 말이 없으면 막힌다');
+}
+
+// 7b) 여러 학생, 학생 상한, 이미 아는 기술을 모르는 사람에게 다시 가르치기, 단어 직접 가르치기
+{
+  const S = E.newGame(22);
+  S.trust = 60; S.ap = 9; S.modal = [];
+  const kids = S.people.filter((x) => E.ageOf(S, x) >= 6).map((x) => x.id);
+  S.pop = 27;
+  const cap = E.classCap(S);
+  assert(cap >= 1 && cap <= 2);
+  assert(!E.startLesson(S, 'oral', kids.slice(0, cap + 1), []).ok, '학생 상한을 넘으면 안 된다');
+  S.pop = 130;
+  assert(E.classCap(S) >= 4, '인구가 늘면 학생을 더 받는다');
+  const words = E.render(S, 'home', E.TECH.oral.c, false).map((t) => t.w);
+  assert(E.startLesson(S, 'oral', kids.slice(0, 3), words).ok);
+  assert.strictEqual(S.lessons[0].students.length, 3);
+  // 다른 사람이 이미 아는 기술도 모르는 사람에게 가르칠 수 있다
+  const S2 = E.newGame(23); S2.trust = 60; S2.ap = 9; S2.modal = [];
+  S2.techs.oral.st = 'est'; S2.techs.oral.others = 3;
+  const a = S2.people.find((x) => E.ageOf(S2, x) >= 14);
+  a.knows.push('oral');
+  assert(E.canTeach(S2, 'oral').ok && E.canTeach(S2, 'oral').known, '정착한 기술도 다시 가르칠 수 있다');
+  const kid = S2.people.find((x) => E.ageOf(S2, x) >= 6 && !x.knows.includes('oral'));
+  E.startLesson(S2, 'oral', kid.id, E.render(S2, 'home', E.TECH.oral.c, false).map((t) => t.w));
+  for (let d = 0; d < 2000 && S2.lessons.length; d++) E.step(S2);
+  assert(kid.knows.includes('oral') || !S2.people.includes(kid), '학생이 결국 배운다');
+  assert(!E.teachable(S2, 'oral').some((x) => x.id === a.id), '이미 아는 사람은 학생이 될 수 없다');
+  // 새 말을 한 사람에게 가르친다
+  S2.coined.number = { word: 'zz', share: 0.1, day: 0 }; S2.ap = 9;
+  const q = S2.people.find((x) => E.ageOf(S2, x) >= 6);
+  assert(E.teachWord(S2, q.id, 'number').ok && q.coined.includes('number'));
+  assert(!E.teachWord(S2, q.id, 'number').ok);
+}
+
+// 7c) 건물과 집: 설명이 통해야 짓기 시작하고, 시간이 지나면 완공된다
+{
+  const S = E.newGame(24);
+  S.trust = 60; S.ap = 9; S.modal = [];
+  assert(!E.startBuild(S, 'h', 1, []).ok, '정착 기술 없이는 움집을 지을 수 없다');
+  S.techs.settlement.st = 'est'; S.techs.settlement.others = 5;
+  const bad = E.startBuild(S, 'h', 1, []);
+  assert(!bad.ok && S.projects.length === 0, '아무 말도 안 하면 짓지 않는다');
+  S.ap = 9;
+  const ok = E.startBuild(S, 'h', 1, E.render(S, 'home', E.HOUSES[1].c, false).map((t) => t.w));
+  assert(ok.ok && S.projects.length === 1);
+  for (let d = 0; d < 1500 && S.projects.length; d++) E.step(S);
+  assert.strictEqual(S.house, 1, '움집 완공');
+  assert(E.fx(S).winter > 0, '집 효과가 적용된다');
+  // 그림은 한 턴에 한 번
+  S.ap = 9;
+  assert(E.showPicture(S, 'water').ok);
+  assert(!E.showPicture(S, 'fire').ok, '그림은 턴당 한 번');
+}
+
+// 7d) 언어는 매 게임 다르다
+{
+  const a = E.newGame(101).langs.home, b = E.newGame(202).langs.home;
+  const same = E.NATIVE_IDS.filter((c) => a.w[c] === b.w[c]).length;
+  assert(same < 5, '단어가 게임마다 다르다');
+  const orders = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((s) => E.newGame(s).langs.home.order));
+  assert(orders.size >= 2, '어순이 게임마다 다르다');
+  assert(E.newGame(5).people.length >= 15, '이름 있는 부족민이 많다');
+  assert(E.namedCap({ pop: 30 }) >= 20, '인구 30이면 이름 있는 사람이 20명 넘게');
 }
 
 // 8) 인구 조건: 문자는 인구가 적으면 가르칠 수 없다
