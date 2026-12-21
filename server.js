@@ -12,7 +12,8 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
   if (url === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('ok'); return; }
-  let file = path.normalize(path.join(PUB, url === '/' ? 'index.html' : url));
+  let file = path.normalize(path.join(PUB, url.endsWith('/') ? url + 'index.html' : url));
+  if (url === '/career') { res.writeHead(301, { location: '/career/' }); res.end(); return; }
   if (!file.startsWith(PUB)) { res.writeHead(403); res.end(); return; }
   fs.readFile(file, (err, buf) => {
     if (err) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('없는 페이지예요'); return; }

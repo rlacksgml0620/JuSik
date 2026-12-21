@@ -26,12 +26,12 @@ label{display:grid;gap:4px;font-size:14px;color:var(--dim);flex:1 1 130px}label>
 <style>
 .top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;padding:12px max(4vw,16px);border-bottom:1px solid var(--line);background:#070a09}
 .brand{font:800 26px/1 "Barlow Condensed",sans-serif;letter-spacing:.01em;display:flex;gap:10px;align-items:center}.brand svg{flex:none}
-nav{display:flex;gap:2px}nav button{background:none;border:0;border-bottom:2px solid #0000;border-radius:0;padding:8px 12px;color:var(--dim)}nav button[aria-pressed=true]{color:var(--ink);border-color:var(--go)}
+nav{display:flex;gap:2px}.navx{display:flex;align-items:center;padding:8px 12px;color:#ffd23f;font-weight:700;text-decoration:none;border-bottom:2px solid #0000}.navx:hover{border-color:#ffd23f}nav button{background:none;border:0;border-bottom:2px solid #0000;border-radius:0;padding:8px 12px;color:var(--dim)}nav button[aria-pressed=true]{color:var(--ink);border-color:var(--go)}
 main{max-width:1240px;margin:auto;padding:20px max(3vw,16px) 40px}
 @media(max-width:600px){nav{width:100%}nav button{flex:1;padding:8px 2px}}
 </style>
 <header class="top"><div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 1 25 13 13 25 1 13Z" fill="#3ddc97"/><path d="M13 7c3 3 6 5 6 8a3 3 0 0 1-5 2l1 3h-4l1-3a3 3 0 0 1-5-2c0-3 3-5 6-8Z" fill="#0a0e0d"/></svg>HOLD'EM ROOM</div>
-<nav id="nav"><button data-v="game" aria-pressed="true">게임</button><button data-v="calc" aria-pressed="false">계산기</button><button data-v="rank" aria-pressed="false">족보</button><button data-v="term" aria-pressed="false">용어</button></nav></header>
+<nav id="nav"><button data-v="game" aria-pressed="true">게임</button><button data-v="calc" aria-pressed="false">계산기</button><button data-v="rank" aria-pressed="false">족보</button><button data-v="term" aria-pressed="false">용어</button><a class="navx" href="/career/">키우기</a></nav></header>
 <main>
 <style>
 #lobby{display:grid;gap:22px}
