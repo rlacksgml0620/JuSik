@@ -62,10 +62,10 @@ main{max-width:1240px;margin:auto;padding:20px max(3vw,16px) 40px}
   <div class="panel"><h2>참가하기</h2><form id="gjf" class="row"><label style="flex:1 1 160px">테이블 코드<input id="gjc" maxlength="6" autocapitalize="characters" placeholder="예: K7QX2"></label><button class="pri" style="align-self:end">입장</button></form>
    <h3 style="font-size:16px;margin-top:6px">지금 열린 테이블</h3><div id="gopen"><p class="dim">불러오는 중…</p></div><div id="gres"></div></div>
  </div>
- <form class="panel lp" id="lmk"><div><h2>학습 모드</h2><p class="dim">AI와 치면서 매 순간 코치가 무엇을 왜 해야 하는지 알려 줘요. 혼자서도 바로 시작할 수 있어요.</p></div>
+ <form class="panel lp" id="lmk"><div><h2>AI와 치기</h2><p class="dim"><b>학습 모드</b>는 매 순간 코치가 무엇을 왜 해야 하는지 알려 줘요. <b>AI 대전</b>은 코치와 확률 표시 없이 실전처럼 쳐요.</p></div>
   <div class="row"><label>테이블 인원<select id="lnn"><option value="2">2명 (1대1)</option><option value="3">3명</option><option value="4">4명</option><option value="5">5명</option><option value="6" selected>6명</option></select></label>
   <label>AI 성향<select id="lsty"><option value="mix" selected>섞어서</option><option value="tight">신중하게</option><option value="loose">공격적으로</option></select></label>
-  <button class="pri" style="align-self:end">학습 시작</button></div></form>
+  <div class="row" style="align-self:end"><button class="pri" data-m="learn">학습 시작</button><button class="hot" data-m="game">AI 대전 시작</button></div></div></form>
  <p class="note" id="gstat">테이블을 열면 나오는 코드를 친구에게 알려 주세요. 카드는 본인만 풀 수 있게 암호화돼서 서버도 볼 수 없어요. 오랫동안 아무도 없으면 서버가 잠들어서, 처음 접속할 때 30초쯤 걸릴 수 있어요.</p>
 </div>
 <style>
@@ -96,7 +96,7 @@ main{max-width:1240px;margin:auto;padding:20px max(3vw,16px) 40px}
 .lp{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:end}@media(max-width:760px){.lp{grid-template-columns:minmax(0,1fr)}}
 .coach{border-left:3px solid var(--gold);background:#141b19;padding:10px 14px;font-size:14px;display:grid;gap:4px}.coach .ch{color:var(--gold);font-size:15px}.coach ul{margin:0;padding-left:1.2em;display:grid;gap:3px}.coach li.y::marker{color:var(--go)}.coach li.n{color:#ffb3a3}.coach p{margin:0}
 .acts .rec,.rz .rec{box-shadow:0 0 0 2px var(--gold);position:relative}.acts .rec:after,.rz .rec:after{content:'추천';position:absolute;top:-9px;right:6px;background:var(--gold);color:#0a0e0d;font-size:11px;padding:0 5px;line-height:16px;border-radius:2px}
-#tv.learn .gbar{position:static}#tv.learn #gcopy,#tv.learn #gstand,#tv.learn .side .panel:first-child p{display:none}
+#tv.learn .gbar{position:static}#tv.learn #gcopy,#tv.learn #gstand,#tv.learn .side .panel:first-child p{display:none}@media(max-width:900px){.pl .nm{font-size:12px}}
 .emo .kim{grid-column:1/-1}.emo .kim:hover{background:#2a0d0d}
 #gfx{position:absolute;inset:0;pointer-events:none;z-index:7;overflow:visible}
 .kflash{position:absolute;inset:-4% -2%;background:radial-gradient(circle at 50% 47%,#ff5a3655,#e0261f22 40%,transparent 70%);animation:kf 1s ease-out forwards}
@@ -274,7 +274,7 @@ function deal(){clearTimeout(AT);clearTimeout(NT);NT=0;
  H.inH.forEach((v,i)=>{if(v)H.holes[i]=[H.deck.pop(),H.deck.pop()]});
  Object.assign(H,{bet:z(),con:z(),fold:z(),acted:z(),board:[],street:0,show:{},res:null,ph:'play',bb,rz:0,ag:-1,la:null,notes:[],fe:null,km:null});
  const n=H.inH.filter(x=>x).length;H.sbS=n===2?H.btn:nxt(H.btn,i=>H.inH[i]);H.bbS=nxt(H.sbS,i=>H.inH[i]);
- put(H.sbS,sb);put(H.bbS,bb);H.lr=bb;lg(`#${H.hn} 시작 · ${sb}/${bb}`);
+ if(H.learn){const PN={BTN:'버튼',SB:'스몰 블라인드',BB:'빅 블라인드',UTG:'언더더건',HJ:'하이잭',CO:'컷오프'};H.seats.forEach((x,i)=>{if(x&&x.bot&&H.inH[i])x.n=PN[posOf(H.inH,H.btn,i)]||'AI'})}put(H.sbS,sb);put(H.bbS,bb);H.lr=bb;lg(`#${H.hn} 시작 · ${sb}/${bb}`);
  H.cur=nxt(H.bbS,needs);if(H.cur<0)endSt();else turn()}
 function turn(){clearTimeout(AT);const i=H.cur,s=H.seats[i];if(s.bot){const hn=H.hn;H.dl=Date.now()+1500;AT=setTimeout(()=>{if(H&&H.hn===hn&&H.cur===i&&H.ph==='play')botMove(i)},700+rnd(900));pub();return}const ms=s.away?600:H.cfg.t*1000,hn=H.hn;H.dl=Date.now()+ms;AT=setTimeout(()=>{if(H&&H.hn===hn&&H.cur===i&&H.ph==='play')auto()},ms+300);pub()}
 function auto(){const i=H.cur,s=H.seats[i];if(!s.away){s.to=(s.to||0)+1;if(s.to>=2){s.away=true;lg(`${s.n} 자리 비움`)}}doAct(i,mx()>H.bet[i]?'fold':'check')}
@@ -302,7 +302,7 @@ function showdown(){const lv=I6.map(live),sc={},won=z();lv.forEach((v,i)=>{if(v)
 function winAlone(){const i=I6.find(live),won=z();won[i]=sum(H.con);settle(won,null)}
 function settle(won,sc){clearTimeout(AT);clearTimeout(NT);H.cur=-1;won.forEach((x,i)=>{if(x&&H.seats[i])H.seats[i].st+=x});
  H.res=won.map((x,i)=>x?{s:i,a:x,h:sc?nm(sc[i]):''}:null).filter(Boolean);H.res.forEach(r=>lg(`${H.seats[r.s]?.n} +${fmt(r.a)}${r.h?' · '+r.h:''}`));H.km=sc&&H.fe?H.res.filter(r=>H.fe[r.s]<.3&&H.inH[r.s]).map(r=>({s:r.s,e:Math.round(H.fe[r.s]*100)})):null;(H.km||[]).forEach(k=>lg(`${H.seats[k.s]?.n} 꼴박 성공 · 플랍 승률 ${k.e}%`));
- H.con=z();H.bet=z();H.ph='show';if(H.learn){H.res.forEach(x=>{if(H.seats[x.s]?.bot&&x.a>=H.bb*8&&Math.random()<.6&&T)T.bubs[x.s]={k:[0,4,2,9][rnd(4)],u:Date.now()+3200}});pub();return}pub();NT=setTimeout(()=>{NT=0;nextHand()},sc?7000:3200)}
+ H.con=z();H.bet=z();H.ph='show';if(H.learn){H.res.forEach(x=>{if(H.seats[x.s]?.bot&&x.a>=H.bb*8&&Math.random()<.6&&T)T.bubs[x.s]={k:[0,4,2,9][rnd(4)],u:Date.now()+3200}});if(H.coach){pub();return}}pub();NT=setTimeout(()=>{NT=0;nextHand()},sc?7000:3200)}
 function nextHand(){if(!H)return;H.seats=H.seats.map(s=>{if(s&&s.lv){(H.bank||={})[s.id]=s.st;return null}return s});Object.assign(H,{show:{},res:null,board:[],inH:Array(6).fill(false),ph:'wait'});deal()}
 function maybeStart(){if(H.ph!=='wait'||NT||I6.filter(elig).length<2)return;NT=setTimeout(()=>{NT=0;if(H&&H.ph==='wait')deal()},1500)}
 function foldOut(i){if(H.ph!=='play'||!live(i))return;if(H.cur===i)return doAct(i,'fold');H.fold[i]=1;lg(`${H.seats[i].n} 폴드`);if(I6.filter(live).length===1)winAlone()}
@@ -400,11 +400,11 @@ function botMove(i){const s=H.seats[i],h=H.holes[i],m=mx(),tc=Math.min(m-H.bet[i
    else if(e>.62&&x<.85){t='raise';to=potAll*(texture(bd).dry?.5:.66);why=`${inf.name}로 밸류벳`}else if(dr&&x<.45+lo*.15){t='raise';to=potAll*.55;why=`${inf.draw}로 세미블러프`}else if(e<.3&&x<.12+lo*.12){t='raise';to=potAll*.6;why=`${inf.name}인데 블러프`}else{t='check';why=`${inf.name}, 체크`}}}
  if(t==='fold'&&tc<=0)t='check';(H.notes||=[]).push(`${s.n} · ${st}: ${why}`);doAct(i,t,Math.max(1,r2(to)))}
 const localRoom=()=>{const L={},api={pres:{},myId:()=>'me',emit:async(t,d)=>{(L[t]||[]).slice().forEach(f=>f({topic:t,data:d,peer:'me',by:'me',isMe:true,sameTab:true}))},on:(t,f)=>{(L[t]??=[]).push(f);return()=>{L[t]=L[t].filter(x=>x!==f)}},presence:async p=>{api.pres={...api.pres,...p}},peers:()=>[{peer:'me',by:'me',isMe:true,sameTab:true,presence:api.pres}],onPeers:()=>()=>{},connected:()=>true,leave:async()=>{}};return api};
-function startLearn(){const n=+$('lnn').value,sty=$('lsty').value,NM=['민준','서연','도윤','하은','지호'],SY=['tight','loose','tight','loose','tight'];
- H=newH({code:'LEARN',host:nick()||'나',start:10000,lv:4,up:0,t:900});H.learn=true;
+function startLearn(mode){const coach=mode!=='game',n=+$('lnn').value,sty=$('lsty').value,NM=['','','','',''],SY=['tight','loose','tight','loose','tight'];
+ H=newH({code:'LEARN',host:nick()||'나',start:10000,lv:4,up:0,t:900});H.learn=true;H.coach=coach;
  H.seats[0]={id:'me',p:'me',n:nick()||'나',st:10000,away:false,to:0,rb:0};
- for(let k=1;k<n;k++)H.seats[k]={id:'bot'+k,p:'bot:'+k,n:'AI '+NM[k-1],st:10000,away:false,to:0,rb:0,bot:true,sty:sty==='mix'?SY[k-1]:sty};
- const r=localRoom();T={code:'LEARN',r,host:true,learn:true,P:null,cards:{},emoAt:0,pre:null,bubs:{},un:[],rev:[],old:[ME.peer,ME.by]};ME.peer='me';ME.by='me';
+ for(let k=1;k<n;k++)H.seats[k]={id:'bot'+k,p:'bot:'+k,n:'AI',st:10000,away:false,to:0,rb:0,bot:true,sty:sty==='mix'?SY[k-1]:sty};
+ const r=localRoom();T={code:'LEARN',r,host:true,learn:true,coach,P:null,cards:{},emoAt:0,pre:null,bubs:{},un:[],rev:[],old:[ME.peer,ME.by]};ME.peer='me';ME.by='me';
  r.presence({pk:ME.pk});T.un.push(...['act','sit','stand','back','rebuy','req'].map(t=>r.on(t,m=>hostMsg(t,m))),r.on('emo',onEmo));
  $('lobby').hidden=true;$('tv').hidden=false;$('tv').classList.add('learn');deal();scrollTo(0,0)}
 function coachBox(P){const i=mySeat(),cards=T.cards[P.hn];if(i<0||!cards)return'';const s=P.s[i],mine=P.ph==='play'&&P.cur===i,live=s.i&&!s.f;
@@ -451,7 +451,7 @@ async function leave(){if(!T)return;const t=T;try{sessionStorage.removeItem('hr:
  await new Promise(r=>setTimeout(r,150));t.un.forEach(f=>{try{f()}catch{}});await t.r.leave().catch(()=>{});T=null;H=null;$('tv').hidden=true;$('lobby').hidden=false;lobby()}
 // 좌석 배치: 내 자리가 늘 아래 가운데
 const POSD=[[50,88],[9,67],[9,25],[50,9],[91,25],[91,67]],POSM=[[50,88],[18,66],[18,29],[50,10],[82,29],[82,66]];let POS=POSD;
-function render(){if(!T)return;POS=$('gtw').clientWidth<640?POSM:POSD;const P=T.P;$('gcode').textContent=T.learn?'학습 모드':T.code;
+function render(){if(!T)return;POS=$('gtw').clientWidth<640?POSM:POSD;const P=T.P;$('gcode').textContent=T.learn?(T.coach?'학습 모드':'AI 대전'):T.code;$('gcode').parentNode.firstChild.textContent=T.learn?'':'코드 ';
  if(!P){$('gseats').innerHTML='';$('gmid').innerHTML='<p class="msg">테이블에 연결하는 중…</p>';$('gbar').innerHTML=`<div class="info"><span class="dim">코드가 맞는지, 테이블을 연 사람이 접속해 있는지 확인해 주세요.</span><button id="gq">로비로</button></div>`;$('gq').onclick=leave;return}
  const my=mySeat(),rot=my>=0?my:0,cards=T.cards[P.hn],cur=P.ph==='play'?P.cur:-1,wins=new Set((P.r||[]).map(r=>r.s));
  $('gstand').hidden=my<0||P.ph==='closed';$('gbl').textContent=`${fmt(P.sb)} / ${fmt(P.bb)}`;$('ghn').textContent=P.hn?`핸드 #${P.hn}${P.up?` · ${P.up}핸드마다 상승`:''}`:'';
@@ -475,20 +475,21 @@ function actBar(){const P=T.P,i=mySeat(),on=(id,f)=>{const e=$(id);if(e)e.onclic
   if(s.a&&!lv)h=`<div class="info"><span>자리 비움이라 카드를 받지 않아요.</span><div class="row"><button class="pri" id="gback">복귀</button>${leaveB}</div></div>`;
   else if(s.c===0&&!lv)h=`<div class="info"><span>칩을 모두 잃었어요.</span><div class="row"><button class="pri" id="grb">리바이 ${fmt(P.start)}</button>${leaveB}</div></div>`;
   else if(mine&&(T.sent!==P.hn+':'+P.bd.length+':'+m||Date.now()-T.sentAt>3500)){const cap=s.b+s.c,potAll=P.pot+P.s.reduce((a,x)=>a+(x?x.b:0),0),others=P.s.some((x,k)=>k!==i&&x&&x.i&&!x.f&&x.c>0),canR=s.c>tc&&others,min=Math.min(m+P.lr,cap),st=P.sb,cl=v=>Math.max(min,Math.min(cap,Math.round(v/st)*st));
-   const cb=T.learn&&cards?coachBox(P):'',ak=P.hn+':'+P.bd.length+':'+m;if(T.learn&&T.adv?.rec==='raise'&&T.rzk!==ak){T.rzk=ak;T.rz=Math.max(min,Math.min(cap,T.adv.size))}
+   const plain=cards&&s.i&&P.ph!=='wait'?`<div class="info"><span>내 패 <b>${P.bd.length?nm(ev([...cards,...P.bd])):HN(cards)}</b></span></div>`:'',cb=T.coach&&cards?coachBox(P):'',ak=P.hn+':'+P.bd.length+':'+m;if(T.coach&&T.adv?.rec==='raise'&&T.rzk!==ak){T.rzk=ak;T.rz=Math.max(min,Math.min(cap,T.adv.size))}
    if(T.rz==null||T.rz<min||T.rz>cap)T.rz=min;
    const pre=[['최소',min],['½ 팟',cl(m+(potAll+tc)*.5)],['¾ 팟',cl(m+(potAll+tc)*.75)],['팟',cl(m+potAll+tc)],['올인',cap]];
-   h=`${T.learn?cb:str}<div class="acts"><button id="gf">폴드</button>${tc>0?`<button class="pri" id="gc">콜 ${fmt(tc)}${tc>=s.c?' 올인':''}</button>`:'<button class="pri" id="gc">체크</button>'}${canR?`<div class="rz"><div class="row">${pre.map(([l,v])=>`<button data-v="${v}">${l}</button>`).join('')}</div><div class="row2"><input type="range" id="gr" aria-label="레이즈 금액" min="${min}" max="${cap}" step="${st}" value="${T.rz}"><button class="hot" id="gz"></button></div></div>`:''}</div>`;
-   $('gbar').innerHTML=h;if(T.learn&&T.adv){const id={fold:'gf',check:'gc',call:'gc',raise:'gz'}[T.adv.rec];$(id)?.classList.add('rec')}const go=(t,to)=>{if(T.learn&&T.adv){const nm2={fold:'폴드',check:'체크',call:'콜',raise:'베팅/레이즈'},dd=t==='call'&&tc<=0?'check':t;T.rev.push({st:STN[SI(P.bd.length)],rec:nm2[T.adv.rec],did:nm2[dd],ok:T.adv.rec===dd});if(T.adv.trap&&dd==='check')T.trapK=P.hn+':'+P.bd.length}T.sentAt=Date.now();T.sent=P.hn+':'+P.bd.length+':'+m;emitT('act',{h:P.hn,k:P.bd.length,t,to});actBar()};
+   h=`${T.coach?cb:T.learn?plain:str}<div class="acts"><button id="gf">폴드</button>${tc>0?`<button class="pri" id="gc">콜 ${fmt(tc)}${tc>=s.c?' 올인':''}</button>`:'<button class="pri" id="gc">체크</button>'}${canR?`<div class="rz"><div class="row">${pre.map(([l,v])=>`<button data-v="${v}">${l}</button>`).join('')}</div><div class="row2"><input type="range" id="gr" aria-label="레이즈 금액" min="${min}" max="${cap}" step="${st}" value="${T.rz}"><button class="hot" id="gz"></button></div></div>`:''}</div>`;
+   $('gbar').innerHTML=h;if(T.coach&&T.adv){const id={fold:'gf',check:'gc',call:'gc',raise:'gz'}[T.adv.rec];$(id)?.classList.add('rec')}const go=(t,to)=>{if(T.coach&&T.adv){const nm2={fold:'폴드',check:'체크',call:'콜',raise:'베팅/레이즈'},dd=t==='call'&&tc<=0?'check':t;T.rev.push({st:STN[SI(P.bd.length)],rec:nm2[T.adv.rec],did:nm2[dd],ok:T.adv.rec===dd});if(T.adv.trap&&dd==='check')T.trapK=P.hn+':'+P.bd.length}T.sentAt=Date.now();T.sent=P.hn+':'+P.bd.length+':'+m;emitT('act',{h:P.hn,k:P.bd.length,t,to});actBar()};
    const lab=()=>{const v=T.rz;$('gz').textContent=(v>=cap?'올인 ':m?'레이즈 ':'베팅 ')+fmt(v)};
    if(canR){lab();$('gr').oninput=e=>{T.rz=+e.target.value;if(T.rz>cap-st)T.rz=cap;lab()};for(const b of $('gbar').querySelectorAll('[data-v]'))b.onclick=()=>{T.rz=+b.dataset.v;$('gr').value=T.rz;lab()};on('gz',()=>go('raise',T.rz))}
    on('gf',()=>go('fold'));on('gc',()=>go(tc>0?'call':'check'));return}
   else if(mine)h=`<div class="info"><span>보냈어요. 딜러 응답을 기다리는 중…</span></div>`;
-  else if(T.learn&&P.ph==='show')h=`${coachBox(P)}<div class="info"><span class="dim">준비되면 다음 핸드로 넘어가요.</span><div class="row">${s.c===0?`<button id="grb">리바이 ${fmt(P.start)}</button>`:''}<button class="pri" id="gnext">다음 핸드</button></div></div>`;
-  else if(lv)h=`${T.learn?coachBox(P):str}<div class="info">${T.learn?'<span class="dim">AI가 생각하는 중…</span>':`<label class="chk"><input type="checkbox" id="gpre" ${T.pre?'checked':''}> 내 차례에 체크, 베팅이 있으면 폴드</label>`}${leaveB}</div>`;
-  else h=`${T.learn&&cards?coachBox(P):str}<div class="info"><span class="dim">${P.ph==='wait'?'다음 핸드를 기다리는 중이에요.':'다음 핸드부터 참가해요.'}</span>${leaveB}</div>`}
+  else if(T.coach&&P.ph==='show')h=`${coachBox(P)}<div class="info"><span class="dim">준비되면 다음 핸드로 넘어가요.</span><div class="row">${s.c===0?`<button id="grb">리바이 ${fmt(P.start)}</button>`:''}<button class="pri" id="gnext">다음 핸드</button></div></div>`;
+  else if(lv)h=`${T.coach?coachBox(P):T.learn?plainL(cards,P):str}<div class="info">${T.learn?'<span class="dim">AI가 생각하는 중…</span>':`<label class="chk"><input type="checkbox" id="gpre" ${T.pre?'checked':''}> 내 차례에 체크, 베팅이 있으면 폴드</label>`}${leaveB}</div>`;
+  else h=`${T.coach&&cards?coachBox(P):T.learn?plainL(cards,P):str}<div class="info"><span class="dim">${P.ph==='wait'?'다음 핸드를 기다리는 중이에요.':'다음 핸드부터 참가해요.'}</span>${leaveB}</div>`}
  $('gbar').innerHTML=h;on('gq',leave);on('gback',()=>emitT('back',{}));on('grb',()=>emitT('rebuy',{}));on('gnext',()=>{if(H&&H.learn&&H.ph==='show')nextHand()});const pr=$('gpre');if(pr)pr.onchange=()=>{T.pre=pr.checked?'cf':null}}
 // 내 패 세기: 남은 상대들이 아무 패나 들었다고 보고 어림한 승률
+function plainL(c,P){const i=mySeat();if(!c||i<0||!P.s[i].i||P.ph==='wait')return'';return`<div class="info"><span>내 패 <b>${P.bd.length?nm(ev([...c,...P.bd])):HN(c)}</b></span></div>`}
 function strength(c,P){const n=P.s.filter((x,k)=>x&&x.i&&!x.f&&k!==mySeat()).length||1,k=c.join()+'|'+P.bd.join()+'|'+n;if(T.eqk!==k){T.eqk=k;T.eq=equity(c,P.bd,n,100,null,3000).eq}
  return`<div class="info"><span>내 패 <b>${P.bd.length?nm(ev([...c,...P.bd])):HN(c)}</b></span><span class="dim">상대 ${n}명이 무작위 패라면 승률 약 <b>${p0(T.eq)}%</b></span></div>`}
 const HN=([a,b])=>{let x=a>>2,y=b>>2;if(x<y)[x,y]=[y,x];return x===y?R[x]+R[y]+' 포켓 페어':R[x]+R[y]+((a&3)===(b&3)?' 수딧':' 오프수트')};
@@ -513,7 +514,7 @@ function lobby(){const own=LS.get('hr:tables',{}),mine=Object.entries(own).filte
  for(const b of $('gres').querySelectorAll('[data-r]'))b.onclick=()=>{const v=LS.get('hr:tables',{})[b.dataset.r];if(!v)return;H=v.H;Object.assign(H,{ph:'wait',cur:-1,inH:Array(6).fill(false),bet:z(),con:z(),show:{},res:null,board:[]});H.seats.forEach(s=>{if(s){s.away=true;s.to=0}});H.cfg.host=nick()||H.cfg.host;enter(H.cfg.code,true)}}
 $('gnm').value=LS.get('hr:nick','');$('gnm').oninput=()=>LS.set('hr:nick',nick());
 $('gmk').onsubmit=e=>{e.preventDefault();if(!nick()){$('gnm').focus();$('gnm').placeholder='닉네임을 먼저 입력해 주세요';return}const code=genCode();H=newH({code,host:nick(),start:+$('gcs').value,lv:+$('gcb').value,up:+$('gcu').value,t:+$('gct').value});enter(code,true)};
-$('lmk').onsubmit=e=>{e.preventDefault();startLearn()};
+$('lmk').onsubmit=e=>{e.preventDefault();startLearn(e.submitter?.dataset.m||'learn')};
 $('gjf').onsubmit=e=>{e.preventDefault();enter($('gjc').value,false)};
 $('gleave').onclick=leave;$('gstand').onclick=()=>{emitT('stand',{});T.cards={}};$('gcopy').onclick=()=>{navigator.clipboard?.writeText(T?.code||'').then(()=>flash('코드를 복사했어요.'),()=>flash('코드: '+T?.code))};
 addEventListener('pagehide',()=>{if(T?.host&&H)saveH()});
