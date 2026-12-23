@@ -62,18 +62,27 @@ body { background: var(--bg); color: var(--text); }
 .solo-note { margin-top: 16px; }
 `;
 
-const page = `<title>증강 주식 게임</title>
-<meta name="claude:search" content="봇 투자자 3명과 같은 차트에서 주식을 사고파는 모의투자 게임. 라운드마다 레버리지·옵션·작전 세력·빅 이벤트 예고 같은 증강 카드를 골라 빌드를 만들고, 기업별 미니게임으로 주식을 받으며, 호황·불황·상장폐지 이벤트를 버텨 최종 총자산 순위를 겨룹니다. 어두운 증권사 앱 같은 화면에 캔들 차트와 호가창이 있습니다.">
+const page = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>증강 주식 게임</title>
+<meta name="claude:search" content="봇 투자자 3명과 같은 차트에서 주식을 사고파는 모의투자 게임. 혼자 하는 상환 모드에서는 3라운드마다 돌아오는 빚을 갚으며 태그 시너지 카드로 덱을 쌓는 덱빌딩 로그라이크처럼 진행합니다. 봇 대결에서는 라운드마다 레버리지·옵션·작전 세력·빅 이벤트 예고 같은 증강 카드를 골라 빌드를 만들고, 기업별 미니게임으로 주식을 받으며, 호황·불황·상장폐지 이벤트를 버텨 최종 총자산 순위를 겨룹니다. 어두운 증권사 앱 같은 화면에 캔들 차트와 호가창이 있습니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 ${css}
 </style>
+</head>
+<body>
 ${body}
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 ${bundle}
 </script>
+</body>
+</html>
 `;
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, page);
