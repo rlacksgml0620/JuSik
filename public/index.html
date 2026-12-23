@@ -295,7 +295,7 @@ function deal(){clearTimeout(AT);clearTimeout(NT);NT=0;
  H.inH.forEach((v,i)=>{if(v)H.holes[i]=[H.deck.pop(),H.deck.pop()]});
  Object.assign(H,{bet:z(),con:z(),fold:z(),acted:z(),board:[],street:0,show:{},res:null,ph:'play',bb,rz:0,ag:-1,la:null,notes:[],fe:null,km:null});
  const n=H.inH.filter(x=>x).length;H.sbS=n===2?H.btn:nxt(H.btn,i=>H.inH[i]);H.bbS=nxt(H.sbS,i=>H.inH[i]);
- if(H.learn){const PN={BTN:'버튼',SB:'스몰 블라인드',BB:'빅 블라인드',UTG:'언더더건',HJ:'하이잭',CO:'컷오프'};H.seats.forEach((x,i)=>{if(x&&x.bot&&H.inH[i])x.n=PN[posOf(H.inH,H.btn,i)]||'AI'})}put(H.sbS,sb);put(H.bbS,bb);H.lr=bb;lg(`#${H.hn} 시작 · ${sb}/${bb}`);
+ if(H.learn){const PN={BTN:'BTN',SB:'SB',BB:'BB',UTG:'UTG',HJ:'HJ',CO:'CO'};H.seats.forEach((x,i)=>{if(x&&x.bot&&H.inH[i])x.n=PN[posOf(H.inH,H.btn,i)]||'AI'})}put(H.sbS,sb);put(H.bbS,bb);H.lr=bb;lg(`#${H.hn} 시작 · ${sb}/${bb}`);
  H.cur=nxt(H.bbS,needs);if(H.cur<0)endSt();else turn()}
 function turn(){clearTimeout(AT);const i=H.cur,s=H.seats[i];if(s.bot){const hn=H.hn;H.dl=Date.now()+1500;AT=setTimeout(()=>{if(H&&H.hn===hn&&H.cur===i&&H.ph==='play')botMove(i)},700+rnd(900));pub();return}const ms=s.away?600:H.cfg.t*1000,hn=H.hn;H.dl=Date.now()+ms;AT=setTimeout(()=>{if(H&&H.hn===hn&&H.cur===i&&H.ph==='play')auto()},ms+300);pub()}
 function auto(){const i=H.cur,s=H.seats[i];if(!s.away){s.to=(s.to||0)+1;if(s.to>=2){s.away=true;lg(`${s.n} 자리 비움`)}}doAct(i,mx()>H.bet[i]?'fold':'check')}
