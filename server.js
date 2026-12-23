@@ -46,7 +46,7 @@ function newCode() {
   return code;
 }
 
-const roomList = () => [...rooms.values()].map((r) => r.summary()).sort((a, b) => (a.phase === 'lobby' ? -1 : 1) - (b.phase === 'lobby' ? -1 : 1));
+const roomList = () => [...rooms.values()].filter((r) => r.mode !== 'solo').map((r) => r.summary()).sort((a, b) => (a.phase === 'lobby' ? -1 : 1) - (b.phase === 'lobby' ? -1 : 1));
 function pushRoomList() { const msg = { t: 'rooms', rooms: roomList() }; for (const c of clients) if (!c.room) send(c.ws, msg); }
 
 function enter(c, room, p) {
@@ -100,9 +100,10 @@ function handle(c, m) {
     case 'rooms': send(c.ws, { t: 'rooms', rooms: roomList() }); return;
     case 'create': {
       if (c.room) leaveRoom(c);
-      const room = new Room(newCode(), io);
+      const room = new Room(newCode(), io, m.mode);
       rooms.set(room.code, room);
       try { enter(c, room, room.join(m.name)); } catch (e) { rooms.delete(room.code); throw e; }
+      if (room.mode === 'solo') { room.start(c.pid); io.broadcast(room, room.state()); }
       return;
     }
     case 'join': {
@@ -153,6 +154,7 @@ function handle(c, m) {
     case 'cancelAll': if (mp) room.market.cancelAll(mp, m.sym); break;
     case 'pick': room.pick(pid, m.idx); io.broadcast(room, room.state()); break;
     case 'reroll': room.reroll(pid); break;
+    case 'burn': room.burn(pid, m.uid); break;
     case 'mgscore': room.submitScore(pid, m.score); io.broadcast(room, room.state()); break;
   }
 }

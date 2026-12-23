@@ -254,7 +254,9 @@ const CARDS = [
       const syms = m.listed();
       const opt = { id: src.id, rarity };
       if (card.needsSym) opt.sym = src.sym && m.symbols.get(src.sym) && m.symbols.get(src.sym).status !== 'delisted' ? src.sym : syms[Math.floor(Math.random() * syms.length)].code;
-      const { info, msg } = applyCard(m, p, opt, c.extra);
+      // 카드 목록에는 '따라쟁이' 한 장만 남고, 효과는 베낀 카드 것으로 적용
+      const info = describe(m, p, opt, c.extra);
+      const msg = card.apply(m, p, card.v[rarity], ctxFor(m, p, opt, c.extra));
       return `${t.name}님의 [${info.name}](${info.rarityName})을(를) 베꼈습니다${msg ? ' · ' + msg : ''}`;
     },
   },

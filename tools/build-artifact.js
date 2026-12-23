@@ -19,11 +19,12 @@ let body = html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>'));
 body = body.replace(/<script src="\/[^"]+"><\/script>\s*/g, '');
 // 로비: 방 목록·코드 입장 대신 "봇과 대결"
 body = replaceOnce(body, /<p class="tagline">[\s\S]*?<\/p>/.exec(body)[0],
-  '<p class="tagline">같은 차트, 다른 카드. 봇 투자자 3명과 같은 시장에서 거래하고, 라운드마다 카드를 골라 빌드를 만들고, 미니게임으로 주식을 따내 최후의 부자가 되세요.</p>');
+  '<p class="tagline">같은 차트, 다른 카드. <b>상환 모드</b>에서는 3라운드마다 돌아오는 빚을 갚으며 카드 덱으로 돈 버는 엔진을 만들고, <b>봇 대결</b>에서는 봇 투자자 3명과 총자산을 겨룹니다.</p>');
 body = replaceOnce(body, /<div class="join-code">[\s\S]*?<\/div>/.exec(body)[0], '');
-body = replaceOnce(body, '<button class="primary" id="createBtn">방 만들기</button>', '<button class="primary" id="createBtn">게임 만들기</button>');
+body = replaceOnce(body, '<button class="primary" id="createBtn">방 만들기</button>', '<button id="createBtn">봇 3명과 대결</button>');
+body = replaceOnce(body, '<button class="solo-btn" id="soloBtn">', '<button class="primary" id="soloBtn">');
 body = replaceOnce(body, /<h3>열린 방[\s\S]*?<ul class="room-list" id="roomList"><\/ul>/.exec(body)[0],
-  '<p class="muted solo-note">혼자 하기 버전입니다. 개미투자자·큰손회장·단타왕 봇이 함께 거래합니다. 친구와 하려면 서버 버전(README의 Render 배포)을 쓰세요.</p><ul class="room-list hidden" id="roomList"></ul><button class="hidden" id="refreshRooms"></button><input class="hidden" id="codeInput" /><button class="hidden" id="joinBtn"></button>');
+  '<p class="muted solo-note">혼자 하는 버전입니다. 봇 대결에서는 개미투자자·큰손회장·단타왕 봇이 함께 거래합니다. 친구와 하려면 서버 버전을 쓰세요.</p><ul class="room-list hidden" id="roomList"></ul><button class="hidden" id="refreshRooms"></button><input class="hidden" id="codeInput" /><button class="hidden" id="joinBtn"></button>');
 body = replaceOnce(body, /<p class="muted">친구에게[\s\S]*?<\/p>/.exec(body)[0],
   '<p class="muted">봇 3명과 대결합니다. 설정을 고르고 시작하세요.<button class="hidden" id="copyLink"></button></p>');
 body = body.replace('<h1>방 <span class="code" id="waitCode"></span></h1>', '<h1>대기실 <span class="code hidden" id="waitCode"></span></h1>');
@@ -41,6 +42,7 @@ const require = (n) => n === 'crypto' ? { randomUUID: __uuid } : __mods[n.replac
 const define = (name, fn) => { const module = { exports: {} }; fn(module, module.exports, require); __mods[name] = module.exports; };
 ${mod('market', 'src/market.js')}
 ${mod('cards', 'src/cards.js')}
+${mod('solo', 'src/solo.js')}
 ${mod('room', 'src/room.js')}
 ${read('tools/artifact/local-server.js')}
 }

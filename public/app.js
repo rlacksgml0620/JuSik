@@ -165,6 +165,7 @@
       case 'minigame': onMinigame(m); break;
       case 'mgresult': showMgResult(m); break;
       case 'final': showFinal(m); break;
+      case 'deadline': onDeadline(m); break;
       case 'ack': setMsg(''); break;
       case 'error':
         if (!S.room) $('lobbyMsg').textContent = m.msg;
@@ -217,7 +218,7 @@
     const shown = r.phase === 'countdown' ? r.round + 1 : Math.max(1, r.round);
     $('roundLabel').textContent = r.phase === 'ended' ? '게임 종료' : `라운드 ${shown} / ${r.rounds}`;
     const left = r.endsAt ? mmss(r.endsAt - serverNow()) : '';
-    const label = { countdown: `곧 개장 ${left}`, trading: `거래 중 ${left}`, draft: `카드 선택 ${left}`, minigame: `미니게임 ${left}`, mgresult: `미니게임 결과 ${left}`, ended: '최종 결과' }[r.phase] || '';
+    const label = { countdown: `곧 개장 ${left}`, trading: `거래 중 ${left}`, draft: r.mode === 'solo' ? '카드 선택' : `카드 선택 ${left}`, minigame: `미니게임 ${left}`, mgresult: `미니게임 결과 ${left}`, ended: '최종 결과' }[r.phase] || '';
     $('phaseLabel').textContent = label;
     $('phaseLabel').className = 'phase ' + r.phase + (r.phase === 'trading' && r.endsAt - serverNow() < 10000 ? ' hurry' : '');
     $('pausedBadge').classList.toggle('hidden', r.phase === 'trading');
@@ -237,6 +238,15 @@
       $('countNum').classList.remove('pop'); void $('countNum').offsetWidth; $('countNum').classList.add('pop');
     }
     const mgNext = next % 3 === 0 && next < r.rounds;
+    const so = S.account && S.account.solo;
+    if (r.mode === 'solo' && so) {
+      const dl = so.deadline;
+      $('countTitle').textContent = next === 1 ? '상환 모드 시작!' : `라운드 ${next}`;
+      $('countSub').textContent = next === dl.dueRound
+        ? `이번 라운드가 끝나면 ${dl.n}번째 상환일! ${fmt(dl.amount)}원을 갚아야 합니다`
+        : `다음 상환: 라운드 ${dl.dueRound} 끝에 ${fmt(dl.amount)}원 · 시작 자금 10,000,000원`;
+      return;
+    }
     $('countSub').textContent = next === 1
       ? `총 ${r.rounds}라운드 · 라운드당 ${r.roundSecs}초 · 시작 자금 10,000,000원`
       : mgNext ? '이번 라운드가 끝나면 미니게임이 열립니다' : next === r.rounds ? '마지막 라운드입니다!' : '장이 곧 열립니다';
@@ -287,6 +297,7 @@
       const extra = e.side === 'sell' && e.pnl != null ? ` (손익 <span class="${cls(e.pnl)}">${fmt(e.pnl)}</span>)` : '';
       toast(`<b>${esc(symName(e.sym))}</b> ${fmt(e.qty)}주 ${e.side === 'buy' ? '매수' : '매도'} 체결 @${fmt(e.price)}${extra}`, e.side);
     } else if (e.kind === 'buff') toast(`${icon('sparkle')} ${esc(e.text)}`, 'gold');
+    else if (e.kind === 'pop') popGain(e);
     else if (e.kind === 'insider') {
       const msg = `내부자 정보 (${e.inSec}초 뒤 공개): ${e.title}`;
       showTicker(msg, 'insider', 'eye'); toast(`${icon('eye')} ${esc(msg)}`, 'gold');
@@ -365,6 +376,7 @@
   function renderBuffs() {
     const a = S.account;
     if (!a) return;
+    if (a.solo) return renderSoloBar(a);
     const m = a.mods, chips = [];
     if (m.leverage !== 1) chips.push(['trendUp', `레버리지 x${m.leverage}`, '모든 손익이 배율만큼 커집니다']);
     for (const [sym, v] of Object.entries(m.symLev || {})) chips.push(['crosshair', `${symName(sym)} +${v}배`, '이 종목 손익만 추가로 커집니다']);
@@ -475,6 +487,13 @@
   function renderDraft() {
     const d = S.draft;
     showOverlay('draftOverlay', true);
+    const solo = !!d.solo;
+    for (const id of ['skipBtn', 'burnBtn', 'soloPay']) $(id).classList.toggle('hidden', !solo);
+    $('draftTimer').classList.toggle('hidden', solo);
+    if (solo) return renderSoloDraft(d);
+    $('soloDeck').classList.add('hidden');
+    document.querySelector('#draftOverlay h2').firstChild.textContent = '카드를 선택하세요 ';
+    $('cardRow').style.gridTemplateColumns = '';
     $('draftTimer').textContent = mmss(d.endsAt - serverNow());
     $('draftSub').textContent = `라운드 ${S.room ? S.room.round : ''} 종료! 다음 라운드에 가져갈 카드 1장을 고르세요. 시간이 지나면 무작위로 선택됩니다.`;
     $('cardRow').innerHTML = d.options.map((c, i) => `
@@ -491,11 +510,13 @@
   }
   function renderDraftWait() {
     const r = S.room;
-    if (!r || r.phase !== 'draft') return;
+    if (!r || r.phase !== 'draft' || r.mode === 'solo') return;
     const done = r.players.filter((p) => p.picked).length;
     $('draftWait').textContent = `선택 완료 ${done}/${r.players.length}`;
   }
   function onPicked(m) {
+    if (m.skipped) { toast('이번 카드는 건너뛰었습니다'); return; }
+    if (S.draft && S.draft.solo) { toast(`${icon(m.card.icon)} <b>${esc(m.card.name)}</b> ${m.card.relic ? '유물' : '카드'} 획득!`, 'gold'); return; }
     if (S.draft) { S.draft.picked = S.draft.options.findIndex((o) => o.id === m.card.id && o.rarity === m.card.rarity); renderDraft(); }
     toast(`${icon(m.card.icon)} <b>${esc(m.card.name)}</b> (${m.card.rarityName}) 획득!`, 'gold');
     if (m.msg) toast(esc(m.msg), 'gold');
@@ -561,6 +582,7 @@
     S.result = m;
     ['draftOverlay', 'mgOverlay'].forEach((o) => showOverlay(o, false));
     showOverlay('resultOverlay', true);
+    if (m.solo) return showSoloFinal(m);
     const medal = (i) => (i < 3 ? icon('medal', 'm' + (i + 1)) : '');
     $('resultBox').innerHTML = `<h2>${icon('trophy', 'gold')} 최종 순위</h2>
       <table class="grid big"><tr><th>순위</th><th>이름</th><th>총자산</th><th>수익</th><th>카드 빌드</th></tr>
@@ -572,6 +594,7 @@
     const box = $('finalBtns');
     if (!box || !S.room) return;
     const host = S.room.hostId === S.you;
+    if (S.room.mode === 'solo') { box.innerHTML = '<button class="primary" data-act="again">다시 도전</button><button data-act="leave">나가기</button>'; return; }
     box.innerHTML = (host ? '<button class="primary" data-act="again">한 판 더</button><button data-act="lobby">대기실로</button>' : '<span class="muted">방장이 다음 게임을 시작할 수 있습니다</span>') + '<button data-act="leave">나가기</button>';
   }
   $('resultOverlay').addEventListener('click', (e) => {
@@ -594,6 +617,7 @@
     return n;
   };
   $('createBtn').onclick = () => { const name = lobbyName(); if (name) send({ t: 'create', name }); };
+  $('soloBtn').onclick = () => { const name = lobbyName(); if (name) send({ t: 'create', name, mode: 'solo' }); };
   $('joinBtn').onclick = () => { const name = lobbyName(); const code = $('codeInput').value.trim(); if (name && code) send({ t: 'join', name, code }); };
   $('roomList').addEventListener('click', (e) => { const b = e.target.closest('[data-join]'); if (!b) return; const name = lobbyName(); if (name) send({ t: 'join', name, code: b.dataset.join }); });
   $('refreshRooms').onclick = () => send({ t: 'rooms' });
@@ -728,6 +752,105 @@
     send({ t: 'pick', idx: Number(b.dataset.idx) });
   });
   $('rerollBtn').onclick = () => send({ t: 'reroll' });
+  $('skipBtn').onclick = () => { if (S.draft && S.draft.picked == null) send({ t: 'pick', idx: -1 }); };
+  $('burnBtn').onclick = () => { S.burnMode = !S.burnMode; if (S.draft) renderDraft(); };
+  $('soloDeck').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-burn]');
+    if (!b || !S.burnMode) return;
+    send({ t: 'burn', uid: Number(b.dataset.burn) });
+    S.burnMode = false;
+  });
+
+  // ---------- 솔로 상환 모드 ----------
+  const tagChips = (tags) => (tags || []).map((t) => `<span class="tag t-${t}">${t}</span>`).join('');
+  function soloCardHtml(c, i, d) {
+    const chosen = d && d.picked === i, faded = d && d.picked != null && d.picked !== i;
+    return `<button class="card r-${c.rarityKey}${chosen ? ' chosen' : ''}${faded ? ' faded' : ''}" data-idx="${i}" ${d && d.picked != null ? 'disabled' : ''}>
+        <span class="rarity">${c.rarityName}</span>
+        <span class="icon">${icon(c.icon)}</span>
+        <span class="name">${esc(c.name)}</span>
+        <span class="ctype">${tagChips(c.tags)}${c.symName ? ` <span class="tag t-sym">${esc(c.symName)}</span>` : ''}</span>
+        <span class="desc">${esc(c.desc)}</span>
+      </button>`;
+  }
+  function renderSoloDraft(d) {
+    const so = S.account && S.account.solo;
+    const relic = d.kind === 'relic';
+    document.querySelector('#draftOverlay h2').firstChild.textContent = relic ? '유물을 고르세요 ' : '덱에 넣을 카드를 고르세요 ';
+    $('draftSub').textContent = relic
+      ? '상환 성공! 보상으로 유물 하나를 고르세요. 유물은 게임 끝까지 효과가 남습니다.'
+      : `라운드 ${d.round} 끝! 카드 1장을 덱에 넣거나 건너뛰세요. 덱이 클수록 좋은 건 아니에요.`;
+    let pay = '';
+    if (d.deadline) pay += `<div class="dl ok">${icon('check')} ${d.deadline.n}번째 상환 완료: <b>-${fmt(d.deadline.amount)}원</b>${d.deadline.sold ? ` <span class="muted">(현금이 모자라 주식 ${fmt(d.deadline.sold)}원어치를 팔았어요)</span>` : ''}</div>`;
+    const total = (d.payouts || []).reduce((a, g) => a + g.amount, 0);
+    pay += d.payouts && d.payouts.length
+      ? `<div class="earn"><span>이번 라운드 카드 수익 <b class="${cls(total)}">${total > 0 ? '+' : ''}${fmt(total)}원</b></span>${d.payouts.slice(0, 8).map((g) => `<span class="gchip">${icon(g.icon)} ${esc(g.name)} <b class="${cls(g.amount)}">${g.amount > 0 ? '+' : ''}${fmt(g.amount)}</b></span>`).join('')}</div>`
+      : '<div class="earn muted">이번 라운드에 카드가 번 돈이 없습니다</div>';
+    const nx = d.next;
+    if (nx && nx.amount) pay += `<div class="dl">${icon('receipt')} 다음 상환: <b>${nx.n}/${nx.total}번째 · ${fmt(nx.amount)}원</b> · 라운드 ${nx.dueRound} 끝${nx.dueRound - d.round <= 1 ? ' <b class="up">(다음 라운드!)</b>' : ''}</div>`;
+    $('soloPay').innerHTML = pay;
+    $('cardRow').innerHTML = d.options.map((c, i) => soloCardHtml(c, i, d)).join('');
+    $('cardRow').style.gridTemplateColumns = `repeat(${Math.min(d.options.length, 5)}, 1fr)`;
+    $('rerollCount').textContent = d.rerolls;
+    $('rerollBtn').disabled = d.rerolls <= 0 || d.picked != null;
+    $('skipBtn').disabled = d.picked != null;
+    $('burnCount').textContent = d.burns;
+    $('burnBtn').disabled = d.burns <= 0;
+    if (d.burns <= 0) S.burnMode = false;
+    $('burnBtn').classList.toggle('on', !!S.burnMode);
+    $('draftWait').textContent = '';
+    const deck = so ? so.deck : [];
+    $('soloDeck').classList.toggle('hidden', !deck.length);
+    $('soloDeck').innerHTML = `<div class="muted">${S.burnMode ? '소각할 카드를 누르세요' : `내 덱 ${deck.length}장`}</div>` + deck.map((c) => `<button class="mini r-${c.rarityKey}${S.burnMode ? ' burnable' : ''}" data-burn="${c.uid}" title="${esc(c.name + ': ' + c.desc)}">${icon(c.icon)}<span>${esc(c.name)}</span></button>`).join('');
+  }
+
+  function renderSoloBar(a) {
+    const so = a.solo, dl = so.deadline, r = S.room;
+    const roundsLeft = r ? Math.max(0, dl.dueRound - r.round + (r.phase === 'trading' ? 1 : 0)) : 0;
+    const eq = equityOf(a);
+    const ok = eq >= dl.amount;
+    const parts = [];
+    if (so.status === 'alive' && dl.amount) parts.push(`<span class="buff due ${ok ? '' : 'danger'}" title="상환일에 총자산이 이 금액보다 적으면 파산합니다. 현금이 모자라면 주식을 팔아 갚습니다.">${icon('receipt')} 상환 ${dl.n}/${dl.total}: <b>${fmt(dl.amount)}원</b>${dl.discount ? ` <small>(-${Math.round(dl.discount * 100)}%)</small>` : ''} · ${roundsLeft <= 1 ? '<b>이번 라운드 끝</b>' : `${roundsLeft}라운드 남음`}</span>`);
+    parts.push(`<span class="deck-icons">${so.deck.map((c) => `<span class="r-${c.rarityKey}" title="${esc(c.name + ': ' + c.desc)}">${icon(c.icon)}</span>`).join('') || '<span class="muted">덱이 비어 있습니다. 라운드가 끝나면 카드를 고릅니다.</span>'}</span>`);
+    for (const x of so.relics) parts.push(`<span class="buff relic" title="${esc(x.desc)}">${icon(x.icon)} ${esc(x.name)}</span>`);
+    if (so.burns) parts.push(`<span class="buff" title="카드 선택 화면에서 덱의 카드를 지울 수 있습니다">${icon('bomb')} 소각권 ${so.burns}</span>`);
+    if (a.mods.rerolls) parts.push(`<span class="buff">${icon('refresh')} 리롤 ${a.mods.rerolls}</span>`);
+    $('buffs').innerHTML = parts.join('');
+    const tc = {};
+    for (const c of so.deck) for (const t of c.tags) tc[t] = (tc[t] || 0) + 1;
+    $('myCards').innerHTML = `<li class="muted">태그: ${Object.entries(tc).sort((x, y) => y[1] - x[1]).map(([t, n]) => `<span class="tag t-${t}">${t} ${n}</span>`).join(' ') || '없음'}</li>`
+      + so.relics.map((x) => `<li class="r-relic"><b>${icon(x.icon)} ${esc(x.name)}</b><span>${esc(x.desc)}</span></li>`).join('')
+      + (so.deck.slice().reverse().map((c) => `<li class="r-${c.rarityKey}"><b>${icon(c.icon)} ${esc(c.name)}${c.symName ? ` · ${esc(c.symName)}` : ''}</b> ${tagChips(c.tags)}<span>${esc(c.desc)}</span></li>`).join('') || '<li class="muted">덱이 비어 있습니다</li>');
+  }
+
+  function popGain(e) {
+    const box = $('pops');
+    const d = document.createElement('div');
+    d.className = 'pop ' + (e.amount >= 0 ? 'up' : 'down');
+    d.innerHTML = `${icon(e.icon)} ${esc(e.name)} <b>${e.amount >= 0 ? '+' : ''}${fmt(e.amount)}</b>`;
+    box.appendChild(d);
+    setTimeout(() => d.remove(), 2200);
+    while (box.children.length > 6) box.firstChild.remove();
+  }
+
+  function onDeadline(m) {
+    if (m.ok) {
+      showTicker(`${m.n}번째 상환 완료! ${fmt(m.amount)}원을 갚았습니다${m.sold ? ` (주식 ${fmt(m.sold)}원어치 매도)` : ''}`, 'k-relief big', 'check');
+    } else {
+      showTicker(`상환 실패… ${fmt(m.amount)}원을 갚지 못해 파산했습니다`, 'k-delist big', 'skull');
+    }
+  }
+
+  function showSoloFinal(m) {
+    const won = m.status === 'won';
+    const dl = m.deadline;
+    $('resultBox').innerHTML = `<h2>${icon(won ? 'trophy' : 'skull', won ? 'gold' : '')} ${won ? '모든 빚을 갚았습니다!' : '파산했습니다'}</h2>
+      <p class="solo-sum">${won ? `${m.total}번의 상환을 모두 해냈어요.` : `${m.paid}/${m.total}번 상환 · ${dl ? `${dl.n}번째 상환액 ${fmt(dl.amount)}원 (총자산 ${fmt(dl.equity)}원)` : ''}`}<br>
+      남은 총자산 <b>${fmt(m.equity)}원</b> · ${m.round}라운드 · 덱 ${m.deck.length}장</p>
+      <div class="solo-deck final">${m.deck.map((c) => `<span class="mini r-${c.rarityKey}" title="${esc(c.name + ': ' + c.desc)}">${icon(c.icon)}<span>${esc(c.name)}</span></span>`).join('')}${m.relics.map((x) => `<span class="mini r-relic" title="${esc(x.desc)}">${icon(x.icon)}<span>${esc(x.name)}</span></span>`).join('')}</div>
+      <div class="lobby-actions" id="finalBtns"></div>`;
+    renderFinalButtons();
+  }
 
   setInterval(() => { renderRoundInfo(); renderCountdown(); tickMinigame(); if (S.account && S.account.mods.scalpUntil > serverNow() - 1000) renderBuffs(); }, 200);
   showScreen(getSession() ? 'waitScreen' : 'lobbyScreen');

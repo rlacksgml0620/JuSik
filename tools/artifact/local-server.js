@@ -100,10 +100,11 @@
     switch (m.t) {
       case 'rooms': deliver(c.ws, { t: 'rooms', rooms: [] }); return;
       case 'create': {
-        const room = new Room('SOLO', io);
+        const room = new Room('SOLO', io, m.mode);
         rooms.clear(); rooms.set(room.code, room); bots.clear();
         enter(c, room, room.join(m.name));
-        addBots(room);
+        if (room.mode === 'solo') room.start(c.pid); // 상환 모드: 봇 없이 바로 시작
+        else addBots(room);
         io.broadcast(room, room.state());
         return;
       }
@@ -140,6 +141,7 @@
       case 'cancelAll': if (mp) room.market.cancelAll(mp, m.sym); break;
       case 'pick': room.pick(pid, m.idx); io.broadcast(room, room.state()); break;
       case 'reroll': room.reroll(pid); break;
+      case 'burn': room.burn(pid, m.uid); break;
       case 'mgscore': room.submitScore(pid, m.score); io.broadcast(room, room.state()); break;
     }
   }

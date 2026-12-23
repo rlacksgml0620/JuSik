@@ -18,6 +18,7 @@
       <label class="field">닉네임<input id="nameInput" maxlength="12" placeholder="2~12자" autocomplete="off" /></label>
       <div class="lobby-actions">
         <button class="primary" id="createBtn">방 만들기</button>
+        <button class="solo-btn" id="soloBtn"><span data-icon="receipt"></span>혼자 하기 · 상환 모드</button>
         <div class="join-code"><input id="codeInput" maxlength="4" placeholder="방 코드" autocomplete="off" /><button id="joinBtn">입장</button></div>
       </div>
       <div class="msg" id="lobbyMsg"></div>
@@ -31,6 +32,14 @@
           <li>3라운드마다 <b>기업 미니게임</b>이 열립니다. 순위대로 그 회사 주식을 받습니다.</li>
           <li>라운드가 끝나면 미체결 주문은 취소되고, 다음 라운드의 기준가는 직전 종가가 됩니다 (±30% 제한).</li>
           <li>마지막 라운드가 끝났을 때 <b>총자산</b>이 가장 많은 사람이 승리합니다.</li>
+        </ul>
+        <p><b>혼자 하기 · 상환 모드</b></p>
+        <ul>
+          <li>3라운드마다 <b>상환일</b>이 옵니다. 정해진 돈을 갚지 못하면(총자산이 모자라면) 파산입니다. 갚을 돈은 점점 커집니다.</li>
+          <li>라운드가 끝날 때마다 카드 1장을 <b>덱</b>에 넣거나 건너뜁니다. 카드는 계속 남아서 매 라운드·매 체결·매 뉴스마다 돈을 벌어 옵니다.</li>
+          <li>카드에는 <b>태그</b>(현금·장기·단타·정보·위험·배당·종목)가 있고, 같은 태그끼리 서로 강해집니다. 자라거나 승진하는 카드, 다른 카드를 깨는 카드도 있어요.</li>
+          <li>상환에 성공하면 <b>유물</b>을 하나 고릅니다. 소각권으로 약한 카드를 덱에서 지울 수 있습니다.</li>
+          <li>8번을 모두 갚으면 승리!</li>
         </ul>
       </details>
     </div>
@@ -133,8 +142,10 @@
     <div class="draft">
       <h2>카드를 선택하세요 <span class="timer" id="draftTimer"></span></h2>
       <p class="muted" id="draftSub"></p>
+      <div class="solo-pay hidden" id="soloPay"></div>
       <div class="card-row" id="cardRow"></div>
-      <div class="draft-foot"><button id="rerollBtn"><span data-icon="refresh"></span>다시 뽑기 (<span id="rerollCount">0</span>)</button><span class="muted" id="draftWait"></span></div>
+      <div class="draft-foot"><button id="rerollBtn"><span data-icon="refresh"></span>다시 뽑기 (<span id="rerollCount">0</span>)</button><button id="skipBtn" class="hidden">건너뛰기</button><button id="burnBtn" class="hidden"><span data-icon="bomb"></span>카드 소각 (<span id="burnCount">0</span>)</button><span class="muted" id="draftWait"></span></div>
+      <div class="solo-deck hidden" id="soloDeck"></div>
     </div>
   </div>
 
@@ -154,6 +165,7 @@
 
   <div class="news-ticker" id="ticker"></div>
   <div class="toasts" id="toasts"></div>
+  <div class="pops" id="pops"></div>
 
   <script src="/icons.js"></script>
   <script src="/minigames.js"></script>

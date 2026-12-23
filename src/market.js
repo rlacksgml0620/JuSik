@@ -109,7 +109,8 @@ class Market {
     this.seq = 1;
     this.paused = true;
     this.upcoming = null;      // 다음 이벤트
-    this.catalysts = [];       // 빅 이벤트 예고 카드로 잡힌 발표
+    this.catalysts = [];
+    this.hooks = null;         // 솔로 모드: { fill(p, f), news(item) }       // 빅 이벤트 예고 카드로 잡힌 발표
     this.trend = 0;            // 추세선 (로그), 거래 시간에 따라 증가
     this.ipoPool = IPO_POOL.slice().sort(() => Math.random() - 0.5);
     for (const s of SYMBOLS) this._list(s, false);
@@ -193,6 +194,7 @@ class Market {
       id: p.id, name: p.name, cash: p.cash, reservedCash: p.reservedCash,
       positions, realized: Math.round(p.realized), orders, history: p.history.slice(0, 50),
       equity: Math.round(this.equity(p)), startCash: START_CASH, mods: p.mods, cards: p.cards,
+      solo: p.solo ? p.solo.publicState() : null,
       fairs: p.mods.analyst > 0 ? Object.fromEntries(this.listed().map((s) => [s.code, roundTick(s.fair)])) : null,
     };
   }
@@ -375,6 +377,7 @@ class Market {
     const notional = price * q;
     buy.filled += q; sell.filled += q;
     const now = Date.now();
+    const fired = []; // 솔로 모드 카드 훅 (체결 처리가 끝난 뒤 발동)
 
     if (!buy.bot) {
       const p = this.players.get(buy.owner);
@@ -385,6 +388,7 @@ class Market {
       }
       p.cash -= notional + fee;
       const ps = this.pos(p, buy.sym);
+      fired.push([p, { side: 'buy', sym: buy.sym, qty: q, price, prevAvg: ps.avgCost, prevQty: ps.qty }]);
       ps.avgCost = (ps.avgCost * ps.qty + notional + fee) / (ps.qty + q);
       ps.qty += q;
       this._record(p, { sym: buy.sym, side: 'buy', price, qty: q, fee, ts: now });
@@ -398,6 +402,7 @@ class Market {
       ps.qty -= q; ps.reserved -= q;
       p.cash += notional - fee + (pnl - base);
       p.realized += pnl;
+      fired.push([p, { side: 'sell', sym: sell.sym, qty: q, price, pnl, base }]);
       if (ps.qty === 0) ps.avgCost = 0;
       if (p.cash < p.reservedCash) this.checkCash.add(p.id);
       this._record(p, { sym: sell.sym, side: 'sell', price, qty: q, fee, pnl: Math.round(pnl), ts: now });
@@ -409,6 +414,7 @@ class Market {
     s.fair += 0.35 * (price - s.fair);
     this._candle(s, price, q, now);
     this.pendingTrades.push({ sym: s.code, price, qty: q, side: aggressor, ts: now });
+    if (this.hooks) for (const [p, f] of fired) this.hooks.fill(p, f);
     if (this.pendingTrades.length > 500) this.pendingTrades.splice(0, this.pendingTrades.length - 500);
   }
 
@@ -596,6 +602,7 @@ class Market {
     this.news.unshift(item);
     if (this.news.length > 40) this.news.length = 40;
     this.broadcasts.push({ t: 'news', item });
+    if (this.hooks) this.hooks.news(item);
   }
 
   // ---------- 라운드 경계 (방에서 호출) ----------

@@ -77,7 +77,9 @@ a.step();
 a.placeOrder(x1, { sym: 'GRM', side: 'sell', type: 'market', qty: 10 });
 a.placeOrder(x3, { sym: 'GRM', side: 'sell', type: 'market', qty: 10 });
 const pnl1 = x1.realized, pnl3 = x3.realized;
-if (Math.abs(pnl1) > 0) assert.ok(Math.abs(pnl3) > Math.abs(pnl1) * 2, `레버리지 3배 손익 확대 (${pnl1} vs ${pnl3})`);
+// 두 사람이 차례로 팔면 체결가가 달라질 수 있으므로 배율 자체를 확인
+assert.strictEqual(a.adjustPnl(x3, 1000, false), 3000, '레버리지 3배 수익');
+assert.strictEqual(a.adjustPnl(x3, -1000, false), -3000, '레버리지 3배 손실');
 
 // 깡통 보호: 큰 레버리지 손실이 현금을 음수로 만들지 않음
 const b = new Market(); b.paused = false;
@@ -151,7 +153,7 @@ for (let i = 0; i < 40; i++) km.step();
 assert.ok(km.catalysts.length === 0 && km.news.some((n) => n.kind === 'surge' && n.sym === 'DKB'), '빅 이벤트 발표');
 const nCards = k2.cards.length;
 const msg = applyCard(km, k2, { id: 'copycat', rarity: 1 }, {}).msg;
-assert.ok(k2.cards.length === nCards + 2 && /베꼈습니다/.test(msg), '따라쟁이: 1위 카드 복사');
+assert.ok(k2.cards.length === nCards + 1 && /베꼈습니다/.test(msg), '따라쟁이: 1위 카드 복사');
 for (let i = 0; i < 30; i++) applyCard(km, k1, { id: 'shield', rarity: 3 }, {});
 assert.ok(k1.mods.lossMult >= 0.4, '손실 감소 상한');
 

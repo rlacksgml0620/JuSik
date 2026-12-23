@@ -345,3 +345,48 @@ button.ghost { background: transparent; border: 1px solid var(--line); border-ra
 .car { transform: translate(-50%, -50%) !important; }
 .chip-cell .ic { width: 30px; height: 30px; }
 @media (max-width: 640px) { .card .icon { height: auto; } .card .icon .ic { width: 32px; height: 32px; } }
+
+/* ===== 솔로 상환 모드 ===== */
+.r-relic { --r: #4cd38a; color: var(--r); }
+.card.r-relic .icon, .my-cards li.r-relic b .ic { color: #4cd38a; }
+.solo-btn { background: var(--panel-2); border: 1px solid var(--accent) !important; color: var(--accent); }
+#soloBtn .ic { margin-right: 6px; }
+.tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin: 1px 2px; background: #2a303c; color: #c9d1dc; vertical-align: 1px; }
+.tag.t-현금 { background: #3a3417; color: #ffd166; }
+.tag.t-장기 { background: #173a2a; color: #4cd38a; }
+.tag.t-단타 { background: #3a1a22; color: #ff7a8a; }
+.tag.t-정보 { background: #17283a; color: #6fb6ff; }
+.tag.t-위험 { background: #3a2417; color: #ff9f43; }
+.tag.t-배당 { background: #1f3a17; color: #9be36d; }
+.tag.t-종목, .tag.t-sym { background: #2b1f3a; color: #c9a2ff; }
+.solo-pay { display: flex; flex-direction: column; gap: 6px; margin: 12px auto 0; max-width: 760px; font-size: 13px; }
+.solo-pay .earn { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+.solo-pay .gchip { background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 12px; }
+.solo-pay .dl { color: var(--muted); }
+.solo-pay .dl b { color: var(--text); }
+.solo-pay .dl.ok { color: #4cd38a; }
+.solo-pay .ic { color: var(--accent); }
+#burnBtn.on { border-color: var(--up); color: var(--up); }
+.solo-deck { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 14px; font-size: 12px; align-items: center; }
+.solo-deck > .muted { flex-basis: 100%; }
+.solo-deck .mini { display: inline-flex; align-items: center; gap: 4px; background: var(--panel-2); border: 1px solid var(--line); border-left: 3px solid var(--r); border-radius: 6px; padding: 3px 8px; color: var(--text); font-size: 12px; cursor: default; }
+.solo-deck .mini .ic { color: var(--r); }
+.solo-deck .mini.burnable { cursor: pointer; border-color: var(--up); animation: shake .6s infinite; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1px); } 75% { transform: translateX(1px); } }
+.solo-deck.final { margin: 12px 0; }
+.buffs .buff.due { border-color: var(--accent); color: var(--text); }
+.buffs .buff.due.danger { border-color: var(--up); background: var(--up-bg); }
+.buffs .buff.relic .ic { color: #4cd38a; }
+.deck-icons { display: inline-flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+.deck-icons .ic { width: 18px; height: 18px; }
+.deck-icons > span { cursor: help; }
+.my-cards li .tag { margin-left: 0; }
+.solo-sum { color: var(--muted); line-height: 1.7; }
+.solo-sum b { color: var(--text); }
+.pops { position: fixed; top: 120px; right: 16px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; pointer-events: none; z-index: 40; }
+.pop { background: rgba(17, 21, 28, .92); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: 12px; animation: popup 2.2s ease-out forwards; }
+.pop.up b { color: var(--up); }
+.pop.down b { color: var(--down); }
+.pop .ic { color: var(--accent); }
+@keyframes popup { 0% { opacity: 0; transform: translateY(8px) scale(.9); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-12px); } }
+@media (max-width: 640px) { #cardRow { grid-template-columns: 1fr !important; } .pops { top: auto; bottom: 90px; } }

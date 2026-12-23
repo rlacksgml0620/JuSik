@@ -1,7 +1,7 @@
 'use strict';
 // 방 하나를 가짜 시계로 끝까지 진행: 로비 → 거래 → 카드 → 미니게임 → 종료
 const assert = require('assert');
-const { Room } = require('../src/room');
+const { Room, MG_LIMITS } = require('../src/room');
 
 const sent = [];
 const io = { sendTo: (pid, msg) => sent.push({ pid, msg }), broadcast: (room, msg) => sent.push({ all: true, msg }) };
@@ -49,7 +49,7 @@ assert.strictEqual(mp.get(a.id).cards.length, 4, '카드 4장 (라운드 1,2,4,5
 assert.strictEqual(mp.get(b.id).cards.length, 4, '자동 선택도 4장');
 assert.ok(room.final.rows.length === 2 && room.final.rows[0].rank === 1);
 const mgMsg = sent.find((s) => s.msg.t === 'mgresult').msg;
-assert.ok(mgMsg.rows[0].score <= 80, '점수 상한 적용');
+assert.ok(mgMsg.rows[0].score <= MG_LIMITS[mgMsg.game].max, '점수 상한 적용');
 // 미니게임 카드: 남은 미니게임 없으면 안 나오고, 배율은 x2.5 상한
 const { drawOptions, applyCard } = require('../src/cards');
 const { Market } = require('../src/market');
