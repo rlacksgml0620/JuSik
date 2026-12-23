@@ -103,7 +103,7 @@
         const room = new Room('SOLO', io, m.mode);
         rooms.clear(); rooms.set(room.code, room); bots.clear();
         enter(c, room, room.join(m.name));
-        if (room.mode === 'solo') room.start(c.pid); // 상환 모드: 봇 없이 바로 시작
+        if (room.mode === 'solo') room.start(c.pid); // 커리어 모드: 봇 없이 바로 시작
         else addBots(room);
         io.broadcast(room, room.state());
         return;

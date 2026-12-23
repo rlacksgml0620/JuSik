@@ -3,7 +3,7 @@
 const crypto = require('crypto');
 const { Market, MarketError } = require('./market');
 const { drawOptions, describe, applyCard } = require('./cards');
-const { SoloRun, DEADLINES, DEADLINE_EVERY } = require('./solo');
+const { SoloRun, DEADLINES, DEADLINE_EVERY, RANKS } = require('./solo');
 
 const FAST = !!process.env.DEV_FAST; // 테스트용: 짧은 시간 허용
 const MAX_PLAYERS = 4;
@@ -124,7 +124,7 @@ class Room {
     }
     this.io.broadcast(this, { t: 'game', symbols: this.market.symbolList(), md: this.market.marketData(), index: this.indexInfo() });
     this.chatSystem(this.mode === 'solo'
-      ? `상환 모드 시작! ${DEADLINE_EVERY}라운드마다 빚을 갚아야 합니다. 라운드마다 카드를 덱에 넣어 돈 버는 엔진을 만드세요.`
+      ? `커리어 모드 시작! 오늘부터 신입 펀드매니저입니다. ${DEADLINE_EVERY}라운드마다 실적 심사가 있고, 운용자산이 목표에 못 미치면 해고됩니다.`
       : '곧 게임이 시작됩니다! 라운드마다 카드를 고르고, 3라운드마다 미니게임이 열립니다.');
     this._countdown(START_COUNT_MS);
   }
@@ -193,7 +193,7 @@ class Room {
     else this._startDraft();
   }
 
-  // ---------- 솔로: 라운드 정산 → 상환일 → 유물/카드 선택 ----------
+  // ---------- 솔로: 라운드 정산 → 실적 심사 → 유물/카드 선택 ----------
   _soloEndTrading() {
     const m = this.market, run = this.solo;
     for (const p of m.players.values()) m.cancelAll(p);
@@ -203,7 +203,7 @@ class Room {
     if (run.isDeadline(this.round)) {
       const res = run.deadline();
       this.io.sendTo(run.p.id, { t: 'deadline', ...res, total: DEADLINES.length, status: run.status });
-      if (res.ok) this.chatSystem(`${res.n}번째 상환 완료: ${res.amount.toLocaleString('ko-KR')}원`);
+      if (res.ok) this.chatSystem(`${res.n}번째 실적 심사 통과! ${res.to}(으)로 승진했습니다.`);
       if (run.status !== 'alive') return this._end();
       this.queue = ['relic', 'card'];
     }
@@ -384,12 +384,12 @@ class Room {
       const run = this.solo;
       const st = run.publicState();
       this.final = {
-        solo: true, status: run.status, paid: run.idx, total: DEADLINES.length, round: this.round,
-        equity: Math.round(this.market.equity(run.p)), deadline: run.lastDeadline, deck: st.deck, relics: st.relics,
+        solo: true, status: run.status, paid: run.idx, total: DEADLINES.length, round: this.round, rank: run.rank(),
+        equity: run.liquidationValue(), deadline: run.lastDeadline, deck: st.deck, relics: st.relics,
         rows: [],
       };
       this.io.broadcast(this, { t: 'final', ...this.final });
-      this.chatSystem(run.status === 'won' ? '모든 빚을 갚았습니다! 승리!' : `파산… ${run.idx}/${DEADLINES.length}번 상환`);
+      this.chatSystem(run.status === 'won' ? `${RANKS[RANKS.length - 1]} 등극! 모든 실적 심사를 통과했습니다.` : `해고… ${run.idx}/${DEADLINES.length}번째 심사까지 통과 (${run.rank()})`);
       return;
     }
     const rows = this.market.standings().map((r, i) => {

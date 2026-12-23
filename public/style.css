@@ -390,3 +390,8 @@ button.ghost { background: transparent; border: 1px solid var(--line); border-ra
 .pop .ic { color: var(--accent); }
 @keyframes popup { 0% { opacity: 0; transform: translateY(8px) scale(.9); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-12px); } }
 @media (max-width: 640px) { #cardRow { grid-template-columns: 1fr !important; } .pops { top: auto; bottom: 90px; } }
+
+.buffs .buff.rank { border-color: #4cd38a; color: #4cd38a; font-weight: 700; }
+.buffs .buff.rank .ic { color: #4cd38a; }
+.buff .pct-ok { color: #4cd38a; font-weight: 700; }
+.buff .pct-bad { color: var(--up); font-weight: 700; }

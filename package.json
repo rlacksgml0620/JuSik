@@ -1,7 +1,7 @@
 {
   "name": "jusik",
   "version": "1.0.0",
-  "description": "같은 차트로 거래하고 카드와 미니게임으로 빌드를 만드는 멀티플레이 증강 주식 게임",
+  "description": "펀드매니저가 되어 같은 차트로 거래하고 증강 카드로 전략을 만드는 주식 게임 (멀티플레이 대결 + 솔로 커리어 모드)",
   "main": "server.js",
   "type": "commonjs",
   "scripts": {

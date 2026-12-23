@@ -1,5 +1,5 @@
 'use strict';
-// 솔로 상환 모드: 카드 효과, 변신, 소각, 상환/파산, 방 진행
+// 솔로 커리어 모드: 카드 효과, 변신, 소각, 실적 심사/해고, 방 진행
 const assert = require('assert');
 const { Market } = require('../src/market');
 const { SoloRun, CARDS, DEADLINES } = require('../src/solo');
@@ -67,17 +67,21 @@ for (const def of CARDS) {
   for (const r of rr.drawRelics()) rr.addRelic(r);
 }
 
-// 상환: 현금이 모자라면 주식을 팔아서 갚고, 총자산이 모자라면 파산
+// 실적 심사: 운용자산(수수료·세금 뺀 청산가치) >= 목표면 통과·승진, 돈은 그대로. 미달이면 해고
 const dm = new Market(); const dp = dm.addPlayer('d', 'd'); const dr = new SoloRun(dm, dp);
 dm.paused = false;
-dm.placeOrder(dp, { sym: 'GRM', side: 'buy', type: 'market', qty: Math.floor(9_500_000 / dm.symbols.get('GRM').last) });
+dm.placeOrder(dp, { sym: 'GRM', side: 'buy', type: 'market', qty: Math.floor(9_000_000 / dm.symbols.get('GRM').last) });
 dm.paused = true;
+const lv = dr.liquidationValue();
+assert.ok(lv < dm.equity(dp), '청산가치는 수수료·세금만큼 작음');
+dp.cash += DEADLINES[0] - lv; // 청산가치를 목표와 딱 같게
+const cashBefore = dp.cash;
 const res = dr.deadline();
-assert.ok(res.ok && res.sold > 0 && dr.idx === 1, '주식 팔아서 상환');
-assert.strictEqual(dp.history[0].forced, true);
-dp.cash = 0; dp.positions = {};
+assert.ok(res.ok && dr.idx === 1 && res.to === '주니어 매니저', '목표 딱 맞추면 통과·승진');
+assert.strictEqual(dp.cash, cashBefore, '돈은 가져가지 않음');
+dp.cash -= DEADLINES[1] - dr.liquidationValue() + 1; // 목표보다 1원 모자라게
 const res2 = dr.deadline();
-assert.ok(!res2.ok && dr.status === 'lost', '파산');
+assert.ok(!res2.ok && dr.status === 'lost' && dr.idx === 1, '1원 모자라도 해고');
 
 // 방 진행: 혼자만 입장, 3라운드마다 상환, 파산하면 종료
 const sent = [];
@@ -97,12 +101,13 @@ for (let i = 0; i < 4000 && room.phase !== 'ended'; i++) {
     const d = room.drafts.get(a.id);
     if (d && d.picked == null) { kinds.push(room.round + ':' + d.kind); room.pick(a.id, d.kind === 'relic' ? 0 : (room.round % 2 ? -1 : 0)); }
   }
-  if (room.round >= 4 && room.phase === 'trading') { const mp = room.market.players.get(a.id); mp.cash = 0; mp.positions = {}; room.solo.deck = []; } // 강제로 파산시키기
+  if (room.round === 3 && room.phase === 'trading') room.market.players.get(a.id).cash = 20_000_000; // 1번째 심사는 통과
+  if (room.round >= 4 && room.phase === 'trading') { const mp = room.market.players.get(a.id); mp.cash = 0; mp.positions = {}; room.solo.deck = []; } // 2번째 심사에서 해고
   advance(1000);
 }
 assert.strictEqual(room.phase, 'ended');
 assert.ok(kinds.includes('3:relic') && kinds.includes('3:card') && kinds.includes('1:card'), '상환 뒤 유물 → 카드 ' + kinds.join(','));
-assert.ok(sent.some((x) => x.t === 'deadline' && x.ok && x.n === 1), '1번째 상환 성공');
+assert.ok(sent.some((x) => x.t === 'deadline' && x.ok && x.n === 1), '1번째 심사 통과');
 const fin = sent.find((x) => x.t === 'final');
-assert.ok(fin && fin.solo && fin.status === 'lost' && fin.paid === 1, '2번째 상환에서 파산 ' + JSON.stringify({ ...fin, deck: fin.deck.length }));
-console.log(`OK: 솔로 상환 모드 (카드 ${CARDS.length}종, 진행 ${kinds.join(' → ')})`);
+assert.ok(fin && fin.solo && fin.status === 'lost' && fin.paid === 1, '2번째 심사에서 해고 ' + JSON.stringify({ ...fin, deck: fin.deck.length }));
+console.log(`OK: 솔로 커리어 모드 (카드 ${CARDS.length}종, 진행 ${kinds.join(' → ')})`);

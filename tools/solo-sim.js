@@ -1,13 +1,14 @@
 'use strict';
-// 솔로 상환 모드 밸런스 시뮬레이션: node tools/solo-sim.js [판 수] [전략 passive|synergy]
-// 거래는 단순하게(라운드 시작에 4종목 고르게 매수 후 보유), 카드 고르는 방식만 다르게 해서 몇 번째 상환까지 버티는지 봅니다.
+// 솔로 커리어 모드 밸런스 시뮬레이션: node tools/solo-sim.js [판 수] [전략 passive|synergy]
+// 거래는 단순하게(라운드 시작에 4종목 고르게 매수 후 보유), 카드 고르는 방식만 다르게 해서 몇 번째 실적 심사까지 통과하는지 봅니다.
 const { Room } = require('../src/room');
 const { CARDS } = require('../src/solo');
 const N = Number(process.argv[2] || 60), STRAT = process.argv[3] || 'passive';
 const BY = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 let now = Date.now();
 Date.now = () => now;
-Math.random = (() => { let s = 12345 + N; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; })();
+// 재현 가능한 난수 (mulberry32)
+Math.random = (() => { let a = 12345 + N; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
 
 function score(run, o) {
   const d = BY[o.id];
@@ -65,6 +66,6 @@ for (let g = 0; g < N; g++) {
 }
 const hist = {};
 for (const r of res) hist[r] = (hist[r] || 0) + 1;
-console.log(STRAT, '상환 성공 횟수 분포(8=승리):', hist, '승률', Math.round(res.filter((r) => r === 8).length / N * 100) + '%');
+console.log(STRAT, '심사 통과 횟수 분포(8=승리):', JSON.stringify(hist), '승률', Math.round(res.filter((r) => r === 8).length / N * 100) + '%');
 if (process.env.SHOW) { const cnt = {}; for (const c of CARDS) cnt[c.name] = picks[c.id] || 0; console.log(Object.entries(earn).map(([k, v]) => [k, Math.round(v / 1e4 / Math.max(1, cnt[k] || 1)) / 100]).sort((a, b) => b[1] - a[1]).map((x) => x.join(' ')).join(' | ')); }
 console.log('최종 총자산(백만) 중간값', eqs.sort((a, b) => a - b)[Math.floor(N / 2)]);

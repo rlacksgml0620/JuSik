@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>증강 주식 게임</title>
+  <title>펀드매니저 되기</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
@@ -13,12 +13,12 @@
   <!-- 로비: 방 목록 -->
   <section class="screen" id="lobbyScreen">
     <div class="lobby">
-      <h1><span id="logoIcon"></span>증강 주식 게임</h1>
-      <p class="tagline">같은 차트, 다른 카드. 라운드마다 카드를 골라 빌드를 만들고<br />미니게임으로 주식을 따내 최후의 부자가 되세요.</p>
+      <h1><span id="logoIcon"></span>펀드매니저 되기</h1>
+      <p class="tagline">신입 펀드매니저가 되어 같은 시장에서 거래하고, 라운드마다 증강 카드를 골라 나만의 투자 전략을 만드세요.<br />친구와 수익률을 겨루거나, 혼자 실적 심사를 통과하며 승진하세요.</p>
       <label class="field">닉네임<input id="nameInput" maxlength="12" placeholder="2~12자" autocomplete="off" /></label>
       <div class="lobby-actions">
         <button class="primary" id="createBtn">방 만들기</button>
-        <button class="solo-btn" id="soloBtn"><span data-icon="receipt"></span>혼자 하기 · 상환 모드</button>
+        <button class="solo-btn" id="soloBtn"><span data-icon="building"></span>혼자 하기 · 커리어 모드</button>
         <div class="join-code"><input id="codeInput" maxlength="4" placeholder="방 코드" autocomplete="off" /><button id="joinBtn">입장</button></div>
       </div>
       <div class="msg" id="lobbyMsg"></div>
@@ -33,13 +33,14 @@
           <li>라운드가 끝나면 미체결 주문은 취소되고, 다음 라운드의 기준가는 직전 종가가 됩니다 (±30% 제한).</li>
           <li>마지막 라운드가 끝났을 때 <b>총자산</b>이 가장 많은 사람이 승리합니다.</li>
         </ul>
-        <p><b>혼자 하기 · 상환 모드</b></p>
+        <p><b>혼자 하기 · 커리어 모드</b></p>
         <ul>
-          <li>3라운드마다 <b>상환일</b>이 옵니다. 정해진 돈을 갚지 못하면(총자산이 모자라면) 파산입니다. 갚을 돈은 점점 커집니다.</li>
+          <li>신입(인턴) 펀드매니저로 1,000만 원짜리 펀드를 맡습니다. 3라운드마다 <b>실적 심사</b>가 있습니다.</li>
+          <li>심사 날 <b>운용자산</b>(보유 주식을 다 팔았을 때 받는 돈, 수수료·세금 포함)이 목표 이상이면 통과하고 승진합니다. 못 넘기면 해고입니다. 돈을 가져가지는 않지만 목표는 점점 높아집니다.</li>
           <li>라운드가 끝날 때마다 카드 1장을 <b>덱</b>에 넣거나 건너뜁니다. 카드는 계속 남아서 매 라운드·매 체결·매 뉴스마다 돈을 벌어 옵니다.</li>
           <li>카드에는 <b>태그</b>(현금·장기·단타·정보·위험·배당·종목)가 있고, 같은 태그끼리 서로 강해집니다. 자라거나 승진하는 카드, 다른 카드를 깨는 카드도 있어요.</li>
-          <li>상환에 성공하면 <b>유물</b>을 하나 고릅니다. 소각권으로 약한 카드를 덱에서 지울 수 있습니다.</li>
-          <li>8번을 모두 갚으면 승리!</li>
+          <li>심사를 통과하면 <b>유물</b>을 하나 고릅니다. 소각권으로 약한 카드를 덱에서 지울 수 있습니다.</li>
+          <li>인턴 → 주니어 매니저 → … → CIO → 전설의 펀드매니저. 8번을 모두 통과하면 승리!</li>
         </ul>
       </details>
     </div>

@@ -1,12 +1,16 @@
 'use strict';
-// 솔로 상환 모드 (덱빌딩)
-// - 3라운드마다 '상환일'이 오고, 정해진 금액을 갚아야 살아남습니다. 금액은 점점 커집니다.
+// 솔로 커리어 모드 (덱빌딩): 신입 펀드매니저가 되어 실적 심사를 통과하며 승진
+// - 3라운드마다 '실적 심사'가 옵니다. 펀드 운용자산(지금 다 팔았을 때 받는 돈)이 목표 이상이면 통과·승진, 아니면 해고.
+//   돈을 가져가지는 않습니다. 목표는 점점 커집니다.
 // - 라운드가 끝날 때마다 카드 1장을 덱에 넣습니다(건너뛰기 가능). 카드는 태그끼리 맞물려 돈을 벌어 옵니다.
-// - 상환에 성공하면 유물을 하나 고릅니다. 8번 모두 갚으면 승리, 총자산이 모자라면 파산.
+// - 심사를 통과하면 유물(승진 보상)을 하나 고릅니다. 8번 모두 통과하면 승리.
 const { MarketError } = require('./market');
 
 const DEADLINE_EVERY = 3;
-const DEADLINES = [2_000_000, 3_500_000, 5_500_000, 8_000_000, 12_000_000, 18_000_000, 26_000_000, 38_000_000];
+// 심사 목표: 운용자산이 이 금액 이상 (시작 10,000,000원)
+const DEADLINES = [10_150_000, 11_500_000, 14_500_000, 19_000_000, 29_000_000, 48_000_000, 82_000_000, 135_000_000];
+// 직급: 심사를 k번 통과하면 RANKS[k]
+const RANKS = ['인턴', '주니어 매니저', '매니저', '선임 매니저', '책임 매니저', '팀장', '본부장', 'CIO', '전설의 펀드매니저'];
 const FEE = 0.00015, TAX = 0.0018;
 const RARITY = [
   { key: 'common', name: '일반' }, { key: 'rare', name: '희귀' }, { key: 'epic', name: '영웅' }, { key: 'legendary', name: '전설' },
@@ -23,7 +27,7 @@ const CARDS = [
     desc: () => '라운드가 끝나면 +150,000원.',
     roundEnd: (r, c) => r.gain(c, 150_000) },
   { id: 'piggy', name: '저금통', icon: 'bank', rarity: 0, tags: ['현금'],
-    desc: (c) => `라운드마다 250,000원씩 저금합니다(지금 ${won(c.n || 0)}). 상환일에 모은 돈을 한꺼번에 줍니다.`,
+    desc: (c) => `라운드마다 250,000원씩 저금합니다(지금 ${won(c.n || 0)}). 실적 심사 날 모은 돈을 한꺼번에 줍니다.`,
     roundEnd: (r, c) => { c.n = (c.n || 0) + 250_000; },
     deadline: (r, c) => { if (c.n) r.gain(c, c.n); c.n = 0; } },
   { id: 'paper', name: '신문 구독', icon: 'news', rarity: 0, tags: ['정보'],
@@ -85,8 +89,8 @@ const CARDS = [
     buy: (r, c, f) => { if (f.prevQty > 0 && f.price < f.prevAvg) r.gain(c, f.price * f.qty * 0.04); } },
   { id: 'leverage', name: '레버리지', icon: 'trendUp', rarity: 1, tags: ['위험'],
     desc: () => '모든 매매 손익이 +0.5배 커집니다. 손실도 커져요. (여러 장이면 중첩)' },
-  { id: 'taxman', name: '세무사', icon: 'receipt', rarity: 1, tags: ['현금'], discount: 0.08,
-    desc: () => '상환액이 8% 줄어듭니다. (여러 장이면 중첩, 최대 50%)' },
+  { id: 'taxman', name: 'IR 담당자', icon: 'receipt', rarity: 1, tags: ['현금'], discount: 0.04,
+    desc: () => '투자자를 설득해 실적 심사 목표가 4% 낮아집니다. (여러 장이면 중첩, 최대 25%)' },
   { id: 'informant', name: '정보원', icon: 'eye', rarity: 1, tags: ['정보'],
     desc: () => '매 라운드 첫 뉴스를 15초 먼저 알려줍니다.',
     roundStart: (r) => { r.p.mods.insider = Math.max(r.p.mods.insider, 1); } },
@@ -139,8 +143,8 @@ const CARDS = [
   // ===== 전설 =====
   { id: 'valuemaster', name: '가치투자의 거장', icon: 'trophy', rarity: 3, tags: ['장기'],
     desc: () => '[장기] 카드가 버는 돈이 3배가 됩니다.' },
-  { id: 'centralbank', name: '중앙은행', icon: 'bank', rarity: 3, tags: ['현금'], discount: 0.25,
-    desc: () => '상환액이 25% 줄고, 라운드가 끝나면 현금의 1.5%를 받습니다.',
+  { id: 'centralbank', name: '회장님의 신임', icon: 'bank', rarity: 3, tags: ['현금'], discount: 0.12,
+    desc: () => '실적 심사 목표가 12% 낮아지고, 라운드가 끝나면 현금의 1.5%를 받습니다.',
     roundEnd: (r, c) => r.gain(c, r.p.cash * 0.015) },
   { id: 'goldhand', name: '황금 손', icon: 'sparkle', rarity: 3, tags: ['단타'],
     desc: () => '수익을 내고 팔면 수익의 30%를 더 받고, 손해를 보고 팔면 손실의 30%를 돌려받습니다.',
@@ -155,13 +159,13 @@ const CARDS = [
 ];
 const BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 
-// ---------- 유물 (상환 성공 보상) ----------
+// ---------- 유물 (심사 통과 보상) ----------
 const RELICS = [
   { id: 'burn2', name: '소각권 2장', icon: 'bomb', desc: () => '필요 없는 카드를 덱에서 지울 수 있는 소각권 2장.', apply: (r) => { r.burns += 2; } },
   { id: 'reroll3', name: '다시 뽑기 3회', icon: 'refresh', desc: () => '카드 선택지를 새로 뽑는 기회 3회.', apply: (r) => { r.p.mods.rerolls += 3; } },
   { id: 'fourth', name: '넓은 시야', icon: 'telescope', desc: () => '카드 선택지가 1장 늘어납니다. (최대 5장)', apply: (r) => { r.choices = Math.min(5, r.choices + 1); }, avail: (r) => r.choices < 5 },
   { id: 'luck', name: '행운의 부적', icon: 'clover', desc: () => '높은 등급 카드가 더 자주 나옵니다.', apply: (r) => { r.luck += 1.5; } },
-  { id: 'relief', name: '이자 탕감', icon: 'check', desc: (r) => `다음 상환액이 30% 줄어듭니다.`, apply: (r) => { r.nextRelief = Math.max(r.nextRelief, 0.3); } },
+  { id: 'relief', name: '투자자 설득', icon: 'check', desc: () => '다음 실적 심사 목표가 15% 낮아집니다.', apply: (r) => { r.nextRelief = Math.max(r.nextRelief, 0.15); } },
   { id: 'bonus', name: '성과급', icon: 'coins', desc: (r) => `즉시 현금 ${won(1_500_000 * Math.max(1, r.idx))}.`, apply: (r) => { r.m.addCash(r.p, 1_500_000 * Math.max(1, r.idx)); } },
   { id: 'vip', name: 'VIP 계좌', icon: 'card', desc: () => '수수료와 거래세가 면제됩니다.', apply: (r) => { r.p.mods.feeFree = true; }, avail: (r) => !r.p.mods.feeFree },
   ...['현금', '장기', '단타', '정보', '위험', '배당'].map((t) => ({
@@ -181,7 +185,7 @@ class SoloRun {
     this.luck = 0;
     this.choices = 3;
     this.boost = {};
-    this.idx = 0;            // 다음 상환 번호 (0부터)
+    this.idx = 0;            // 다음 심사 번호 (0부터) = 지금까지 통과한 횟수
     this.nextRelief = 0;
     this.status = 'alive';   // alive | won | lost
     this.round = 0;
@@ -298,53 +302,40 @@ class SoloRun {
   isDeadline(round) { return round % DEADLINE_EVERY === 0; }
   discount() {
     const d = this.deck.reduce((a, c) => a + (BY_ID[c.id].discount || 0), 0);
-    return Math.min(0.5, d + this.nextRelief);
+    return Math.min(0.25, d) + this.nextRelief;
   }
   amountDue() { return Math.round(DEADLINES[this.idx] * (1 - this.discount()) / 1000) * 1000; }
 
-  // 상환일: 현금으로 갚고, 모자라면 보유 주식을 현재가에 팔아서 갚음. 그래도 모자라면 파산
+  // 운용자산 = 지금 보유 주식을 전부 팔았을 때 손에 쥐는 돈 (수수료·거래세·레버리지 반영)
+  liquidationValue() {
+    const p = this.p;
+    let v = p.cash;
+    for (const [sym, ps] of Object.entries(p.positions)) {
+      const s = this.listed(sym);
+      if (!s || !ps.qty) continue;
+      const val = ps.qty * s.last;
+      const fee = p.mods.feeFree ? 0 : Math.round(val * FEE) + Math.round(val * TAX);
+      const base = val - fee - ps.avgCost * ps.qty;
+      v += val - fee + (this.m.adjustPnl(p, base, false, sym) - base);
+    }
+    return Math.max(0, Math.round(v));
+  }
+
+  rank(k = this.idx) { return RANKS[Math.min(k, RANKS.length - 1)]; }
+
+  // 실적 심사: 운용자산이 목표 이상이면 통과(승진), 아니면 해고. 돈은 가져가지 않음
   deadline() {
     this._each('deadline');
     this._settle(true);
     const amount = this.amountDue();
-    const before = this.m.equity(this.p);
-    let sold = 0;
-    if (before < amount) {
-      this.status = 'lost';
-      this.lastDeadline = { n: this.idx + 1, amount, ok: false, equity: Math.round(before) };
-      return this.lastDeadline;
-    }
-    const p = this.p;
-    if (p.cash - p.reservedCash < amount) {
-      const pos = Object.entries(p.positions).filter(([s, ps]) => ps.qty > 0 && this.listed(s))
-        .sort((a, b) => this.symValue(b[0]) - this.symValue(a[0]));
-      for (const [sym, ps] of pos) {
-        const need = amount - (p.cash - p.reservedCash);
-        if (need <= 0) break;
-        const s = this.m.symbols.get(sym);
-        const qty = Math.min(ps.qty - ps.reserved, Math.ceil(need / (s.last * (1 - FEE - TAX))) + 1);
-        if (qty <= 0) continue;
-        const notional = qty * s.last;
-        const fee = p.mods.feeFree ? 0 : Math.round(notional * (FEE + TAX));
-        const base = notional - fee - ps.avgCost * qty;
-        const adj = this.m.adjustPnl(p, base, false, sym);
-        ps.qty -= qty;
-        if (ps.qty === 0) ps.avgCost = 0;
-        p.cash += notional - fee + (adj - base);
-        p.realized += adj;
-        sold += notional;
-        p.history.unshift({ sym, side: 'sell', price: s.last, qty, fee, pnl: Math.round(adj), ts: Date.now(), forced: true });
-      }
-    }
-    const paid = Math.min(amount, p.cash - p.reservedCash);
-    p.cash -= paid;
-    this.m.dirty.add(p.id);
-    const ok = paid >= amount;
-    this.lastDeadline = { n: this.idx + 1, amount, ok, sold: Math.round(sold), equity: Math.round(this.m.equity(p)) };
+    const value = this.liquidationValue();
+    const ok = value >= amount;
+    this.lastDeadline = { n: this.idx + 1, amount, ok, equity: value, from: this.rank(), to: ok ? this.rank(this.idx + 1) : null };
     if (!ok) { this.status = 'lost'; return this.lastDeadline; }
     this.idx++;
     this.nextRelief = 0;
     if (this.idx >= DEADLINES.length) this.status = 'won';
+    this.m.dirty.add(this.p.id);
     return this.lastDeadline;
   }
 
@@ -432,7 +423,8 @@ class SoloRun {
 
   publicState() {
     return {
-      status: this.status, burns: this.burns, choices: this.choices, luck: this.luck,
+      status: this.status, burns: this.burns, choices: this.choices, luck: this.luck, rank: this.rank(),
+      value: this.liquidationValue(),
       deck: this.deck.map((c) => this.describeCard(c, c)),
       relics: this.relics,
       deadline: {
@@ -445,4 +437,4 @@ class SoloRun {
   }
 }
 
-module.exports = { SoloRun, CARDS, RELICS, DEADLINES, DEADLINE_EVERY };
+module.exports = { SoloRun, CARDS, RELICS, DEADLINES, DEADLINE_EVERY, RANKS };

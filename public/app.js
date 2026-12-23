@@ -241,10 +241,10 @@
     const so = S.account && S.account.solo;
     if (r.mode === 'solo' && so) {
       const dl = so.deadline;
-      $('countTitle').textContent = next === 1 ? '상환 모드 시작!' : `라운드 ${next}`;
+      $('countTitle').textContent = next === 1 ? '첫 출근!' : `라운드 ${next}`;
       $('countSub').textContent = next === dl.dueRound
-        ? `이번 라운드가 끝나면 ${dl.n}번째 상환일! ${fmt(dl.amount)}원을 갚아야 합니다`
-        : `다음 상환: 라운드 ${dl.dueRound} 끝에 ${fmt(dl.amount)}원 · 시작 자금 10,000,000원`;
+        ? `이번 라운드가 끝나면 ${dl.n}번째 실적 심사! 운용자산 ${fmt(dl.amount)}원 이상이어야 합니다`
+        : `${so.rank} · 다음 실적 심사: 라운드 ${dl.dueRound} 끝, 운용자산 ${fmt(dl.amount)}원 이상${next === 1 ? ' · 맡은 펀드 10,000,000원' : ''}`;
       return;
     }
     $('countSub').textContent = next === 1
@@ -290,6 +290,7 @@
     if (S.tape.length > 40) S.tape.length = 40;
     renderTabs(); renderQuote(); renderBook(); renderTape(m.trades.some((t) => t.sym === S.sym));
     renderMe(); renderPositions(); renderSummary();
+    if (S.account && S.account.solo && Date.now() - (S.soloBarAt || 0) > 1000) { S.soloBarAt = Date.now(); renderSoloBar(S.account); }
   }
 
   function onEvent(e) {
@@ -307,8 +308,8 @@
   // ---------- 계산 ----------
   const symName = (c) => S.names[c] || c; // 상장폐지된 종목 이름도 기억
   const chg = (q) => (q.last / q.ref - 1) * 100;
-  function adjust(acc, pnl) {
-    let v = pnl * acc.mods.leverage;
+  function adjust(acc, pnl, sym) {
+    let v = pnl * (acc.mods.leverage + ((sym && acc.mods.symLev && acc.mods.symLev[sym]) || 0));
     if (v < 0) v *= acc.mods.lossMult;
     return v;
   }
@@ -317,7 +318,7 @@
     for (const [k, p] of Object.entries(acc.positions)) {
       if (!p.qty || !S.md[k]) continue;
       const val = p.qty * S.md[k].last, base = val - p.qty * p.avgCost;
-      v += val + adjust(acc, base) - base;
+      v += val + adjust(acc, base, k) - base;
     }
     return Math.max(0, v);
   }
@@ -410,7 +411,7 @@
     const body = rows.map(([k, p]) => {
       const last = S.md[k] ? S.md[k].last : 0, val = p.qty * last, cost = p.qty * p.avgCost;
       const fee = a.mods.feeFree ? 0 : val * (FEE + TAX);
-      const pnl = adjust(a, val - cost - fee), r = cost ? (pnl / cost) * 100 : 0;
+      const pnl = adjust(a, val - cost - fee, k), r = cost ? (pnl / cost) * 100 : 0;
       totalVal += val;
       return `<tr class="click" data-sym="${k}"><td>${esc(symName(k))}</td><td>${fmt(p.qty)}</td><td>${fmt(p.qty - p.reserved)}</td><td>${fmt(p.avgCost)}</td><td>${fmt(last)}</td><td>${fmt(val)}</td><td class="${cls(pnl)}">${fmt(pnl)}</td><td class="${cls(r)}">${pct(r)}</td></tr>`;
     }).join('');
@@ -761,7 +762,18 @@
     S.burnMode = false;
   });
 
-  // ---------- 솔로 상환 모드 ----------
+  // ---------- 솔로 커리어 모드 ----------
+  // 운용자산: 지금 다 팔았을 때 받는 돈 (수수료·거래세 포함, 서버 심사와 같은 계산)
+  function fundValue(acc) {
+    let v = acc.cash;
+    for (const [k, p] of Object.entries(acc.positions)) {
+      if (!p.qty || !S.md[k] || S.md[k].status === 'delisted') continue;
+      const val = p.qty * S.md[k].last, fee = acc.mods.feeFree ? 0 : Math.round(val * FEE) + Math.round(val * TAX);
+      const base = val - fee - p.qty * p.avgCost;
+      v += val - fee + adjust(acc, base, k) - base;
+    }
+    return Math.max(0, Math.round(v));
+  }
   const tagChips = (tags) => (tags || []).map((t) => `<span class="tag t-${t}">${t}</span>`).join('');
   function soloCardHtml(c, i, d) {
     const chosen = d && d.picked === i, faded = d && d.picked != null && d.picked !== i;
@@ -778,16 +790,16 @@
     const relic = d.kind === 'relic';
     document.querySelector('#draftOverlay h2').firstChild.textContent = relic ? '유물을 고르세요 ' : '덱에 넣을 카드를 고르세요 ';
     $('draftSub').textContent = relic
-      ? '상환 성공! 보상으로 유물 하나를 고르세요. 유물은 게임 끝까지 효과가 남습니다.'
+      ? '실적 심사 통과! 승진 보상으로 유물 하나를 고르세요. 유물은 게임 끝까지 효과가 남습니다.'
       : `라운드 ${d.round} 끝! 카드 1장을 덱에 넣거나 건너뛰세요. 덱이 클수록 좋은 건 아니에요.`;
     let pay = '';
-    if (d.deadline) pay += `<div class="dl ok">${icon('check')} ${d.deadline.n}번째 상환 완료: <b>-${fmt(d.deadline.amount)}원</b>${d.deadline.sold ? ` <span class="muted">(현금이 모자라 주식 ${fmt(d.deadline.sold)}원어치를 팔았어요)</span>` : ''}</div>`;
+    if (d.deadline) pay += `<div class="dl ok">${icon('check')} ${d.deadline.n}번째 실적 심사 통과: 운용자산 <b>${fmt(d.deadline.equity)}원</b> / 목표 ${fmt(d.deadline.amount)}원 · <b>${esc(d.deadline.to)}</b>(으)로 승진!</div>`;
     const total = (d.payouts || []).reduce((a, g) => a + g.amount, 0);
     pay += d.payouts && d.payouts.length
       ? `<div class="earn"><span>이번 라운드 카드 수익 <b class="${cls(total)}">${total > 0 ? '+' : ''}${fmt(total)}원</b></span>${d.payouts.slice(0, 8).map((g) => `<span class="gchip">${icon(g.icon)} ${esc(g.name)} <b class="${cls(g.amount)}">${g.amount > 0 ? '+' : ''}${fmt(g.amount)}</b></span>`).join('')}</div>`
       : '<div class="earn muted">이번 라운드에 카드가 번 돈이 없습니다</div>';
     const nx = d.next;
-    if (nx && nx.amount) pay += `<div class="dl">${icon('receipt')} 다음 상환: <b>${nx.n}/${nx.total}번째 · ${fmt(nx.amount)}원</b> · 라운드 ${nx.dueRound} 끝${nx.dueRound - d.round <= 1 ? ' <b class="up">(다음 라운드!)</b>' : ''}</div>`;
+    if (nx && nx.amount) pay += `<div class="dl">${icon('flag')} 다음 실적 심사: <b>${nx.n}/${nx.total}번째 · 운용자산 ${fmt(nx.amount)}원 이상</b> · 라운드 ${nx.dueRound} 끝${nx.dueRound - d.round <= 1 ? ' <b class="up">(다음 라운드!)</b>' : ''}</div>`;
     $('soloPay').innerHTML = pay;
     $('cardRow').innerHTML = d.options.map((c, i) => soloCardHtml(c, i, d)).join('');
     $('cardRow').style.gridTemplateColumns = `repeat(${Math.min(d.options.length, 5)}, 1fr)`;
@@ -807,10 +819,11 @@
   function renderSoloBar(a) {
     const so = a.solo, dl = so.deadline, r = S.room;
     const roundsLeft = r ? Math.max(0, dl.dueRound - r.round + (r.phase === 'trading' ? 1 : 0)) : 0;
-    const eq = equityOf(a);
-    const ok = eq >= dl.amount;
-    const parts = [];
-    if (so.status === 'alive' && dl.amount) parts.push(`<span class="buff due ${ok ? '' : 'danger'}" title="상환일에 총자산이 이 금액보다 적으면 파산합니다. 현금이 모자라면 주식을 팔아 갚습니다.">${icon('receipt')} 상환 ${dl.n}/${dl.total}: <b>${fmt(dl.amount)}원</b>${dl.discount ? ` <small>(-${Math.round(dl.discount * 100)}%)</small>` : ''} · ${roundsLeft <= 1 ? '<b>이번 라운드 끝</b>' : `${roundsLeft}라운드 남음`}</span>`);
+    const val = fundValue(a);
+    const ok = val >= dl.amount;
+    const pctOf = dl.amount ? Math.floor(val / dl.amount * 100) : 0;
+    const parts = [`<span class="buff rank">${icon('user')} ${esc(so.rank)}</span>`];
+    if (so.status === 'alive' && dl.amount) parts.push(`<span class="buff due ${ok ? '' : 'danger'}" title="실적 심사 날 운용자산(보유 주식을 다 팔았을 때 받는 돈, 수수료·세금 포함)이 목표보다 적으면 해고됩니다. 돈을 가져가지는 않습니다.">${icon('flag')} 심사 ${dl.n}/${dl.total}: 운용자산 <b>${fmt(val)}</b> / 목표 <b>${fmt(dl.amount)}원</b> <span class="${ok ? 'pct-ok' : 'pct-bad'}">${pctOf}%</span>${dl.discount ? ` <small>(목표 -${Math.round(dl.discount * 100)}%)</small>` : ''} · ${roundsLeft <= 1 ? '<b>이번 라운드 끝</b>' : `${roundsLeft}라운드 남음`}</span>`);
     parts.push(`<span class="deck-icons">${so.deck.map((c) => `<span class="r-${c.rarityKey}" title="${esc(c.name + ': ' + c.desc)}">${icon(c.icon)}</span>`).join('') || '<span class="muted">덱이 비어 있습니다. 라운드가 끝나면 카드를 고릅니다.</span>'}</span>`);
     for (const x of so.relics) parts.push(`<span class="buff relic" title="${esc(x.desc)}">${icon(x.icon)} ${esc(x.name)}</span>`);
     if (so.burns) parts.push(`<span class="buff" title="카드 선택 화면에서 덱의 카드를 지울 수 있습니다">${icon('bomb')} 소각권 ${so.burns}</span>`);
@@ -835,18 +848,18 @@
 
   function onDeadline(m) {
     if (m.ok) {
-      showTicker(`${m.n}번째 상환 완료! ${fmt(m.amount)}원을 갚았습니다${m.sold ? ` (주식 ${fmt(m.sold)}원어치 매도)` : ''}`, 'k-relief big', 'check');
+      showTicker(`${m.n}번째 실적 심사 통과! 운용자산 ${fmt(m.equity)}원 (목표 ${fmt(m.amount)}원) · ${m.to}(으)로 승진`, 'k-relief big', 'check');
     } else {
-      showTicker(`상환 실패… ${fmt(m.amount)}원을 갚지 못해 파산했습니다`, 'k-delist big', 'skull');
+      showTicker(`실적 미달… 운용자산 ${fmt(m.equity)}원 (목표 ${fmt(m.amount)}원). 해고되었습니다`, 'k-delist big', 'skull');
     }
   }
 
   function showSoloFinal(m) {
     const won = m.status === 'won';
     const dl = m.deadline;
-    $('resultBox').innerHTML = `<h2>${icon(won ? 'trophy' : 'skull', won ? 'gold' : '')} ${won ? '모든 빚을 갚았습니다!' : '파산했습니다'}</h2>
-      <p class="solo-sum">${won ? `${m.total}번의 상환을 모두 해냈어요.` : `${m.paid}/${m.total}번 상환 · ${dl ? `${dl.n}번째 상환액 ${fmt(dl.amount)}원 (총자산 ${fmt(dl.equity)}원)` : ''}`}<br>
-      남은 총자산 <b>${fmt(m.equity)}원</b> · ${m.round}라운드 · 덱 ${m.deck.length}장</p>
+    $('resultBox').innerHTML = `<h2>${icon(won ? 'trophy' : 'news', won ? 'gold' : '')} ${won ? `${esc(m.rank)} 등극!` : '해고 통지서'}</h2>
+      <p class="solo-sum">${won ? `${m.total}번의 실적 심사를 모두 통과했어요.` : `${m.paid}/${m.total}번째 심사까지 통과 · 최종 직급 <b>${esc(m.rank)}</b>${dl ? `<br>${dl.n}번째 심사: 운용자산 ${fmt(dl.equity)}원 / 목표 ${fmt(dl.amount)}원` : ''}`}<br>
+      최종 운용자산 <b>${fmt(m.equity)}원</b> (시작 10,000,000원) · ${m.round}라운드 · 덱 ${m.deck.length}장</p>
       <div class="solo-deck final">${m.deck.map((c) => `<span class="mini r-${c.rarityKey}" title="${esc(c.name + ': ' + c.desc)}">${icon(c.icon)}<span>${esc(c.name)}</span></span>`).join('')}${m.relics.map((x) => `<span class="mini r-relic" title="${esc(x.desc)}">${icon(x.icon)}<span>${esc(x.name)}</span></span>`).join('')}</div>
       <div class="lobby-actions" id="finalBtns"></div>`;
     renderFinalButtons();
