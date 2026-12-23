@@ -372,14 +372,14 @@ function handInfo(h,b){const sc=ev([...h,...b]),c=sc>>20,br=b.map(x=>x>>2).sort(
   if(c<4){let m=0,bm=0;for(const x of[...h,...b])m|=1<<(x>>2);for(const x of b)bm|=1<<(x>>2);let n=0;for(let r=0;r<13;r++)if(st(m|1<<r)>=0&&st(bm|1<<r)<0)n++;if(n){const d=n>=2?'오픈엔디드 스트레이트 드로우':'것샷 스트레이트 드로우';draw=draw?draw+' + '+d:d;outs+=n>=2?8:4;if(outs>15)outs=15}}}
  return{c,lvl,name,draw,outs}}
 // 코치: 지금 무엇을, 왜
-function coach(P,cards){const i=mySeat(),s=P.s[i],bd=P.bd,m=Math.max(...P.s.map(x=>x?x.b:0)),tc=Math.min(m-s.b,s.c),potAll=P.pot+P.s.reduce((a,x)=>a+(x?x.b:0),0),opp=P.s.filter((x,k)=>x&&x.i&&!x.f&&k!==i).length,inH=P.s.map(x=>!!(x&&x.i)),pos=posOf(inH,P.btn,i),n=inH.filter(Boolean).length,BB=P.bb,why=[],r2=v=>Math.max(BB,Math.round(v/P.sb)*P.sb),cap=s.b+s.c;
+function coach(P,cards){const i=mySeat(),s=P.s[i],bd=P.bd,m=Math.max(...P.s.map(x=>x?x.b:0)),tc=Math.min(m-s.b,s.c),potAll=P.pot+P.s.reduce((a,x)=>a+(x?x.b:0),0),opp=P.s.filter((x,k)=>x&&x.i&&!x.f&&k!==i).length,inH=P.s.map(x=>!!(x&&x.i)),pos=posOf(inH,P.btn,i),n=inH.filter(Boolean).length,BB=P.bb,why=[],r2=v=>{const u=bd.length?P.sb:Math.max(1,BB/10);return Math.max(BB,Math.round(v/u)*u)},cap=s.b+s.c;
  let rec,size=0,head;
  if(!bd.length){const p=pct[key(...cards)],th=openTh(pos,n),hn=HN(cards),top=Math.max(1,Math.round(p));why.push(`${hn}${jo(hn,'은','는')} 169가지 시작 패 중 상위 약 ${top}%예요.`);
   if(P.rz===0){if(m<=s.b){if(p<20){rec='raise';size=r2(m+3*BB);head=`레이즈 ${fmt(size)}`;why.push('아무도 레이즈하지 않았고 패가 좋으니, 키워서 가치를 받으세요.')}else{rec='check';head='체크';why.push('빅 블라인드는 이미 돈을 냈어요. 레이즈가 없으면 공짜로 플랍을 볼 수 있어요.')}}
-   else if(p<th){const limp=P.s.filter((x,k)=>x&&x.b===BB&&k!==P.bbs).length;rec='raise';size=r2(2.5*BB+limp*BB);head=`오픈 레이즈 ${fmt(size)}`;why.push(`${PKO[pos]}(${pos})에서는 상위 ${th}% 안쪽 패로 오픈해요. 이 패는 그 안에 들어요.`);if(pos==='BTN'||pos==='CO')why.push('뒷자리라 플랍부터 상대를 보고 행동할 수 있어서 넓게 열어도 돼요.')}
+   else if(p<th){const limp=P.s.filter((x,k)=>x&&x.b===BB&&k!==P.bbs).length;rec='raise';size=r2(2.3*BB+limp*BB);head=`오픈 레이즈 ${fmt(size)}`;why.push(`${PKO[pos]}(${pos})에서는 상위 ${th}% 안쪽 패로 오픈해요. 이 패는 그 안에 들어요.`);if(pos==='BTN'||pos==='CO')why.push('뒷자리라 플랍부터 상대를 보고 행동할 수 있어서 넓게 열어도 돼요.')}
    else{rec='fold';head='폴드';why.push(`${PKO[pos]}(${pos})에서 오픈할 패는 상위 ${th}% 정도예요. 이 패로 들어가면 장기적으로 손해예요.`);if(pos==='UTG'||pos==='HJ')why.push('뒤에 남은 사람이 많아서 더 강한 패가 나올 가능성이 커요.')}}
   else if(P.rz===1){const late=pos==='BTN'||pos==='CO',bbd=pos==='BB',need=tc/(potAll+tc);why.push(`앞에서 레이즈가 나왔어요. 레이즈한 쪽은 평균적으로 강한 패예요.`);
-   if(p<4||(late&&p<7)){rec='raise';size=r2(m*3);head=`3벳 ${fmt(size)}`;why.push('최상위 패라 다시 레이즈(3벳)해서 팟을 키우는 게 좋아요.')}
+   if(p<4||(late&&p<7)){rec='raise';size=r2(Math.max(7*BB,Math.round(m*3/BB)*BB));head=`3벳 ${fmt(size)}`;why.push('최상위 패라 다시 레이즈(3벳)해서 팟을 키우는 게 좋아요.')}
    else if(p<(bbd?35:late?16:11)){rec='call';head=`콜 ${fmt(tc)}`;why.push(bbd?`이미 1BB를 냈고, 필요 승률이 ${p0(need)}%로 낮아서 넓게 막을 수 있어요.`:'레이즈에 맞서기엔 충분히 강하지만 3벳할 정도는 아니에요.')}
    else{rec='fold';head='폴드';why.push('레이즈를 상대로 이길 만큼 강하지 않아요. 지금 버리면 손해가 없어요.')}}
   else{why.push('리레이즈(3벳 이상)가 나왔어요. 이 단계에선 아주 강한 패만 계속해요.');if(p<2.5){rec='raise';size=cap;head='올인';why.push('AA, KK급이라 올인해도 좋아요.')}else if(p<5){rec='call';head=`콜 ${fmt(tc)}`;why.push('강한 패지만 상대가 더 강할 수도 있어 콜로 받아요.')}else{rec='fold';head='폴드';why.push('이 정도 패로는 3벳 이상을 이기기 어려워요.')}}
@@ -415,8 +415,8 @@ function readAction(P){const la=P.la;if(!la||!P.s[la.s])return'';const nmA=P.s[l
 // AI 플레이어
 function botMove(i){const s=H.seats[i],h=H.holes[i],m=mx(),tc=Math.min(m-H.bet[i],s.st),potAll=sum(H.con),bd=H.board,opp=I6.filter(k=>k!==i&&live(k)).length,lo=s.sty==='loose'?1:s.sty==='tight'?-1:0,x=Math.random(),cap=H.bet[i]+s.st,r2=v=>Math.round(v/BL[H.cfg.lv][0])*BL[H.cfg.lv][0],st=STN[SI(bd.length)];let t='fold',to=0,why='';
  if(!bd.length){const p=pct[key(...h)]*(lo>0?.75:lo<0?1.3:1),pos=posOf(H.inH,H.btn,i),n=H.inH.filter(Boolean).length;
-  if(H.rz===0){if(m<=H.bet[i]){if(p<20&&x<.6){t='raise';to=m+3*H.bb;why='좋은 패라 빅 블라인드에서 레이즈'}else{t='check';why='공짜로 플랍 보기'}}else if(p<openTh(pos,n)){t='raise';to=2.5*H.bb;why=`${pos}에서 상위 ${Math.round(pct[key(...h)])}% 패라 오픈`}else if(pos==='SB'&&p<55&&x<.3){t='call';why='스몰 블라인드에서 싸게 참여'}else why='약한 패라 폴드'}
-  else if(H.rz===1){if(p<4||(p<8&&x<.4)){t='raise';to=m*3;why='강한 패로 3벳'}else if(p<(pos==='BB'?35:16)+lo*6){t='call';why='레이즈에 콜'}else why='레이즈에 폴드'}
+  if(H.rz===0){if(m<=H.bet[i]){if(p<20&&x<.6){t='raise';to=m+3*H.bb;why='좋은 패라 빅 블라인드에서 레이즈'}else{t='check';why='공짜로 플랍 보기'}}else if(p<openTh(pos,n)){t='raise';to=2.3*H.bb;why=`${pos}에서 상위 ${Math.round(pct[key(...h)])}% 패라 오픈`}else if(pos==='SB'&&p<55&&x<.3){t='call';why='스몰 블라인드에서 싸게 참여'}else why='약한 패라 폴드'}
+  else if(H.rz===1){if(p<4||(p<8&&x<.4)){t='raise';to=Math.max(7*H.bb,Math.round(m*3/H.bb)*H.bb);why='강한 패로 3벳'}else if(p<(pos==='BB'?35:16)+lo*6){t='call';why='레이즈에 콜'}else why='레이즈에 폴드'}
   else{if(p<2.5){t='raise';to=cap;why='최상위 패로 올인'}else if(p<5){t='call';why='강한 패라 콜'}else why='리레이즈에 폴드'}}
  else{const e=equity(h,bd,Math.max(1,opp),100,null,700).eq,inf=handInfo(h,bd),dr=!!inf.draw&&bd.length<5;
   if(tc>0){const need=tc/(potAll+tc),adj=e-.08*Math.min(1,tc/Math.max(1,potAll-tc));
@@ -427,7 +427,7 @@ function botMove(i){const s=H.seats[i],h=H.holes[i],m=mx(),tc=Math.min(m-H.bet[i
   else{const aft=[];for(let k=1;k<=6;k++){const j=(H.btn+k)%6;if(live(j)&&H.seats[j].st>0)aft.push(j)}const oopB=aft.indexOf(i)<aft.length-1;
    if(e>.7&&oopB&&bd.length<5&&x<.35+lo*.1){t='check';s.trap=H.hn+':'+bd.length;why=`${inf.name}, 함정 체크 (체크레이즈 노림)`}
    else if(e>.62&&x<.85){t='raise';to=potAll*(texture(bd).dry?.5:.66);why=`${inf.name}로 밸류벳`}else if(dr&&x<.45+lo*.15){t='raise';to=potAll*.55;why=`${inf.draw}로 세미블러프`}else if(e<.3&&x<.12+lo*.12){t='raise';to=potAll*.6;why=`${inf.name}인데 블러프`}else{t='check';why=`${inf.name}, 체크`}}}
- if(t==='fold'&&tc<=0)t='check';(H.notes||=[]).push(`${s.n} · ${st}: ${why}`);doAct(i,t,Math.max(1,r2(to)))}
+ if(t==='fold'&&tc<=0)t='check';(H.notes||=[]).push(`${s.n} · ${st}: ${why}`);doAct(i,t,Math.max(1,bd.length?r2(to):Math.round(to/Math.max(1,H.bb/10))*Math.max(1,H.bb/10)))}
 const localRoom=()=>{const L={},api={pres:{},myId:()=>'me',emit:async(t,d)=>{(L[t]||[]).slice().forEach(f=>f({topic:t,data:d,peer:'me',by:'me',isMe:true,sameTab:true}))},on:(t,f)=>{(L[t]??=[]).push(f);return()=>{L[t]=L[t].filter(x=>x!==f)}},presence:async p=>{api.pres={...api.pres,...p}},peers:()=>[{peer:'me',by:'me',isMe:true,sameTab:true,presence:api.pres}],onPeers:()=>()=>{},connected:()=>true,leave:async()=>{}};return api};
 function startLearn(mode){const coach=mode!=='game',n=+$('lnn').value,sty=$('lsty').value,NM=['','','','',''],SY=['tight','loose','tight','loose','tight'];
  H=newH({code:'LEARN',host:nick()||'나',start:10000,lv:4,up:0,t:900});H.learn=true;H.coach=coach;
@@ -593,7 +593,7 @@ function rng(str){const o=new Uint8Array(169);for(let t of str.split(' ')){const
 const RFI2=['55+ A2s+ K9s+ Q9s+ J9s+ T9s 98s 87s 76s ATo+ KJo+ QJo','22+ A2s+ K7s+ Q8s+ J8s+ T8s+ 97s+ 87s 76s 65s ATo+ KTo+ QJo','22+ A2s+ K5s+ Q7s+ J7s+ T7s+ 97s+ 86s+ 76s 65s 54s A8o+ KTo+ QTo+ JTo','22+ A2s+ K2s+ Q3s+ J5s+ T6s+ 96s+ 85s+ 75s+ 64s+ 53s+ 43s A2o+ K8o+ Q9o+ J9o+ T8o+ 98o','22+ A2s+ K2s+ Q4s+ J6s+ T6s+ 96s+ 85s+ 75s+ 64s+ 54s A2o+ K8o+ Q9o+ J9o+ T9o'].map(rng);
 const PI=['UTG','HJ','CO','BTN','SB'],PKN={UTG:'언더더건(UTG)',HJ:'하이잭(HJ)',CO:'컷오프(CO)',BTN:'버튼(BTN)',SB:'스몰 블라인드(SB)',BB:'빅 블라인드(BB)'},PCT=[18,23,28,45,42];
 const pc=t=>t.split(' ').filter(Boolean).map(x=>{x=x.replace('10','T');return R.indexOf(x[0])*4+'shdc'.indexOf(x[1])});
-const O={open:[['폴드','fold'],['림프 1BB','limp'],['레이즈 2.5BB','raise']],face:[['폴드','fold'],['콜','call'],['3벳','raise']],fb:[['폴드','fold'],['콜','call'],['레이즈','raise']],cb:[['체크','check'],['작게 (팟 1/3)','small'],['크게 (팟 3/4)','big']],xb:[['체크','check'],['베팅','bet']]};
+const O={open:[['폴드','fold'],['림프 1BB','limp'],['레이즈 2.3BB','raise']],face:[['폴드','fold'],['콜','call'],['3벳','raise']],fb:[['폴드','fold'],['콜','call'],['레이즈','raise']],cb:[['체크','check'],['작게 (팟 1/3)','small'],['크게 (팟 3/4)','big']],xb:[['체크','check'],['베팅','bet']]};
 const allFold=p=>{const a={},L=['UTG','HJ','CO','BTN','SB'];for(const x of L){if(x===p)break;a[x]='f'}return a};
 const hk=h=>{const c=pc(h);return key(c[0],c[1])};
 // 자리별 오픈 드릴: 레인지 표로 정답을 자동으로 정해요
@@ -619,22 +619,22 @@ const COURSES=[
  {t:'종합: 자리마다 판단하기',i:'앞에서 배운 다섯 자리를 섞었어요.',s:[...drill(0,['Qh Jd']),...drill(1,['Kc 10s']),...drill(2,['9h 7h']),...drill(3,['10d 8c']),...drill(0,['As 9d'])]}]},
 {nm:'프리플랍',sub:'오픈 크기, 블라인드, 콜',ls:[
  {t:'오픈 크기 정하기',i:'라이브 기준 2.5~3BB, 림퍼가 있으면 1명당 1BB를 더해요.',s:[
-  {p:'CO',h:'Ad Qc',a:allFold('CO'),pot:1.5,s:'모두 폴드했어요. 라이브 게임이에요.',q:'오픈 크기는?',o:[['1BB 림프','limp'],['2.5BB','a'],['8BB','b']],ok:'a',y:'2.5~3BB가 표준이에요. 패가 강해도 약해도 같은 크기로 열어서 크기로 패를 들키지 않게 해요.',n:{b:'너무 크게 열면 약한 패는 다 폴드하고 강한 패만 따라와요.'}},
+  {p:'CO',h:'Ad Qc',a:allFold('CO'),pot:1.5,s:'모두 폴드했어요. 라이브 게임이에요.',q:'오픈 크기는?',o:[['1BB 림프','limp'],['2.3BB','a'],['8BB','b']],ok:'a',y:'2.2~3BB가 표준이에요. 패가 강해도 약해도 같은 크기로 열어서 크기로 패를 들키지 않게 해요.',n:{b:'너무 크게 열면 약한 패는 다 폴드하고 강한 패만 따라와요.'}},
   {p:'BTN',h:'Ah Js',a:{UTG:'l1',HJ:'l1',CO:'f'},pot:3.5,s:'UTG와 HJ가 1BB씩 림프했어요.',q:'레이즈한다면 크기는?',o:[['2.5BB','a'],['5BB','b'],['콜 1BB','c']],ok:'b',y:'기본 3BB에 림퍼 2명 × 1BB를 더해 5BB 정도예요. 작게 올리면 림퍼들이 싸게 다 따라와요.'}]},
  {t:'림프하지 않는 이유',i:'림프는 손해가 작아 보여도 쌓이면 커요.',s:[
   {p:'HJ',h:'8h 7h',a:allFold('HJ'),pot:1.5,s:'87 수딧, 앞사람이 모두 폴드했어요.',o:O.open,ok:'raise',y:'87s는 하이잭(HJ) 오픈 레인지예요. 레이즈로 들어가야 폴드로 이길 기회와 주도권이 생겨요.',n:{limp:'림프하면 BTN이나 블라인드가 레이즈했을 때 87s로 곤란해져요.'}}]},
  {t:'림퍼 응징하기',i:'림퍼가 있으면 좋은 패로 크게 올려 1대1을 만들어요.',s:[
   {p:'BTN',h:'Kd Qs',a:{UTG:'l1',HJ:'f',CO:'f'},pot:2.5,s:'UTG가 림프했고 나머지는 폴드했어요.',o:[['폴드','fold'],['콜 1BB','call'],['레이즈 4BB','raise']],ok:'raise',y:'림퍼는 대체로 약한 패예요. 크게 올려 블라인드를 내보내고, 포지션을 가지고 림퍼와 1대1로 싸워요. 이걸 아이솔레이션이라고 해요.'}]},
  {t:'오픈에 콜할 때',i:'오픈한 사람은 이미 강하니, 콜은 오픈보다 훨씬 좁게.',s:[
-  {p:'BTN',h:'Kh Jd',a:{UTG:'r2.5',HJ:'f',CO:'f'},pot:4,s:'UTG가 2.5BB로 오픈했어요.',o:O.face,ok:'fold',y:'UTG의 레인지에는 AK, AJ, KQ가 많아요. KJo는 지배당하기 쉬워서 버려요.'},
-  {p:'BTN',h:'7c 7d',a:{UTG:'r2.5',HJ:'f',CO:'f'},pot:4,s:'같은 상황, 이번엔 77이에요.',o:O.face,ok:'call',y:'77은 셋을 노리고 포지션을 가지고 콜하기 좋아요.'},
-  {p:'BTN',h:'Qs Js',a:{UTG:'r2.5',HJ:'f',CO:'f'},pot:4,s:'이번엔 QJ 수딧이에요.',o:O.face,ok:'call',y:'수딧 브로드웨이는 플러시와 스트레이트로 강해질 수 있어 포지션에서 콜하기 좋아요.'}]},
+  {p:'BTN',h:'Kh Jd',a:{UTG:'r2.3',HJ:'f',CO:'f'},pot:3.8,s:'UTG가 2.3BB로 오픈했어요.',o:O.face,ok:'fold',y:'UTG의 레인지에는 AK, AJ, KQ가 많아요. KJo는 지배당하기 쉬워서 버려요.'},
+  {p:'BTN',h:'7c 7d',a:{UTG:'r2.3',HJ:'f',CO:'f'},pot:3.8,s:'같은 상황, 이번엔 77이에요.',o:O.face,ok:'call',y:'77은 셋을 노리고 포지션을 가지고 콜하기 좋아요.'},
+  {p:'BTN',h:'Qs Js',a:{UTG:'r2.3',HJ:'f',CO:'f'},pot:3.8,s:'이번엔 QJ 수딧이에요.',o:O.face,ok:'call',y:'수딧 브로드웨이는 플러시와 스트레이트로 강해질 수 있어 포지션에서 콜하기 좋아요.'}]},
  {t:'스몰 블라인드는 3벳 아니면 폴드',i:'SB는 포지션이 없고 뒤에 BB도 있어요.',s:[
-  {p:'SB',h:'Ac Jd',a:{UTG:'f',HJ:'f',CO:'r2.5',BTN:'f'},pot:4,s:'컷오프(CO)가 2.5BB로 열었어요.',o:[['폴드','fold'],['콜','call'],['3벳 10BB','raise']],ok:'raise',y:'AJo는 CO 오픈에 강한 편이에요. SB에서는 콜보다 3벳으로 주도권을 잡아요.',n:{call:'콜하면 BB가 끼어들 수 있고, 플랍부터 포지션도 없어요.'}},
-  {p:'SB',h:'Kd 9c',a:{UTG:'f',HJ:'f',CO:'r2.5',BTN:'f'},pot:4,s:'같은 상황, K9o예요.',o:[['폴드','fold'],['콜','call'],['3벳 10BB','raise']],ok:'fold',y:'K9o는 CO 레인지에 지배당하기 쉬워요. SB에서는 버려요.'}]},
+  {p:'SB',h:'Ac Jd',a:{UTG:'f',HJ:'f',CO:'r2.3',BTN:'f'},pot:3.8,s:'컷오프(CO)가 2.3BB로 열었어요.',o:[['폴드','fold'],['콜','call'],['3벳 10BB','raise']],ok:'raise',y:'AJo는 CO 오픈에 강한 편이에요. SB에서는 콜보다 3벳으로 주도권을 잡아요.',n:{call:'콜하면 BB가 끼어들 수 있고, 플랍부터 포지션도 없어요.'}},
+  {p:'SB',h:'Kd 9c',a:{UTG:'f',HJ:'f',CO:'r2.3',BTN:'f'},pot:3.8,s:'같은 상황, K9o예요.',o:[['폴드','fold'],['콜','call'],['3벳 10BB','raise']],ok:'fold',y:'K9o는 CO 레인지에 지배당하기 쉬워요. SB에서는 버려요.'}]},
  {t:'빅 블라인드 디펜스',i:'이미 1BB를 냈으니 생각보다 넓게 막아요.',s:[
-  {p:'BB',h:'Qh 7h',a:{UTG:'f',HJ:'f',CO:'f',BTN:'r2.5',SB:'f'},pot:4,s:'버튼(BTN)이 2.5BB로 열었고 SB는 폴드했어요.',q:'콜하는 데 필요한 승률은?',o:[['약 10%','a'],['약 27%','b'],['약 50%','c']],ok:'b',y:'1.5BB를 더 내서 5.5BB 팟을 노려요. 1.5 ÷ 5.5 ≈ 27%예요.'},
-  {p:'BB',h:'Qh 7h',a:{UTG:'f',HJ:'f',CO:'f',BTN:'r2.5',SB:'f'},pot:4,s:'27%만 이기면 되는 상황이에요.',o:O.face,ok:'call',y:'버튼(BTN)은 넓게 열고, Q7s는 넓은 레인지 상대로 27%를 넘어요. 디펜스해요.'}]},
+  {p:'BB',h:'Qh 7h',a:{UTG:'f',HJ:'f',CO:'f',BTN:'r2.3',SB:'f'},pot:3.8,s:'버튼(BTN)이 2.3BB로 열었고 SB는 폴드했어요.',q:'콜하는 데 필요한 승률은?',o:[['약 10%','a'],['약 25%','b'],['약 50%','c']],ok:'b',y:'1.3BB를 더 내서 5.1BB 팟을 노려요. 1.3 ÷ 5.1 ≈ 25%예요.'},
+  {p:'BB',h:'Qh 7h',a:{UTG:'f',HJ:'f',CO:'f',BTN:'r2.3',SB:'f'},pot:3.8,s:'25%만 이기면 되는 상황이에요.',o:O.face,ok:'call',y:'버튼(BTN)은 넓게 열고, Q7s는 넓은 레인지 상대로 25%를 넘어요. 디펜스해요.'}]},
  {t:'블라인드끼리 싸움',i:'SB의 림프는 약해요. BB는 자주 응징해요.',s:[
   {p:'BB',h:'Qd 9c',a:{UTG:'f',HJ:'f',CO:'f',BTN:'f',SB:'l1'},pot:2,s:'모두 폴드했고 SB가 림프했어요.',o:[['체크','check'],['레이즈 3.5BB','raise']],ok:'raise',y:'SB 림프 레인지는 약해요. Q9o면 포지션을 가지고 레이즈해서 주도권까지 잡아요.'}]},
  {t:'셋 마이닝',i:'작은 페어로 콜할 땐 스택 깊이가 핵심이에요.',s:[
@@ -644,7 +644,7 @@ const COURSES=[
   {p:'CO',h:'Ah Jc',a:allFold('CO'),pot:1.5,st:15,s:'토너먼트, 내 스택은 15BB예요. 모두 폴드했어요.',o:[['폴드','fold'],['레이즈 2.2BB','raise'],['올인 15BB','allin']],ok:'allin',y:'15BB에서 AJo는 올인이 표준이에요. 작게 올렸다가 3벳 올인을 맞으면 곤란해져요.',n:{raise:'짧은 스택에서 작게 올리면 3벳 올인에 콜도 폴드도 애매해져요.'}},
   {p:'CO',h:'5s 4s',a:allFold('CO'),pot:1.5,st:15,s:'같은 15BB, 이번엔 54 수딧이에요.',o:[['폴드','fold'],['레이즈 2.2BB','raise'],['올인 15BB','allin']],ok:'fold',y:'54s는 깊은 스택에서 셋, 스트레이트를 노리는 패예요. 짧은 스택에선 가치가 떨어져요.'}]},
  {t:'상황부터 보기',i:'패보다 앞에서 무슨 일이 있었는지 먼저 봐요.',s:[
-  {p:'BTN',h:'As 9d',a:{UTG:'r2.5',HJ:'r8',CO:'f'},pot:12,s:'UTG가 오픈했고 HJ가 3벳했어요.',o:O.face,ok:'fold',y:'오픈과 3벳이 모두 나온 앞에서 A9o는 AK, AQ, AJ에 지배당해요. 버려요.'},
+  {p:'BTN',h:'As 9d',a:{UTG:'r2.3',HJ:'r8',CO:'f'},pot:12,s:'UTG가 오픈했고 HJ가 3벳했어요.',o:O.face,ok:'fold',y:'오픈과 3벳이 모두 나온 앞에서 A9o는 AK, AQ, AJ에 지배당해요. 버려요.'},
   {p:'BTN',h:'As 9d',a:allFold('BTN'),pot:1.5,s:'같은 A9o인데 이번엔 모두 폴드했어요.',o:O.open,ok:'raise',y:'같은 패라도 앞이 조용하면 버튼(BTN) 오픈 레인지예요.'}]}]},
 {nm:'플랍',sub:'보드 읽기, C벳, 드로우',ls:[
  {t:'보드 텍스처 읽기',i:'드라이 보드는 드로우가 적고, 웻 보드는 많아요.',s:[
@@ -698,24 +698,24 @@ const COURSES=[
   {p:'BTN',h:'Ac Kc',bd:'Kd 9h 5s 2c 9s',pot:40,a:{BB:'r30'},s:'리버에 10BB를 걸었는데 BB가 30BB로 레이즈했어요.',o:[['폴드','fold'],['콜','call'],['다시 레이즈','raise']],ok:'fold',y:'리버 레이즈는 트립스, 풀하우스 같은 강한 패가 압도적으로 많아요. 탑페어는 버려요.',v:{BB:'9d 8d'}}]}]},
 {nm:'3벳',sub:'3벳·4벳 하기와 받기',ls:[
  {t:'3벳이란?',i:'블라인드가 1벳, 오픈이 2벳, 그다음 레이즈가 3벳이에요.',s:[
-  {p:'BTN',h:'Ah Kd',a:{UTG:'r2.5',HJ:'f',CO:'r8'},pot:12,s:'UTG가 오픈하고 CO가 다시 레이즈했어요.',q:'CO의 레이즈는?',o:[['2벳','2'],['3벳','3'],['4벳','4']],ok:'3',y:'블라인드(1벳) → UTG 오픈(2벳) → CO 레이즈(3벳)예요.'}]},
+  {p:'BTN',h:'Ah Kd',a:{UTG:'r2.3',HJ:'f',CO:'r8'},pot:12,s:'UTG가 오픈하고 CO가 다시 레이즈했어요.',q:'CO의 레이즈는?',o:[['2벳','2'],['3벳','3'],['4벳','4']],ok:'3',y:'블라인드(1벳) → UTG 오픈(2벳) → CO 레이즈(3벳)예요.'}]},
  {t:'3벳 크기',i:'포지션이 있으면 약 3배, 없으면 약 4배.',s:[
-  {p:'BTN',h:'Qs Qh',a:{UTG:'f',HJ:'f',CO:'r2.5'},pot:4,s:'CO가 2.5BB로 열었어요.',q:'버튼(BTN)에서 3벳한다면 크기는?',o:[['5BB','a'],['7.5BB','b'],['15BB','c']],ok:'b',y:'포지션이 있으니 약 3배, 7.5BB예요.'},
-  {p:'BB',h:'Ah Kc',a:{UTG:'f',HJ:'f',CO:'r2.5',BTN:'f',SB:'f'},pot:4,s:'이번엔 내가 BB예요.',q:'3벳 크기는?',o:[['7.5BB','a'],['10BB','b'],['25BB','c']],ok:'b',y:'포지션이 없으니 약 4배, 10BB예요. 상대가 싸게 콜하지 못하게 해요.'}]},
+  {p:'BTN',h:'Qs Qh',a:{UTG:'f',HJ:'f',CO:'r2.3'},pot:3.8,s:'CO가 2.3BB로 열었어요.',q:'버튼(BTN)에서 3벳한다면 크기는?',o:[['5BB','a'],['7BB','b'],['15BB','c']],ok:'b',y:'포지션이 있으니 오픈의 약 3배, 7BB예요.'},
+  {p:'BB',h:'Ah Kc',a:{UTG:'f',HJ:'f',CO:'r2.3',BTN:'f',SB:'f'},pot:3.8,s:'이번엔 내가 BB예요.',q:'3벳 크기는?',o:[['7BB','a'],['10BB','b'],['25BB','c']],ok:'b',y:'포지션이 없으니 약 4배, 10BB예요. 상대가 싸게 콜하지 못하게 해요.'}]},
  {t:'밸류 3벳',i:'QQ 이상, AK가 기본. 상대가 넓을수록 밸류도 넓게.',s:[
-  {p:'BTN',h:'Kh Ks',a:{UTG:'r2.5',HJ:'f',CO:'f'},pot:4,s:'UTG가 오픈했어요.',o:O.face,ok:'raise',y:'KK는 어느 자리 오픈에도 3벳해서 팟을 키워요.'},
-  {p:'SB',h:'Ac Qd',a:{UTG:'f',HJ:'f',CO:'f',BTN:'r2.5'},pot:4,s:'버튼(BTN)이 오픈했어요.',o:O.face,ok:'raise',y:'버튼(BTN)은 넓게 열어서 AQo가 그 레인지보다 강해요. SB에서는 3벳이에요.'}]},
+  {p:'BTN',h:'Kh Ks',a:{UTG:'r2.3',HJ:'f',CO:'f'},pot:3.8,s:'UTG가 오픈했어요.',o:O.face,ok:'raise',y:'KK는 어느 자리 오픈에도 3벳해서 팟을 키워요.'},
+  {p:'SB',h:'Ac Qd',a:{UTG:'f',HJ:'f',CO:'f',BTN:'r2.3'},pot:3.8,s:'버튼(BTN)이 오픈했어요.',o:O.face,ok:'raise',y:'버튼(BTN)은 넓게 열어서 AQo가 그 레인지보다 강해요. SB에서는 3벳이에요.'}]},
  {t:'블러프 3벳',i:'A5s 같은 패가 블러프 3벳에 좋아요.',s:[
-  {p:'BTN',h:'Ah 5h',a:{UTG:'f',HJ:'f',CO:'r2.5'},pot:4,s:'CO가 오픈했어요.',o:O.face,ok:'raise',y:'A를 들고 있어서 상대 AA, AK가 줄고, 콜을 받아도 넛 플러시나 휠이 가능해요. 블러프 3벳에 딱이에요.'},
-  {p:'BTN',h:'Kc 7d',a:{UTG:'f',HJ:'f',CO:'r2.5'},pot:4,s:'같은 상황, K7o예요.',o:O.face,ok:'fold',y:'블로커 효과도 약하고 콜을 받으면 플레이하기 어려워요. 버려요.'}]},
+  {p:'BTN',h:'Ah 5h',a:{UTG:'f',HJ:'f',CO:'r2.3'},pot:3.8,s:'CO가 오픈했어요.',o:O.face,ok:'raise',y:'A를 들고 있어서 상대 AA, AK가 줄고, 콜을 받아도 넛 플러시나 휠이 가능해요. 블러프 3벳에 딱이에요.'},
+  {p:'BTN',h:'Kc 7d',a:{UTG:'f',HJ:'f',CO:'r2.3'},pot:3.8,s:'같은 상황, K7o예요.',o:O.face,ok:'fold',y:'블로커 효과도 약하고 콜을 받으면 플레이하기 어려워요. 버려요.'}]},
  {t:'3벳할까, 콜할까',i:'포지션이 없으면 3벳, 있으면 콜도 가능.',s:[
-  {p:'SB',h:'Ks Qs',a:{UTG:'f',HJ:'r2.5',CO:'f',BTN:'f'},pot:4,s:'하이잭(HJ)이 오픈했어요.',o:O.face,ok:'raise',y:'SB는 포지션이 없고 뒤에 BB도 있어요. KQs는 3벳으로 주도권을 잡아요.'},
-  {p:'BTN',h:'6d 6c',a:{UTG:'f',HJ:'r2.5',CO:'f'},pot:4,s:'이번엔 버튼(BTN)에서 66이에요.',o:O.face,ok:'call',y:'포지션이 있고 셋을 노리기 좋은 패라 콜해요.'}]},
+  {p:'SB',h:'Ks Qs',a:{UTG:'f',HJ:'r2.3',CO:'f',BTN:'f'},pot:3.8,s:'하이잭(HJ)이 오픈했어요.',o:O.face,ok:'raise',y:'SB는 포지션이 없고 뒤에 BB도 있어요. KQs는 3벳으로 주도권을 잡아요.'},
+  {p:'BTN',h:'6d 6c',a:{UTG:'f',HJ:'r2.3',CO:'f'},pot:3.8,s:'이번엔 버튼(BTN)에서 66이에요.',o:O.face,ok:'call',y:'포지션이 있고 셋을 노리기 좋은 패라 콜해요.'}]},
  {t:'3벳을 받았을 때',i:'포지션이 있으면 콜을 넓게, 없으면 좁게.',s:[
-  {p:'BTN',h:'9s 9d',a:{UTG:'f',HJ:'f',CO:'f',BTN:'r2.5',SB:'f',BB:'r10'},pot:12.5,s:'버튼(BTN)에서 오픈했더니 BB가 10BB로 3벳했어요.',o:[['폴드','fold'],['콜','call'],['4벳','raise']],ok:'call',y:'포지션이 있고, BB의 3벳 레인지는 넓어요. 99는 콜하기 좋아요.'},
-  {p:'UTG',h:'Ah Jd',a:{UTG:'r2.5',HJ:'f',CO:'f',BTN:'r8'},pot:12,s:'UTG에서 오픈했더니 버튼(BTN)이 3벳했어요.',o:[['폴드','fold'],['콜','call'],['4벳','raise']],ok:'fold',y:'포지션도 없고, UTG 오픈에 대한 3벳은 강해요. AJo는 지배당하기 쉬워요.'}]},
+  {p:'BTN',h:'9s 9d',a:{UTG:'f',HJ:'f',CO:'f',BTN:'r2.3',SB:'f',BB:'r10'},pot:12.5,s:'버튼(BTN)에서 오픈했더니 BB가 10BB로 3벳했어요.',o:[['폴드','fold'],['콜','call'],['4벳','raise']],ok:'call',y:'포지션이 있고, BB의 3벳 레인지는 넓어요. 99는 콜하기 좋아요.'},
+  {p:'UTG',h:'Ah Jd',a:{UTG:'r2.3',HJ:'f',CO:'f',BTN:'r8'},pot:12,s:'UTG에서 오픈했더니 버튼(BTN)이 3벳했어요.',o:[['폴드','fold'],['콜','call'],['4벳','raise']],ok:'fold',y:'포지션도 없고, UTG 오픈에 대한 3벳은 강해요. AJo는 지배당하기 쉬워요.'}]},
  {t:'4벳',i:'KK 이상, AK로 밸류 4벳. 크기는 3벳의 약 2.2~2.5배.',s:[
-  {p:'CO',h:'Kd Kc',a:{UTG:'f',HJ:'f',CO:'r2.5',BTN:'r7.5'},pot:11.5,s:'CO에서 열었더니 버튼(BTN)이 7.5BB로 3벳했어요.',o:[['폴드','fold'],['콜','call'],['4벳 18BB','raise']],ok:'raise',y:'KK는 4벳으로 팟을 키워요. 3벳의 약 2.4배인 18BB 정도예요.'}]},
+  {p:'CO',h:'Kd Kc',a:{UTG:'f',HJ:'f',CO:'r2.3',BTN:'r7'},pot:10.8,s:'CO에서 열었더니 버튼(BTN)이 7BB로 3벳했어요.',o:[['폴드','fold'],['콜','call'],['4벳 18BB','raise']],ok:'raise',y:'KK는 4벳으로 팟을 키워요. 3벳의 약 2.4배인 18BB 정도예요.'}]},
  {t:'5벳 올인',i:'4벳을 받으면 콜, 올인, 폴드뿐이에요.',s:[
   {p:'BTN',h:'As Ad',a:{UTG:'f',HJ:'f',CO:'f',BTN:'r22',SB:'f',BB:'r100'},pot:123,s:'3벳 팟에서 내가 4벳했더니 BB가 올인했어요.',o:[['폴드','fold'],['콜','call']],ok:'call',y:'AA는 프리플랍 최강이에요. 당연히 콜이에요.'},
   {p:'CO',h:'Jh Jc',a:{UTG:'f',HJ:'f',CO:'r25',BTN:'f',SB:'f',BB:'r100'},pot:126.5,s:'아주 신중한 상대예요. 내 4벳에 올인했어요.',o:[['폴드','fold'],['콜','call']],ok:'fold',y:'신중한 상대의 5벳은 QQ 이상, AK가 대부분이에요. JJ는 버려요.',v:{BB:'Qs Qd'}}]},
@@ -723,7 +723,7 @@ const COURSES=[
   {p:'BB',h:'As Qd',bd:'Ac 8d 4s',pot:21,st:90,a:{BTN:'x'},s:'내 3벳에 버튼(BTN)이 콜했어요. 팟 21BB, 남은 스택 90BB예요.',o:O.cb,ok:['small','big'],y:'탑페어 좋은 키커에 내 레인지가 유리한 보드예요. 베팅해요.'},
   {p:'BB',h:'As Qd',bd:'Ac 8d 4s',pot:42,a:{BTN:'r90'},s:'베팅했더니 상대가 올인했어요.',o:[['폴드','fold'],['콜','call']],ok:'call',y:'SPR이 약 4라 탑페어 좋은 키커로 스택을 걸 만해요. 3벳 팟에서는 이 결정이 쉬워요.'}]},
  {t:'스퀴즈',i:'오픈 + 콜 뒤에 크게 3벳하는 게 스퀴즈예요.',s:[
-  {p:'BB',h:'Ah Qh',a:{UTG:'f',HJ:'f',CO:'r2.5',BTN:'c2.5',SB:'f'},pot:6.5,s:'CO가 열고 버튼(BTN)이 콜했어요.',q:'어떻게 할까요?',o:[['콜','call'],['3벳 7.5BB','small'],['스퀴즈 13BB','big']],ok:'big',y:'일반 3벳 10BB에 콜러 몫 2.5BB를 더해요. 크게 해야 둘이 싸게 따라오지 못해요.'}]}]},
+  {p:'BB',h:'Ah Qh',a:{UTG:'f',HJ:'f',CO:'r2.3',BTN:'c2.3',SB:'f'},pot:6.1,s:'CO가 열고 버튼(BTN)이 콜했어요.',q:'어떻게 할까요?',o:[['콜','call'],['3벳 7BB','small'],['스퀴즈 12BB','big']],ok:'big',y:'일반 3벳 약 9~10BB에 콜러 몫 2.3BB 정도를 더해요. 크게 해야 둘이 싸게 따라오지 못해요.'}]}]},
 {nm:'블러프',sub:'언제, 무엇으로, 얼마나',ls:[
  {t:'블러프가 필요한 이유',i:'블러프가 있어야 밸류벳이 돈을 벌어요.',s:[
   {p:'BTN',h:'Ac Kc',bd:'Kd 8h 4s 2c 7d',pot:15,a:{BB:'x'},s:'당신은 지금까지 강한 패로만 베팅해 왔어요. 상대도 그걸 눈치챘어요.',q:'이제 탑페어로 베팅하면 상대는?',o:[['콜을 많이 해 준다','a'],['거의 다 폴드한다','b']],ok:'b',y:'베팅이 늘 강한 패라는 걸 알면 상대는 다 버려요. 블러프를 섞어야 콜이 나와요.'}]},
