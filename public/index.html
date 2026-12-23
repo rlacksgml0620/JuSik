@@ -66,6 +66,7 @@ main{max-width:1240px;margin:auto;padding:20px max(3vw,16px) 40px}
   <div class="row"><label>테이블 인원<select id="lnn"><option value="2">2명 (1대1)</option><option value="3">3명</option><option value="4">4명</option><option value="5">5명</option><option value="6" selected>6명</option></select></label>
   <label>AI 성향<select id="lsty"><option value="mix" selected>섞어서</option><option value="tight">신중하게</option><option value="loose">공격적으로</option></select></label>
   <div class="row" style="align-self:end"><button class="pri" data-m="learn">학습 시작</button><button class="hot" data-m="game">AI 대전 시작</button></div></div></form>
+ <div class="panel hist" id="ghist"></div>
  <p class="note" id="gstat">테이블을 열면 나오는 코드를 친구에게 알려 주세요. 카드는 본인만 풀 수 있게 암호화돼서 서버도 볼 수 없어요. 오랫동안 아무도 없으면 서버가 잠들어서, 처음 접속할 때 30초쯤 걸릴 수 있어요.</p>
 </div>
 <style>
@@ -142,7 +143,8 @@ main{max-width:1240px;margin:auto;padding:20px max(3vw,16px) 40px}
 .quiz{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px}.qq{font-size:17px;font-weight:700}.qo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.qo button{text-align:left;font-weight:500;padding:12px 14px}.qo .right{background:#173a2d;border-color:var(--go);color:var(--ink)}.qo .wrong{background:#3a1712;border-color:var(--acc)}.qo .mute{opacity:.5}.qo button:disabled{opacity:1;cursor:default}.qo .mute:disabled{opacity:.5}
 .qe{padding:10px 14px;font-size:15px;line-height:1.65}.qe.y{background:#173a2d}.qe.n{background:#2a1512}.qe.y b{color:var(--go)}.qe.n b{color:#ffb3a3}
 .anav{display:flex;justify-content:space-between;gap:8px}.anav button{min-height:48px}
-.lnk{background:none;border:0;color:var(--go);padding:0 8px 0 0;min-height:0;font-size:14px;text-decoration:underline}.lhead{display:grid;gap:6px}.lhead h1{font-size:clamp(24px,3.2vw,32px)}.lhead p{color:#c3ccc8;font-size:15px}
+.lnk{background:none;border:0;color:var(--go);padding:0 8px 0 0;min-height:0;font-size:14px;text-decoration:underline}.hist{display:grid;gap:10px}.hgl,.hhl{display:grid;gap:6px}.hgl button{display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:left;gap:2px 10px;padding:10px 12px}.hgl .nt{grid-row:1/3;grid-column:2;align-self:center}.nt{font:700 17px 'Barlow Condensed',sans-serif}.up{color:var(--go)}.dn{color:var(--acc)}.hhl button{display:grid;grid-template-columns:44px 40px auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 10px;text-align:left}.hhl .hn{color:var(--dim,#8a948f);font-size:13px}.hhl .pos{font-weight:700;font-size:13px}.cs{display:flex;gap:3px;flex-wrap:wrap}.cs .c{width:28px;height:39px;font-size:12px}.cs.sm .c{width:22px;height:31px;font-size:10px}.hdh{display:flex;flex-wrap:wrap;gap:18px;align-items:end}.hdh .cs .c{width:38px;height:53px;font-size:15px}.hst{border-top:1px solid var(--line);padding-top:8px}.hst h4{display:flex;gap:8px;align-items:center;font-size:15px;margin-bottom:6px}.hst ol{list-style:none;display:grid;gap:4px;padding:0;margin:0}.hst li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:4px 8px;background:rgba(255,255,255,.03)}.hst li.me{background:rgba(212,175,55,.12)}.hst b.fold{color:#8a948f}.hst b.raise{color:var(--gold)}.hist .crumb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.hist .crumb button{min-height:36px;padding:4px 12px;white-space:nowrap}.hist .crumb .row{margin-left:auto}@media(max-width:520px){.hhl button{grid-template-columns:30px 36px auto minmax(0,1fr)}.hhl .bd{grid-column:1/-1;grid-row:2}.hhl .nt{grid-column:4;grid-row:1;justify-self:end}}
+.lhead{display:grid;gap:6px}.lhead h1{font-size:clamp(24px,3.2vw,32px)}.lhead p{color:#c3ccc8;font-size:15px}
 .lplay{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}.ltw{max-width:none;width:100%}
 .coachp{background:var(--pan);border:1px solid var(--line);border-top:3px solid var(--gold);padding:18px;display:grid;gap:12px}.sit2{font-size:16px;line-height:1.7}.coachp .qq{font-size:18px;font-weight:700}
 .lacts{display:grid;gap:8px}.lacts button{min-height:52px;font-size:16px;text-align:left;padding:10px 16px}.lacts .right{background:#173a2d;border-color:var(--go)}.lacts .wrong{background:#3a1712;border-color:var(--acc)}.lacts button:disabled{opacity:1;cursor:default}.lacts .mute:disabled{opacity:.45}
@@ -296,7 +298,7 @@ const elig=i=>{const s=H.seats[i];return!!(s&&s.st>0&&!s.away&&!s.lv)};
 const lg=t=>{H.log.push(t);if(H.log.length>14)H.log.shift()};
 function newH(cfg){return{cfg,seats:Array(6).fill(null),btn:-1,hn:0,ph:'wait',board:[],inH:Array(6).fill(false),bet:z(),con:z(),fold:z(),acted:z(),cur:-1,lr:0,bb:0,show:{},res:null,log:[],dl:0,sbS:-1,bbS:-1,street:0,deck:[],holes:{}}}
 function put(i,x){x=Math.max(0,Math.min(x,H.seats[i].st));H.seats[i].st-=x;H.bet[i]+=x;H.con[i]+=x}
-function deal(){clearTimeout(AT);clearTimeout(NT);NT=0;
+function deal(){H.hx=[];clearTimeout(AT);clearTimeout(NT);NT=0;
  if(H.learn)H.seats.forEach(x=>{if(x&&x.bot&&x.st===0){x.st=H.cfg.start;x.rb++}});if(I6.filter(elig).length<2){H.ph='wait';H.cur=-1;pub();return}
  if(H.cfg.up&&H.hn&&H.hn%H.cfg.up===0&&H.cfg.lv<BL.length-1){H.cfg.lv++;lg(`블라인드 ${BL[H.cfg.lv].join('/')}로 상승`)}
  const[sb,bb]=BL[H.cfg.lv];H.hn++;H.btn=nxt(H.btn,elig);H.deck=shuf();H.inH=I6.map(elig);H.holes={};
@@ -314,7 +316,7 @@ function doAct(i,t,to){if(H.ph!=='play'||i!==H.cur)return;const s=H.seats[i],m=m
  else if(t==='call'||(t==='raise'&&H.bet[i]+s.st<=m)){put(i,tc);lg(`${s.n} 콜 ${fmt(H.bet[i])}${s.st?'':' (올인)'}`)}
  else if(t==='raise'){const cap=H.bet[i]+s.st,min=Math.min(m+H.lr,cap);to=Math.max(min,Math.min(cap,Math.floor(+to||0)));const size=to-m;put(i,to-H.bet[i]);if(size>=H.lr){H.lr=size;H.acted=z()}H.rz=(H.rz||0)+1;if(!H.board.length)H.ag=i;lg(`${s.n} ${m?'레이즈':'베팅'} ${fmt(to)}${s.st?'':' (올인)'}`)}
  else return;
- {const g=s.ag||(s.ag={n:0,a:0});if(H.board.length){g.n++;if(t==='raise')g.a++}}H.la={s:i,t:t==='call'&&tc<=0?'check':t,a:t==='raise'?H.bet[i]:tc,pot:pb,n:H.rz||0};H.acted[i]=1;after(i)}
+ {const g=s.ag||(s.ag={n:0,a:0});if(H.board.length){g.n++;if(t==='raise')g.a++}}H.la={s:i,t:t==='call'&&tc<=0?'check':t,a:t==='raise'?H.bet[i]:tc,pot:pb,n:H.rz||0,h:H.hn,k:H.board.length};(H.hx||=[]).push({k:H.la.k,s:i,t:H.la.t,a:H.la.a,p:pb});H.acted[i]=1;after(i)}
 function after(i){if(I6.filter(live).length===1)return winAlone();H.cur=nxt(i,needs);if(H.cur<0)endSt();else turn()}
 function endSt(){clearTimeout(AT);H.cur=-1;H.rz=0;H.la=null;H.bet=z();H.acted=z();H.lr=H.bb;
  if(H.street===3)return showdown();
@@ -443,7 +445,7 @@ function coachBox(P){const i=mySeat(),cards=T.cards[P.hn];if(i<0||!cards)return'
  return`<div class="coach"><b class="ch">${STN[SI(P.bd.length)]} 해설</b><ul>${r?`<li>${esc(r)}</li>`:''}<li>${live?`내 패: ${inf?inf.name+(inf.draw?' + '+inf.draw:''):HN(cards)+` (상위 약 ${Math.max(1,Math.round(pct[key(...cards)]))}%)`}`:'이번 핸드는 폴드했어요. 다른 사람들이 어떻게 하는지 지켜보세요.'}</li>${P.bd.length&&txText(texture(P.bd))?`<li>보드: ${txText(texture(P.bd))}</li>`:''}</ul></div>`}
 
 const peerPk=p=>T?.r.peers().find(x=>x.peer===p)?.presence?.pk;
-function pubState(){const[sb,bb]=BL[H.cfg.lv];return{code:H.cfg.code,host:H.cfg.host,sb,bb,up:H.cfg.up,t:H.cfg.t,start:H.cfg.start,hn:H.hn,ph:H.ph,btn:H.btn,sbs:H.sbS,bbs:H.bbS,bd:H.board,cur:H.cur,dl:Math.max(0,H.dl-Date.now()),lr:H.lr,pot:sum(H.con)-sum(H.bet),rz:H.rz||0,ag:H.ag??-1,la:H.la||null,nt:H.learn&&H.ph==='show'?H.notes:[],km:H.ph==='show'?H.km:null,s:H.seats.map((s,i)=>s&&{g:s.ag&&s.ag.n>=4?Math.round(100*s.ag.a/s.ag.n):null,n:s.n,c:s.st,b:H.bet[i],f:H.fold[i]?1:0,i:H.inH[i]?1:0,a:s.away?1:0,p:s.p,id:s.id}),sh:H.show,r:H.res,lg:H.log.slice(-7),e:{}}}
+function pubState(){const[sb,bb]=BL[H.cfg.lv];return{code:H.cfg.code,host:H.cfg.host,sb,bb,up:H.cfg.up,t:H.cfg.t,start:H.cfg.start,hn:H.hn,ph:H.ph,btn:H.btn,sbs:H.sbS,bbs:H.bbS,bd:H.board,cur:H.cur,dl:Math.max(0,H.dl-Date.now()),lr:H.lr,pot:sum(H.con)-sum(H.bet),rz:H.rz||0,ag:H.ag??-1,la:H.la||null,nt:H.learn&&H.ph==='show'?H.notes:[],km:H.ph==='show'?H.km:null,ax:H.ph==='show'?H.hx||[]:null,s:H.seats.map((s,i)=>s&&{g:s.ag&&s.ag.n>=4?Math.round(100*s.ag.a/s.ag.n):null,n:s.n,c:s.st,b:H.bet[i],f:H.fold[i]?1:0,i:H.inH[i]?1:0,a:s.away?1:0,p:s.p,id:s.id}),sh:H.show,r:H.res,lg:H.log.slice(-7),e:{}}}
 function pub(){saveH();if(PT)return;PT=setTimeout(()=>{PT=0;send()},40)}
 async function send(){if(!H||!T)return;const P=pubState();P.sq=H.sq=(H.sq||0)+1;
  for(const k in H.holes){const i=+k,s=H.seats[i];if(!s||!H.inH[i])continue;const pk=s.p===ME.peer?ME.pk:peerPk(s.p);if(!pk)continue;const key=H.hn+':'+i+':'+pk;if(!EC.has(key)){if(EC.size>80)EC.clear();EC.set(key,await enc(pk,H.holes[i],H.hn))}P.e[i]=EC.get(key)}
@@ -456,9 +458,42 @@ const emitT=(t,d)=>T?.r.emit(t,d).catch(e=>{if(e?.code==='not_permitted')flash('
 const flash=t=>{const f=$('gfeed');f.textContent=t;clearTimeout(flash.t);flash.t=setTimeout(()=>f.textContent='',5000)};
 const mySeat=()=>T?.P?T.P.s.findIndex(s=>s&&s.p===ME.peer):-1;
 const genCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b%31]).join('');
+// ================= 최근 게임 기록 =================
+const HG={v:'list',g:0,h:0};
+function recState(P){if(!T||!P||P.ph==='closed')return;const g=T.rec||(T.rec={id:Date.now().toString(36),at:Date.now(),mode:T.learn?(T.coach?'학습 모드':'AI 대전'):'멀티 '+T.code,hands:[]}),me=mySeat();let h=T.rh;
+ if(!h||h.hn!==P.hn){if(h)finHand(h);T.rh=h=null;if(P.ph!=='play')return;h=T.rh={hn:P.hn,bb:P.bb,sb:P.sb,btn:P.btn,inH:P.s.map(s=>s&&s.i?1:0),nm:P.s.map(s=>s?s.n:null),st0:P.s.map(s=>s?s.c+s.b:0),me,acts:[],lk:''}}
+ if(h.me<0&&me>=0)h.me=me;const mc=T.cards[P.hn];if(mc)h.mc=[...mc];
+ if(P.la&&P.la.h===P.hn){const j=JSON.stringify(P.la);if(j!==h.lk){h.lk=j;h.acts.push({k:P.la.k,s:P.la.s,t:P.la.t,a:P.la.a,p:P.la.pot})}}
+ h.bd=[...P.bd];if(P.ph==='show'){if(P.ax&&P.ax.length)h.acts=P.ax;h.r=P.r||[];h.sh=P.sh||{};h.c=P.s.map(s=>s?s.c:0)}}
+function finHand(h){const g=T&&T.rec;if(!g||!h||!h.r||h.me<0||!h.inH[h.me])return;delete h.lk;h.net=h.c[h.me]-h.st0[h.me];g.hands.push(h);if(g.hands.length>300)g.hands.shift();saveGame()}
+function saveGame(){const g=T&&T.rec;if(!g||!g.hands.length)return;g.end=Date.now();let L=LS.get('hr:games',[]);L=L.filter(x=>x.id!==g.id);L.unshift(g);while(L.length>10)L.pop();
+ for(;;){try{localStorage.setItem('hr:games',JSON.stringify(L));break}catch{if(L.length<=1)break;L.pop()}}}
+function recFlush(){if(!T)return;if(T.rh){finHand(T.rh);T.rh=null}saveGame()}
+addEventListener('pagehide',()=>{try{recFlush()}catch{}});
+const sgn=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n)),cls=n=>n>0?'up':n<0?'dn':'';
+const STN2=['프리플랍','플랍','턴','리버'],SI2=k=>k===0?0:k===3?1:k===4?2:3;
+const PSET=new Set(['BTN','SB','BB','UTG','HJ','CO']),who2=(h,i)=>{const p=posOf(h.inH,h.btn,i),n=h.nm[i]||'';return i===h.me?`${p} 나`:PSET.has(n)?p:`${p} ${esc(n)}`};
+function handActs(h){const out=[[],[],[],[]],bet=[0,0,0,0],lv=[h.bb,0,0,0];for(const x of h.acts){const st=SI2(x.k),who=who2(h,x.s),me=x.s===h.me;let w;
+ if(x.t==='fold')w='폴드';else if(x.t==='check')w='체크';else if(x.t==='call')w=`콜 ${fmt(Math.max(lv[st],x.a))}`;else{w=(st===0||bet[st]?'레이즈 ':'베팅 ')+fmt(x.a);bet[st]=1;lv[st]=Math.max(lv[st],x.a)}
+ out[st].push(`<li class="${me?'me':''}"><span>${who}</span><b class="${x.t}">${w}</b></li>`)}return out}
+function histHtml(){const L=LS.get('hr:games',[]);
+ if(HG.v==='list'){if(!L.length)return'<p class="dim">아직 저장된 게임이 없어요. 게임을 하고 나가면 여기에 남아요.</p>';
+  return`<div class="hgl">${L.map((g,i)=>{const n=g.hands.reduce((a,h)=>a+h.net,0),d=new Date(g.at);return`<button data-hg="${i}"><b>${esc(g.mode)}</b><span class="dim">${d.getMonth()+1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${g.hands.length}핸드</span><span class="nt ${cls(n)}">${sgn(n)}</span></button>`}).join('')}</div><button class="lnk" id="hgclr">기록 모두 지우기</button>`}
+ const g=L[HG.g];if(!g){HG.v='list';return histHtml()}
+ if(HG.v==='game'){const n=g.hands.reduce((a,h)=>a+h.net,0),w=g.hands.filter(h=>h.net>0).length;return`<div class="crumb"><button id="hgb">← 최근 게임</button></div><p><b>${esc(g.mode)}</b> · ${g.hands.length}핸드 · 이긴 핸드 ${w} · 합계 <b class="${cls(n)}">${sgn(n)}</b></p><div class="hhl">${g.hands.map((h,i)=>`<button data-hh="${i}"><span class="hn">#${h.hn}</span><span class="pos">${posOf(h.inH,h.btn,h.me)}</span><span class="cs">${(h.mc||[null,null]).map(c=>card(c)).join('')}</span><span class="cs bd">${h.bd.length?h.bd.map(c=>card(c)).join(''):'<span class="dim">프리플랍에 끝남</span>'}</span><span class="nt ${cls(h.net)}">${sgn(h.net)}</span></button>`).join('')}</div>`}
+ const h=g.hands[HG.h],A=handActs(h),bdAt=[0,3,4,5],shown=Object.entries(h.sh||{}).filter(([s])=>+s!==h.me);
+ return`<div class="crumb"><button id="hgb">← 핸드 목록</button><span class="dim">#${h.hn} · 블라인드 ${fmt(h.sb)}/${fmt(h.bb)}</span><span class="row" style="gap:6px"><button id="hgp" ${HG.h?'':'disabled'}>이전</button><button id="hgn" ${HG.h<g.hands.length-1?'':'disabled'}>다음</button></span></div>
+ <div class="hdh"><div><small class="dim">내 패 · ${posOf(h.inH,h.btn,h.me)}</small><div class="cs">${(h.mc||[null,null]).map(c=>card(c)).join('')}</div></div><div><small class="dim">보드</small><div class="cs">${[0,1,2,3,4].map(k=>card(h.bd[k])).join('')}</div></div><div><small class="dim">결과</small><br><b class="nt ${cls(h.net)}">${sgn(h.net)}</b></div></div>
+ ${A.map((a,st)=>a.length?`<section class="hst"><h4>${STN2[st]}${st?` <span class="cs sm">${h.bd.slice(st===1?0:bdAt[st]-1,bdAt[st]).map(c=>card(c)).join('')}</span>`:''}</h4><ol>${a.join('')}</ol></section>`:'').join('')}
+ ${shown.length||h.r.length?`<section class="hst"><h4>쇼다운 · 결과</h4><ol>${shown.map(([s,c])=>`<li><span>${who2(h,+s)}</span><span class="cs sm">${c.map(x=>card(x)).join('')}</span></li>`).join('')}${h.r.map(r=>`<li class="${r.s===h.me?'me':''}"><span>${who2(h,r.s)}</span><b class="up">+${fmt(r.a)}${r.h?' · '+esc(r.h):''}</b></li>`).join('')}</ol></section>`:''}`}
+function hist(){const el=$('ghist');if(!el)return;el.innerHTML=`<h2>최근 게임</h2>${histHtml()}`;const on=(i,f)=>{const e=$(i);if(e)e.onclick=f};
+ el.querySelectorAll('[data-hg]').forEach(b=>b.onclick=()=>{HG.g=+b.dataset.hg;HG.v='game';hist()});
+ el.querySelectorAll('[data-hh]').forEach(b=>b.onclick=()=>{HG.h=+b.dataset.hh;HG.v='hand';hist();el.scrollIntoView({block:'start'})});
+ on('hgb',()=>{HG.v=HG.v==='hand'?'game':'list';hist()});on('hgp',()=>{HG.h--;hist()});on('hgn',()=>{HG.h++;hist()});
+ on('hgclr',()=>{if(confirm('저장된 게임 기록을 모두 지울까요?')){LS.set('hr:games',[]);hist()}})}
 function apply(P,peer,by,local){if(!T||!P||P.code!==T.code)return;
  if(!local){if(T.host)return;if(T.hp&&peer!==T.hp&&!(T.hby&&by===T.hby))return;if(T.P&&peer===T.hp&&P.sq!=null&&T.P.sq!=null&&P.sq<=T.P.sq)return;T.hp=peer;T.hby=by}
- T.P=P;T.got=Date.now();T.lost=false;
+ T.P=P;T.got=Date.now();T.lost=false;try{recState(P)}catch(e){console.warn(e)}
  if(P.hn!==T.lastHn){T.lastHn=P.hn;T.rev=[];T.adv=null;T.pre=null;T.rz=null;T.sent=null}
  if(mySeat()<0&&ME.by){const k=P.s.findIndex(s=>s&&s.id===ME.by);if(k>=0&&Date.now()-(T.rc||0)>3000){T.rc=Date.now();emitT('sit',{s:k,n:nick()||P.s[k].n})}}
  decode();render();preAct();if(P.ph==='show'&&P.km&&P.km.length&&T.kmHn!==P.hn){T.kmHn=P.hn;const k=P.km[0];setTimeout(()=>kimchiFx(k.s,P.s[k.s]?.n||'',`꼴박 성공 · 플랍 승률 ${k.e}%`),400)}}
@@ -475,7 +510,7 @@ async function enter(code,host){if(!RM){flash('멀티플레이에 연결할 수 
  try{if(RM.standalone)sessionStorage.setItem('hr:at',JSON.stringify({code,host}))}catch{}
  $('lobby').hidden=true;$('tv').hidden=false;render();scrollTo(0,0)}
 function alert2(t){$('gres').innerHTML=`<p class="note" style="margin-top:12px">${esc(t)}</p>`}
-async function leave(){if(!T)return;const t=T;try{sessionStorage.removeItem('hr:at')}catch{}if(t.learn){clearTimeout(AT);clearTimeout(NT);NT=0;[ME.peer,ME.by]=t.old;T=null;H=null;$('tv').classList.remove('learn');$('tv').hidden=true;$('lobby').hidden=false;lobby();return}if(mySeat()>=0)emitT('stand',{});clearTimeout(t.wait);
+async function leave(){if(!T)return;try{recFlush()}catch{}const t=T;try{sessionStorage.removeItem('hr:at')}catch{}if(t.learn){clearTimeout(AT);clearTimeout(NT);NT=0;[ME.peer,ME.by]=t.old;T=null;H=null;$('tv').classList.remove('learn');$('tv').hidden=true;$('lobby').hidden=false;lobby();return}if(mySeat()>=0)emitT('stand',{});clearTimeout(t.wait);
  if(t.host){clearInterval(HB);clearTimeout(AT);clearTimeout(NT);NT=0;if(H){if(H.ph==='play'){H.seats.forEach((s,i)=>{if(s)s.st+=H.con[i]});Object.assign(H,{ph:'wait',inH:Array(6).fill(false),con:z(),bet:z(),board:[],cur:-1,show:{},res:null})}H.seats.forEach(s=>{if(s)s.away=true});saveH();await t.r.emit('st',{...pubState(),ph:'closed'}).catch(()=>{})}RM.presence({tb:null}).catch(()=>{})}
  await new Promise(r=>setTimeout(r,150));t.un.forEach(f=>{try{f()}catch{}});await t.r.leave().catch(()=>{});T=null;H=null;$('tv').hidden=true;$('lobby').hidden=false;lobby()}
 // 좌석 배치: 내 자리가 늘 아래 가운데
@@ -535,7 +570,7 @@ function bubs(){if(!T||!T.P)return;const my=mySeat(),rot=my>=0?my:0,now=Date.now
 $('gemo').onclick=e=>{const b=e.target.closest('[data-e]');if(!b||!T)return;if(Date.now()-T.emoAt<1800){flash('이모트는 잠깐 쉬었다가 보낼 수 있어요.');return}T.emoAt=Date.now();emitT('emo',{e:+b.dataset.e})};
 // ================= 로비 =================
 function autoBack(){let a=null;try{a=JSON.parse(sessionStorage.getItem('hr:at'))}catch{}if(!a||!a.code||T)return;if(a.host){const v=LS.get('hr:tables',{})[a.code];if(!v)return;H=v.H;Object.assign(H,{ph:'wait',cur:-1,inH:Array(6).fill(false),bet:z(),con:z(),show:{},res:null,board:[]});H.seats.forEach(s=>{if(s){s.away=true;s.dc=true;s.to=0}});enter(a.code,true)}else enter(a.code,false)}
-function lobby(){const own=LS.get('hr:tables',{}),mine=Object.entries(own).filter(([,v])=>Date.now()-v.at<864e5).sort((a,b)=>b[1].at-a[1].at).slice(0,3);
+function lobby(){hist();const own=LS.get('hr:tables',{}),mine=Object.entries(own).filter(([,v])=>Date.now()-v.at<864e5).sort((a,b)=>b[1].at-a[1].at).slice(0,3);
  const open=RM?RM.peers().filter(p=>p.presence?.tb&&!(p.isMe&&p.sameTab)):[];
  $('gopen').innerHTML=!RM?'<p class="dim">이 화면에서는 멀티플레이 연결을 쓸 수 없어요. 저장된 페이지에서 열어 주세요.</p>':open.length?open.map(p=>{const t=p.presence.tb;return`<button data-j="${esc(t.c)}"><b>${esc(t.c)}</b><span>${esc(t.n)}의 테이블 · ${esc(t.p)}/6명</span><span class="dim">${esc(t.b)}</span></button>`}).join(''):'<p class="dim">지금 열린 테이블이 없어요. 직접 열거나 코드로 들어가세요.</p>';
  $('gres').innerHTML=mine.length?`<h3 style="font-size:16px;margin-top:14px">내가 열었던 테이블</h3><div class="row" style="margin-top:6px">${mine.map(([c,v])=>`<button data-r="${esc(c)}">${esc(c)} 이어서 열기 · ${v.H.hn}핸드</button>`).join('')}</div>`:'';
