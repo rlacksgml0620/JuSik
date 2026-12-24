@@ -84,7 +84,7 @@ main{max-width:1240px;margin:auto;padding:20px max(3vw,16px) 40px}
 .bet{position:absolute;transform:translate(-50%,-50%);display:flex;gap:5px;align-items:center;font:700 16px "Barlow Condensed",sans-serif;z-index:1;background:#0008;padding:1px 8px 1px 4px}.bet:before{content:"";width:11px;height:11px;background:var(--gold);transform:rotate(45deg);box-shadow:inset 0 0 0 2px #0a0e0d,0 0 0 1px var(--gold)}
 .mid{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:8px;width:66%;text-align:center}
 .mid .bd{display:flex;gap:5px}.mid .bd .c{--w:clamp(34px,5.2vw,58px)}.pot{font:700 20px "Barlow Condensed",sans-serif;background:#0007;padding:2px 12px}.pot small{font:500 13px "Noto Sans KR";color:#c3ccc8;margin-right:6px}
-.msg{font-size:14px;color:#dfe6e2;background:#0009;padding:4px 10px}.msg b{color:var(--gold)}
+.msg{font-size:14px;color:#dfe6e2;background:#0009;padding:4px 10px}.msg b{color:var(--gold)}.msg.res{font-size:17px;padding:8px 16px;border:1px solid var(--gold);background:#000c;display:grid;gap:3px;text-align:center}.msg small,.msg.res small{font-size:12px;color:#c3ccc8;display:block}.msg #gstart{min-height:40px;padding:6px 22px;font-size:16px}.msg.nh{position:absolute;top:-34px;left:50%;transform:translateX(-50%);white-space:nowrap;font:800 18px 'Barlow Condensed','Noto Sans KR',sans-serif;color:#06140e;background:var(--go);padding:4px 14px;animation:nhf 1.8s forwards}@keyframes nhf{0%{opacity:0;transform:translate(-50%,6px)}12%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}.pl .tg.act{color:var(--gold);font-weight:700}.pl .tg.ai{color:#fff;background:var(--acc);font-weight:800;padding:0 5px;justify-self:start;width:max-content}
 .bub{position:absolute;transform:translate(-50%,-100%);z-index:5;pointer-events:none;animation:pop .25s ease-out}.bub svg{display:block;width:150px;height:auto;filter:drop-shadow(0 4px 8px #000a)}
 @keyframes pop{from{transform:translate(-50%,-80%) scale(.6);opacity:0}}
 .gbar{position:sticky;bottom:0;z-index:6;background:#0a0e0df2;border-top:1px solid var(--line);padding:12px 2px;margin-top:6px;display:grid;gap:10px}
@@ -298,7 +298,7 @@ const elig=i=>{const s=H.seats[i];return!!(s&&s.st>0&&!s.away&&!s.lv)};
 const lg=t=>{H.log.push(t);if(H.log.length>14)H.log.shift()};
 function newH(cfg){return{cfg,seats:Array(6).fill(null),btn:-1,hn:0,ph:'wait',board:[],inH:Array(6).fill(false),bet:z(),con:z(),fold:z(),acted:z(),cur:-1,lr:0,bb:0,show:{},res:null,log:[],dl:0,sbS:-1,bbS:-1,street:0,deck:[],holes:{}}}
 function put(i,x){x=Math.max(0,Math.min(x,H.seats[i].st));H.seats[i].st-=x;H.bet[i]+=x;H.con[i]+=x}
-function deal(){H.hx=[];clearTimeout(AT);clearTimeout(NT);NT=0;
+function deal(){H.hx=[];H.lact=Array(6).fill('');clearTimeout(AT);clearTimeout(NT);NT=0;
  if(H.learn)H.seats.forEach(x=>{if(x&&x.bot&&x.st===0){x.st=H.cfg.start;x.rb++}});if(I6.filter(elig).length<2){H.ph='wait';H.cur=-1;pub();return}
  if(H.cfg.up&&H.hn&&H.hn%H.cfg.up===0&&H.cfg.lv<BL.length-1){H.cfg.lv++;lg(`블라인드 ${BL[H.cfg.lv].join('/')}로 상승`)}
  const[sb,bb]=BL[H.cfg.lv];H.hn++;H.btn=nxt(H.btn,elig);H.deck=shuf();H.inH=I6.map(elig);H.holes={};
@@ -316,9 +316,9 @@ function doAct(i,t,to){if(H.ph!=='play'||i!==H.cur)return;const s=H.seats[i],m=m
  else if(t==='call'||(t==='raise'&&H.bet[i]+s.st<=m)){put(i,tc);lg(`${s.n} 콜 ${fmt(H.bet[i])}${s.st?'':' (올인)'}`)}
  else if(t==='raise'){const cap=H.bet[i]+s.st,min=Math.min(m+H.lr,cap);to=Math.max(min,Math.min(cap,Math.floor(+to||0)));const size=to-m;put(i,to-H.bet[i]);if(size>=H.lr){H.lr=size;H.acted=z()}H.rz=(H.rz||0)+1;if(!H.board.length)H.ag=i;lg(`${s.n} ${m?'레이즈':'베팅'} ${fmt(to)}${s.st?'':' (올인)'}`)}
  else return;
- {const g=s.ag||(s.ag={n:0,a:0});if(H.board.length){g.n++;if(t==='raise')g.a++}}H.la={s:i,t:t==='call'&&tc<=0?'check':t,a:t==='raise'?H.bet[i]:tc,pot:pb,n:H.rz||0,h:H.hn,k:H.board.length};(H.hx||=[]).push({k:H.la.k,s:i,t:H.la.t,a:H.la.a,p:pb});H.acted[i]=1;after(i)}
+ {const g=s.ag||(s.ag={n:0,a:0});if(H.board.length){g.n++;if(t==='raise')g.a++}}H.la={s:i,t:t==='call'&&tc<=0?'check':t,a:t==='raise'?H.bet[i]:tc,pot:pb,n:H.rz||0,h:H.hn,k:H.board.length};(H.hx||=[]).push({k:H.la.k,s:i,t:H.la.t,a:H.la.a,p:pb});(H.lact||=Array(6).fill(''))[i]=H.la.t==='fold'?'폴드':s.st===0?'올인 '+fmt(H.bet[i]):H.la.t==='check'?'체크':H.la.t==='call'?'콜 '+fmt(H.bet[i]):(m>0||!H.board.length?'레이즈 ':'베팅 ')+fmt(H.bet[i]);H.acted[i]=1;after(i)}
 function after(i){if(I6.filter(live).length===1)return winAlone();H.cur=nxt(i,needs);if(H.cur<0)endSt();else turn()}
-function endSt(){clearTimeout(AT);H.cur=-1;H.rz=0;H.la=null;H.bet=z();H.acted=z();H.lr=H.bb;
+function endSt(){clearTimeout(AT);H.cur=-1;H.rz=0;H.la=null;H.lact=(H.lact||Array(6).fill('')).map(x=>x==='폴드'||x.startsWith('올인')?x:'');H.bet=z();H.acted=z();H.lr=H.bb;
  if(H.street===3)return showdown();
  H.street++;H.board.push(...H.deck.splice(-(H.street===1?3:1)));if(H.street===1)H.fe=flopEq();
  if(I6.filter(can).length<=1){pub();NT=setTimeout(()=>{NT=0;if(H&&H.ph==='play')endSt()},1300);return}
@@ -333,9 +333,9 @@ function showdown(){const lv=I6.map(live),sc={},won=z();lv.forEach((v,i)=>{if(v)
 function winAlone(){const i=I6.find(live),won=z();won[i]=sum(H.con);settle(won,null)}
 function settle(won,sc){clearTimeout(AT);clearTimeout(NT);H.cur=-1;won.forEach((x,i)=>{if(x&&H.seats[i])H.seats[i].st+=x});
  H.res=won.map((x,i)=>x?{s:i,a:x,h:sc?nm(sc[i]):''}:null).filter(Boolean);H.res.forEach(r=>lg(`${H.seats[r.s]?.n} +${fmt(r.a)}${r.h?' · '+r.h:''}`));H.km=sc&&H.fe?H.res.filter(r=>H.fe[r.s]<.3&&H.inH[r.s]).map(r=>({s:r.s,e:Math.round(H.fe[r.s]*100)})):null;(H.km||[]).forEach(k=>lg(`${H.seats[k.s]?.n} 꼴박 성공 · 플랍 승률 ${k.e}%`));
- H.con=z();H.bet=z();H.ph='show';if(H.learn){H.res.forEach(x=>{if(H.seats[x.s]?.bot&&x.a>=H.bb*8&&Math.random()<.6&&T)T.bubs[x.s]={k:[0,4,2,9][rnd(4)],u:Date.now()+3200}});if(H.coach){pub();return}}pub();NT=setTimeout(()=>{NT=0;nextHand()},sc?7000:3200)}
+ H.con=z();H.bet=z();H.ph='show';if(H.learn){H.res.forEach(x=>{if(H.seats[x.s]?.bot&&x.a>=H.bb*8&&Math.random()<.6&&T)T.bubs[x.s]={k:[0,4,2,9][rnd(4)],u:Date.now()+3200}});if(H.coach){pub();return}}pub();NT=setTimeout(()=>{NT=0;nextHand()},sc?7000:3800)}
 function nextHand(){if(!H)return;H.seats=H.seats.map(s=>{if(s&&s.lv){(H.bank||={})[s.id]=s.st;return null}return s});Object.assign(H,{show:{},res:null,board:[],inH:Array(6).fill(false),ph:'wait'});deal()}
-function maybeStart(){if(H.ph!=='wait'||NT||I6.filter(elig).length<2)return;NT=setTimeout(()=>{NT=0;if(H&&H.ph==='wait')deal()},1500)}
+function maybeStart(){if(!H.learn&&!H.go)return;if(H.ph!=='wait'||NT||I6.filter(elig).length<2)return;NT=setTimeout(()=>{NT=0;if(H&&H.ph==='wait')deal()},1500)}
 function foldOut(i){if(H.ph!=='play'||!live(i))return;if(H.cur===i)return doAct(i,'fold');H.fold[i]=1;lg(`${H.seats[i].n} 폴드`);if(I6.filter(live).length===1)winAlone()}
 function hostMsg(t,m){if(!H)return;const by=m.by||m.peer,si=H.seats.findIndex(s=>s&&s.p===m.peer),d=m.data&&typeof m.data==='object'?m.data:{},s=H.seats[si];
  if(t==='req'){pub();return}
@@ -445,7 +445,7 @@ function coachBox(P){const i=mySeat(),cards=T.cards[P.hn];if(i<0||!cards)return'
  return`<div class="coach"><b class="ch">${STN[SI(P.bd.length)]} 해설</b><ul>${r?`<li>${esc(r)}</li>`:''}<li>${live?`내 패: ${inf?inf.name+(inf.draw?' + '+inf.draw:''):HN(cards)+` (상위 약 ${Math.max(1,Math.round(pct[key(...cards)]))}%)`}`:'이번 핸드는 폴드했어요. 다른 사람들이 어떻게 하는지 지켜보세요.'}</li>${P.bd.length&&txText(texture(P.bd))?`<li>보드: ${txText(texture(P.bd))}</li>`:''}</ul></div>`}
 
 const peerPk=p=>T?.r.peers().find(x=>x.peer===p)?.presence?.pk;
-function pubState(){const[sb,bb]=BL[H.cfg.lv];return{code:H.cfg.code,host:H.cfg.host,sb,bb,up:H.cfg.up,t:H.cfg.t,start:H.cfg.start,hn:H.hn,ph:H.ph,btn:H.btn,sbs:H.sbS,bbs:H.bbS,bd:H.board,cur:H.cur,dl:Math.max(0,H.dl-Date.now()),lr:H.lr,pot:sum(H.con)-sum(H.bet),rz:H.rz||0,ag:H.ag??-1,la:H.la||null,nt:H.learn&&H.ph==='show'?H.notes:[],km:H.ph==='show'?H.km:null,ax:H.ph==='show'?H.hx||[]:null,s:H.seats.map((s,i)=>s&&{g:s.ag&&s.ag.n>=4?Math.round(100*s.ag.a/s.ag.n):null,n:s.n,c:s.st,b:H.bet[i],f:H.fold[i]?1:0,i:H.inH[i]?1:0,a:s.away?1:0,p:s.p,id:s.id}),sh:H.show,r:H.res,lg:H.log.slice(-7),e:{}}}
+function pubState(){const[sb,bb]=BL[H.cfg.lv];return{code:H.cfg.code,host:H.cfg.host,sb,bb,up:H.cfg.up,t:H.cfg.t,start:H.cfg.start,hn:H.hn,ph:H.ph,btn:H.btn,sbs:H.sbS,bbs:H.bbS,bd:H.board,cur:H.cur,dl:Math.max(0,H.dl-Date.now()),lr:H.lr,pot:sum(H.con)-sum(H.bet),rz:H.rz||0,ag:H.ag??-1,la:H.la||null,nt:H.learn&&H.ph==='show'?H.notes:[],km:H.ph==='show'?H.km:null,ax:H.ph==='show'?H.hx||[]:null,go:H.go?1:0,s:H.seats.map((s,i)=>s&&{g:s.ag&&s.ag.n>=4?Math.round(100*s.ag.a/s.ag.n):null,n:s.n,c:s.st,b:H.bet[i],f:H.fold[i]?1:0,i:H.inH[i]?1:0,a:s.away?1:0,p:s.p,id:s.id,l:H.ph==='play'&&H.lact?H.lact[i]||'':''}),sh:H.show,r:H.res,lg:H.log.slice(-7),e:{}}}
 function pub(){saveH();if(PT)return;PT=setTimeout(()=>{PT=0;send()},40)}
 async function send(){if(!H||!T)return;const P=pubState();P.sq=H.sq=(H.sq||0)+1;
  for(const k in H.holes){const i=+k,s=H.seats[i];if(!s||!H.inH[i])continue;const pk=s.p===ME.peer?ME.pk:peerPk(s.p);if(!pk)continue;const key=H.hn+':'+i+':'+pk;if(!EC.has(key)){if(EC.size>80)EC.clear();EC.set(key,await enc(pk,H.holes[i],H.hn))}P.e[i]=EC.get(key)}
@@ -532,7 +532,7 @@ function hist(){const el=$('ghist');if(!el)return;el.innerHTML=`<h2>최근 게�
  on('hgclr',()=>{if(confirm('저장된 게임 기록을 모두 지울까요?')){LS.set('hr:games',[]);hist()}})}
 function apply(P,peer,by,local){if(!T||!P||P.code!==T.code)return;
  if(!local){if(T.host)return;if(T.hp&&peer!==T.hp&&!(T.hby&&by===T.hby))return;if(T.P&&peer===T.hp&&P.sq!=null&&T.P.sq!=null&&P.sq<=T.P.sq)return;T.hp=peer;T.hby=by}
- T.P=P;T.got=Date.now();T.lost=false;try{recState(P)}catch(e){console.warn(e)}
+ if(P.ph==='play'&&P.hn!==T.lhn){T.lhn=P.hn;T.nhf=Date.now();setTimeout(()=>{if(T&&T.P)render()},1850)}T.P=P;T.got=Date.now();T.lost=false;try{recState(P)}catch(e){console.warn(e)}
  if(P.hn!==T.lastHn){T.lastHn=P.hn;T.rev=[];T.adv=null;T.pre=null;T.rz=null;T.sent=null}
  if(mySeat()<0&&ME.by){const k=P.s.findIndex(s=>s&&s.id===ME.by);if(k>=0&&Date.now()-(T.rc||0)>3000){T.rc=Date.now();emitT('sit',{s:k,n:nick()||P.s[k].n})}}
  decode();render();preAct();if(P.ph==='show'&&P.km&&P.km.length&&T.kmHn!==P.hn){T.kmHn=P.hn;const k=P.km[0];setTimeout(()=>kimchiFx(k.s,P.s[k.s]?.n||'',`꼴박 성공 · 플랍 승률 ${k.e}%`),400)}}
@@ -561,12 +561,12 @@ function render(){if(!T)return;POS=$('gtw').clientWidth<640?POSM:POSD;const P=T.
  let h='';P.s.forEach((s,i)=>{const[x,y]=POS[(i-rot+6)%6];
   if(!s){h+=`<div class="seat" style="left:${x}%;top:${y}%">${my<0?`<button class="sit" data-s="${i}">앉기</button>`:'<div class="pl" style="opacity:.35;border-style:dashed"><span class="tg">빈자리</span></div>'}</div>`;return}
   const inH=s.i&&P.ph!=='wait',sh=P.sh?.[i],me=i===my,cs=sh?sh.map(c=>card(c)).join(''):me&&inH&&cards?cards.map(c=>card(c)).join(''):inH&&!s.f?back()+back():'';
-  const tg=P.r&&wins.has(i)?(()=>{const r=P.r.find(r=>r.s===i);return`+${fmt(r.a)}${r.h?' · '+r.h:''}`})():i===cur?'생각 중':s.a?'자리 비움':inH&&s.f?'폴드':inH&&s.c===0?'올인':sh&&P.bd.length===5?nm(ev([...sh,...P.bd])):i===P.sbs&&inH?'SB':i===P.bbs&&inH?'BB':'';
-  h+=`<div class="seat ${me?'me':''} ${i===cur?'on':''} ${inH&&s.f?'fold':''} ${wins.has(i)?'win':''} ${s.a?'away':''}" style="left:${x}%;top:${y}%"><div class="cards">${cs}</div><div class="pl">${i===P.btn&&P.ph!=='wait'?'<span class="dbtn">D</span>':''}<span class="nm">${esc(s.n)}</span><span class="ch">${fmt(s.c)}</span><span class="tg">${esc(tg)}</span>${i===cur?'<span class="tm"><i></i></span>':''}</div></div>`;
+  const tg=P.r&&wins.has(i)?(()=>{const r=P.r.find(r=>r.s===i);return`+${fmt(r.a)}${r.h?' · '+r.h:''}`})():i===cur?'생각 중':s.a?'자리 비움':inH&&s.f?'폴드':inH&&s.c===0?(s.l&&s.l.startsWith('올인')?s.l:'올인'):s.l?s.l:sh&&P.bd.length===5?nm(ev([...sh,...P.bd])):i===P.sbs&&inH?'SB':i===P.bbs&&inH?'BB':'';
+  h+=`<div class="seat ${me?'me':''} ${i===cur?'on':''} ${inH&&s.f?'fold':''} ${wins.has(i)?'win':''} ${s.a?'away':''}" style="left:${x}%;top:${y}%"><div class="cards">${cs}</div><div class="pl">${i===P.btn&&P.ph!=='wait'?'<span class="dbtn">D</span>':''}<span class="nm">${esc(s.n)}</span><span class="ch">${fmt(s.c)}</span><span class="tg ${tg.startsWith('올인')?'ai':s.l&&tg===s.l&&!s.f?'act':''}">${esc(tg)}</span>${i===cur?'<span class="tm"><i></i></span>':''}</div></div>`;
   if(s.b>0){const bx=x+(50-x)*.42,byy=y+(47-y)*.42;h+=`<div class="bet" style="left:${bx}%;top:${byy}%">${fmt(s.b)}</div>`}});
  $('gseats').innerHTML=h;
  const bets=P.s.reduce((a,s)=>a+(s?s.b:0),0),act=P.s.filter(s=>s&&!s.a&&s.c>0).length;
- $('gmid').innerHTML=P.ph==='closed'?'<p class="msg">테이블을 연 사람이 테이블을 닫았어요.</p>':`${P.ph==='play'||P.pot?`<div class="pot"><small>팟</small>${fmt(P.pot+bets)}</div>`:''}<div class="bd">${[0,1,2,3,4].map(k=>card(P.bd[k])).join('')}</div>${T.lost?'<p class="msg">테이블을 연 사람과 연결이 끊겼어요. 다시 접속하면 이어져요.</p>':P.ph==='show'&&P.r?`<p class="msg">${P.r.map(r=>`<b>${esc(P.s[r.s]?.n)}</b> +${fmt(r.a)}${r.h?' · '+r.h:''}`).join('<br>')}</p>`:P.ph==='wait'?`<p class="msg">${act<2?`플레이어를 기다리는 중 · 코드 <b>${T.code}</b>`:'곧 다음 핸드를 시작해요'}</p>`:''}`;
+ $('gmid').innerHTML=P.ph==='closed'?'<p class="msg">테이블을 연 사람이 테이블을 닫았어요.</p>':`${P.ph==='play'||P.pot?`<div class="pot"><small>팟</small>${fmt(P.pot+bets)}</div>`:''}<div class="bd">${[0,1,2,3,4].map(k=>card(P.bd[k])).join('')}</div>${T.lost?'<p class="msg">테이블을 연 사람과 연결이 끊겼어요. 다시 접속하면 이어져요.</p>':P.ph==='show'&&P.r?`<p class="msg res">${P.r.map(r=>`<span><b>${esc(P.s[r.s]?.n)}</b> 승리 +${fmt(r.a)}${r.h?' · '+r.h:''}</span>`).join('')}${P.r.length&&!P.r.some(r=>r.h)?'<small>다른 플레이어가 모두 폴드했어요 · 곧 다음 핸드</small>':'<small>곧 다음 핸드</small>'}</p>`:P.ph==='wait'?`<p class="msg">${act<2?`플레이어를 기다리는 중 · 코드 <b>${T.code}</b>`:!T.learn&&!P.go?(T.host?'<button class="pri" id="gstart">게임 시작</button><small>모두 앉으면 시작하세요</small>':'방장이 게임을 시작하기를 기다리는 중'):'곧 다음 핸드를 시작해요'}</p>`:''}${P.ph==='play'&&T.nhf&&Date.now()-T.nhf<1800?`<p class="msg nh" style="animation-delay:-${Date.now()-T.nhf}ms">새 핸드 #${P.hn}</p>`:''}`;$('gstart')&&($('gstart').onclick=()=>{if(!H)return;H.go=1;lg('방장이 게임을 시작했어요');maybeStart();pub()});
  bubs();actBar();$('glog').innerHTML=(P.lg||[]).map(l=>`<p>${esc(l)}</p>`).join('');tick();
  for(const b of $('gseats').querySelectorAll('[data-s]'))b.onclick=()=>{if(!nick()){leave();return}emitT('sit',{s:+b.dataset.s,n:nick()})}}
 function actBar(){const P=T.P,i=mySeat(),on=(id,f)=>{const e=$(id);if(e)e.onclick=f};let h='';
