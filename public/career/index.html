@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>649,740분의 1</title>
-<meta name="description" content="포커 플레이어 키우기 게임. 홀덤 입문자를 훈련시켜 제주 APT, 도쿄 JOPT, 마카오, 타이베이, EPT 유럽 투어를 거쳐 라스베이거스 WSOP 메인 이벤트 우승을 노린다. 주마다 공부·캐시게임·방송을 고르고, 대회에서는 실제 카드로 콜·폴드·블러프를 결정한다. 어두운 녹색 테이블과 금색 포인트의 육성 시뮬레이션.">
+<meta name="description" content="리메이크: 캐시 게임과 토너먼트를 실제 6인 테이블에서 직접 치는 버전. 포커 플레이어 키우기 게임. 홀덤 입문자를 훈련시켜 제주 APT, 도쿄 JOPT, 마카오, 타이베이, EPT 유럽 투어를 거쳐 라스베이거스 WSOP 메인 이벤트 우승을 노린다. 주마다 공부·캐시게임·방송을 고르고, 대회에서는 실제 카드로 콜·폴드·블러프를 결정한다. 어두운 녹색 테이블과 금색 포인트의 육성 시뮬레이션.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0a0e0d;--pan:#121817;--pan2:#18201e;--line:#26302e;--ink:#eef1ec;--dim:#93a19c;--felt:#0f5a43;--deep:#062b1f;--go:#3ddc97;--acc:#ff5a36;--gold:#ffd23f}
@@ -16,33 +16,48 @@ button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:3px
 </style></head><body>
 <style>
 .top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:12px max(4vw,16px);border-bottom:1px solid var(--line);background:#070a09;position:sticky;top:0;z-index:5}
-.homebtn{color:#93a19c;text-decoration:none;font-size:14px}.homebtn:hover{color:#eef1ec}.brand{font:800 24px/1 "Barlow Condensed",sans-serif;color:var(--gold)}#hud{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.who{display:grid;line-height:1.25}.who span,.hm span{font-size:13px;color:var(--dim)}.hm{display:grid;text-align:right;line-height:1.2}.hm b{font-size:22px;color:var(--go)}
+.brand{font:800 24px/1 "Barlow Condensed",sans-serif;color:var(--gold)}#hud{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.who{display:grid;line-height:1.25}.who span,.hm span{font-size:13px;color:var(--dim)}.hm{display:grid;text-align:right;line-height:1.2}.hm b{font-size:22px;color:var(--go)}
+.homebtn{color:#93a19c;text-decoration:none;font-size:14px}
 main{max-width:1240px;margin:auto;padding:20px max(3vw,16px) 50px}
-.start{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}.sv svg{width:100%;height:auto;background:radial-gradient(ellipse at 50% 45%,#16744f,var(--felt) 50%,var(--deep));clip-path:polygon(8% 0,92% 0,100% 20%,100% 80%,92% 100%,8% 100%,0 80%,0 20%)}
+.start{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}.sv svg{width:100%;height:auto;background:radial-gradient(ellipse at 50% 45%,#16744f,var(--felt) 50%,var(--deep));clip-path:polygon(8% 0,92% 0,100% 20%,100% 80%,92% 100%,8% 100%,0 80%,0 20%)}.ttl{font:800 clamp(34px,6vw,54px)/1 "Barlow Condensed","Noto Sans KR",sans-serif;color:var(--gold)}
 #nf label{display:grid;gap:4px;font-size:14px;color:var(--dim)}#nf input{color:var(--ink)}.lb{font-size:14px;color:var(--dim)}.bgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bg{display:grid!important;gap:2px!important;border:1px solid var(--line);padding:10px 12px;border-radius:3px;cursor:pointer;color:var(--ink)!important}.bg input{position:absolute;opacity:0;width:1px;min-height:0}.bg:has(input:checked){border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}.bg b{font-size:15px}.bg span{font-size:13px;color:#c3ccc8}.bg small{font-size:12px;color:var(--dim)}.big2{min-height:54px;font-size:17px}
 .home{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr);gap:18px;align-items:start}.home>section{display:grid;gap:14px}
-.route{display:flex;align-items:center;gap:0;background:linear-gradient(90deg,#0b241b,#0a0e0d);border:1px solid var(--line);padding:18px 14px}.route .st{display:grid;justify-items:center;gap:6px;font-size:12px;color:var(--dim);flex:none}.route .st i{width:16px;height:16px;transform:rotate(45deg);border:2px solid var(--c);background:var(--bg)}.route .st.on i{background:var(--c)}.route .st.on span{color:var(--ink)}.route .ln{flex:1;height:2px;background:repeating-linear-gradient(90deg,#3a4744 0 6px,#0000 6px 10px);margin:0 4px 18px}
-.sb{display:grid;grid-template-columns:4em 1fr 2.4em;gap:8px;align-items:center;font-size:14px}.sb u{height:8px;background:#1f2927;overflow:hidden}.sb u s{display:block;height:100%;background:var(--ink)}.sb b{text-align:right;font:700 17px "Barlow Condensed",sans-serif}
+.sb{display:grid;grid-template-columns:3.6em 1fr 2.2em auto;gap:8px;align-items:center;font-size:14px}.sb u,.xp u,.prog u{display:block;height:8px;background:#1f2927;overflow:hidden}.sb u s,.xp u s,.prog u s{display:block;height:100%}.sb b{text-align:right;font:700 18px "Barlow Condensed",sans-serif}.sk{display:grid;gap:2px}.sk small{font-size:12px}.plus{min-height:30px;width:34px;padding:0;background:var(--gold);color:#0a0e0d;border-color:var(--gold);font-size:18px;line-height:1}.pts{color:var(--gold);font-size:14px}
+details summary{cursor:pointer;color:var(--dim);font-size:14px}.ul{display:grid;gap:2px;font-size:13px;margin-top:8px}.ul span{color:var(--dim)}.ul span.on{color:var(--go)}.ul span.on:before{content:"✓ "}
 .acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.acts button{display:grid;gap:2px;text-align:left;font-weight:700;padding:10px}.acts button span{font-size:12px;font-weight:400;color:var(--dim)}
+.stk{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}.stk button{display:grid;gap:1px;text-align:left;padding:10px}.stk span{font-size:12px;font-weight:400;color:var(--dim)}.stk .lvd{color:var(--gold);letter-spacing:1px}
 .tc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;border-left:3px solid var(--c);padding:6px 0 6px 12px}.tc h3{margin:4px 0 2px}.cost{font-size:14px}.tag{display:inline-block;font-size:12px;font-weight:700;color:#0a0e0d;background:var(--c,var(--go));padding:1px 7px;border-radius:2px}
+.goal{border-left:3px solid var(--acc)}
 .up{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.up small{color:var(--dim)}.up button{min-height:38px;font-size:13px;padding:4px 10px}
+b.up,.res.up b,.kv b.up{color:var(--go)}b.dn,.res.dn b,.kv b.dn{color:var(--acc)}
 .log{display:grid;gap:4px;font-size:13px;color:#c3ccc8}.log span{color:var(--dim);margin-right:8px;font-family:"Barlow Condensed",sans-serif}
-.tour{display:grid;gap:14px;max-width:960px;margin:auto}.th{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;align-items:end}.th h2{font-size:clamp(22px,3vw,30px);margin-top:6px}
-.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center}.kv div{display:grid;font-size:13px;color:var(--dim)}.kv b{font-size:28px;color:var(--ink)}.kv.sm b{font-size:22px}
-.lad{display:flex;list-style:none;margin:0;padding:0;gap:3px}.lad li{flex:1;text-align:center;font-size:12px;padding:5px 2px;background:#141b19;color:var(--dim);clip-path:polygon(0 0,92% 0,100% 50%,92% 100%,0 100%,8% 50%)}.lad li.ok{background:#173a2d;color:var(--go)}.lad li.now{background:var(--gold);color:#0a0e0d;font-weight:700}
-.felt2{position:relative;display:grid;justify-items:center;gap:14px;padding:22px 12px;background:radial-gradient(ellipse at 50% 45%,#16744f,var(--felt) 50%,var(--deep));clip-path:polygon(6% 0,94% 0,100% 18%,100% 82%,94% 100%,6% 100%,0 82%,0 18%)}.felt2 .row{gap:4px;justify-content:center}.felt2 .lb2{font-size:13px;color:#dfe6e2;text-align:center;display:block}.vill .c{--w:40px}.bd{display:flex;gap:5px}.bd .c{--w:clamp(38px,7vw,60px)}.mine .c{--w:64px}
-.roy{position:absolute;inset:auto 0 42%;text-align:center;font:800 clamp(30px,6vw,56px)/1 "Barlow Condensed",sans-serif;color:var(--gold);text-shadow:0 3px 0 #000;animation:ry 1.4s ease-out}@keyframes ry{from{transform:scale(.4);opacity:0}}
-.sit .q{font-size:17px;font-weight:700}.hint{margin:0;padding:0;list-style:none;display:grid;gap:6px}.hint li{font-size:14px;color:#dfe6e2;border-left:2px solid var(--gold);padding-left:10px}.hint b{color:var(--gold);margin-right:8px;font-size:13px}
-.res{font-size:16px}.res.up b{color:var(--go)}.res.dn b{color:var(--acc)}.acts2{display:flex;gap:8px;flex-wrap:wrap}.acts2 button{flex:1 1 120px;min-height:54px;font-size:16px}
-.tlog{display:grid;gap:3px;font-size:13px;color:var(--dim)}
-.fin{text-align:center;justify-items:center}.fin h1{font:800 clamp(40px,8vw,72px)/1 "Barlow Condensed","Noto Sans KR",sans-serif;color:var(--gold)}.fin .big3{font-size:18px;font-weight:700}.fin.champ{background:radial-gradient(circle at 50% 0,#4a3a06,var(--pan) 60%);border-color:var(--gold)}.fin .kv{width:100%;max-width:560px}
-.dex h3{margin-top:12px}.dx{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:3px}.dx p{font-size:14px;color:#c3ccc8}
-#modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:20;padding:16px}.mb{background:var(--pan);border:1px solid var(--line);border-top:3px solid var(--gold);padding:22px;max-width:440px;width:100%;display:grid;gap:12px}.mb.royal{border-top-color:var(--gold);background:radial-gradient(circle at 50% 0,#4a3a06,var(--pan) 65%)}.mb.royal h2{font:800 34px "Barlow Condensed",sans-serif;color:var(--gold)}.mb .row{justify-content:flex-end}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#0a0e0d;padding:10px 16px;font-weight:700;z-index:30;max-width:92vw;text-align:center}
-@media(max-width:860px){.start,.home{grid-template-columns:minmax(0,1fr)}.acts{grid-template-columns:repeat(2,minmax(0,1fr))}.bgs{grid-template-columns:minmax(0,1fr)}.mine .c{--w:54px}.lad li{font-size:11px}}
+.tour{display:grid;gap:12px;max-width:980px;margin:auto}.th{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;align-items:end}.th h2{font-size:clamp(20px,3vw,28px);margin-top:6px}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center}.kv div{display:grid;font-size:13px;color:var(--dim)}.kv b{font-size:28px;color:var(--ink);font-family:"Barlow Condensed","Noto Sans KR",sans-serif}.kv.sm b{font-size:22px}.kv small{font-size:12px}
+.prog{display:grid;gap:4px}
+.tw{position:relative;aspect-ratio:16/9.2;max-width:900px;width:100%;margin:0 auto}.felt{position:absolute;inset:9% 5%;clip-path:polygon(11% 0,89% 0,100% 28%,100% 72%,89% 100%,11% 100%,0 72%,0 28%);background:radial-gradient(ellipse at 50% 45%,#16744f,var(--felt) 55%,var(--deep))}
+.seat{position:absolute;transform:translate(-50%,-50%);width:128px;display:grid;justify-items:center;z-index:2}
+.cards{display:flex;gap:2px;height:46px;align-items:flex-end;margin-bottom:-6px;z-index:1}.cards .c{--w:33px}.seat.me .cards{height:72px}.seat.me .cards .c{--w:50px}
+.pl{width:100%;background:#0b100fe8;border:1px solid var(--line);border-radius:3px;padding:5px 8px 6px;display:grid;position:relative;z-index:2}
+.pl .nm{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:20px}.pl .ch{font:700 18px/1.1 "Barlow Condensed",sans-serif}.pl .ch small{font-size:12px;color:var(--dim)}.pl .tg{font-size:12px;color:var(--dim);min-height:17px}.pl .tg.act{color:var(--gold);font-weight:700}.pl .tg.ai{color:#fff;background:var(--acc);font-weight:800;padding:0 5px;width:max-content}
+.ty{font-style:normal;font-size:11px;font-weight:700;color:#0a0e0d;background:var(--c);padding:0 5px;width:max-content;border-radius:2px}.ty.q{background:#2b3633;color:var(--dim)}
+.seat.on .pl{border-color:var(--go);box-shadow:0 0 0 1px var(--go)}.seat.fold{opacity:.42}.seat.win .pl{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.dbtn{position:absolute;right:6px;top:6px;width:18px;height:18px;background:var(--ink);color:#0a0e0d;font:800 12px/18px "Barlow Condensed",sans-serif;text-align:center;border-radius:2px}
+.bet{position:absolute;transform:translate(-50%,-50%);display:flex;gap:5px;align-items:center;font:700 16px "Barlow Condensed",sans-serif;z-index:1;background:#0008;padding:1px 8px 1px 4px}.bet:before{content:"";width:11px;height:11px;background:var(--gold);transform:rotate(45deg);box-shadow:inset 0 0 0 2px #0a0e0d,0 0 0 1px var(--gold)}
+.mid{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:8px;width:62%;text-align:center}.mid .bd{display:flex;gap:5px}.mid .bd .c{--w:clamp(34px,5.2vw,56px)}.pot{font:700 20px "Barlow Condensed",sans-serif;background:#0007;padding:2px 12px}.pot small{font:500 13px "Noto Sans KR";color:#c3ccc8;margin-right:6px}
+.mid .res{font-size:14px;background:#000c;border:1px solid var(--gold);padding:6px 12px;display:grid;gap:2px}.mid .res b{font:800 22px "Barlow Condensed",sans-serif}
+.panel.act{border-top:2px solid var(--go)}
+.acts2{display:flex;gap:6px;flex-wrap:wrap}.acts2 button{flex:1 1 110px;min-height:52px;font-size:15px}
+.hint{margin:0;padding:0;list-style:none;display:grid;gap:6px}.hint li{font-size:14px;color:#dfe6e2;border-left:2px solid var(--gold);padding-left:10px}.hint b{color:var(--gold);margin-right:8px;font-size:13px}
+.opts{justify-content:space-between}.chk{display:flex!important;gap:6px;align-items:center;font-size:14px;color:var(--dim)}.chk input{min-height:0;width:18px;height:18px;accent-color:var(--go)}.lnk{background:none;border:0;color:var(--dim);text-decoration:underline;min-height:0;padding:4px;font-weight:500}
+.tlog{display:grid;gap:2px;font-size:13px;color:var(--dim)}.big3{font-size:20px;font-weight:700}
+.fin{text-align:center;justify-items:center}.fin h1{font:800 clamp(40px,9vw,80px)/1 "Barlow Condensed","Noto Sans KR",sans-serif;color:var(--gold)}.fin.champ{background:radial-gradient(circle at 50% 0,#4a3a06,var(--pan) 60%);border-color:var(--gold);max-width:760px;margin:auto;padding:36px 22px}.fin .kv{width:100%;max-width:560px}.ending{font:800 28px "Barlow Condensed",sans-serif;letter-spacing:.3em;color:var(--dim)}
+#modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:20;padding:16px}.mb{background:var(--pan);border:1px solid var(--line);border-top:3px solid var(--gold);padding:22px;max-width:440px;width:100%;display:grid;gap:12px}.mb.royal{background:radial-gradient(circle at 50% 0,#4a3a06,var(--pan) 65%)}.mb.royal h2{font:800 34px "Barlow Condensed",sans-serif;color:var(--gold)}.mb .row{justify-content:flex-end}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#0a0e0d;padding:10px 16px;font-weight:700;z-index:30;max-width:90vw;font-size:14px}
+@media(max-width:900px){.top{position:static;padding:8px 14px}.top .brand{font-size:20px}#hud{gap:12px;font-size:13px}.hm b{font-size:18px}.home,.start{grid-template-columns:minmax(0,1fr)}.acts{grid-template-columns:repeat(2,minmax(0,1fr))}.tw{aspect-ratio:4/5}main{padding-top:12px}.seat{width:92px}.pl{padding:4px 6px 5px}.pl .ch{font-size:16px}.mid{width:84%;top:46%}.felt{inset:7% 3%}.seat.me .cards .c{--w:44px}.seat.me .cards{height:64px}.kv.sm b{font-size:18px}}
+@media(max-width:520px){.bgs{grid-template-columns:minmax(0,1fr)}.acts2 button{flex:1 1 30%;font-size:14px;min-height:48px;padding:6px}}
 </style>
-<header class="top"><div class="row" style="gap:16px"><a href="/" class="homebtn">← 홀덤 룸</a><div class="brand">649,740분의 1</div></div><div id="hud"></div></header>
-<main id="app"><p>불러오는 중…</p></main><div id="modal" hidden></div><div id="toast" hidden></div>
+<header class="top"><div class="row" style="gap:16px"><a href="/" class="homebtn">← 홀덤 룸</a><span class="brand">649,740분의 1</span></div><div id="hud"></div></header>
+<main id="app"></main><div id="toast" hidden></div>
 <script>
 const R='23456789TJQKA',SU='♠♥♦♣',CAT=['하이카드','원페어','투페어','트리플','스트레이트','플러시','풀하우스','포카드','스트레이트 플러시'];
 const cnt=new Uint8Array(13),sm=[0,0,0,0];
@@ -88,182 +103,298 @@ function equity(hero,board,n,rg,known,N=24000){const used=new Set([...hero,...bo
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const W=n=>{n=Math.round(n);const a=Math.abs(n),s=n<0?'-':'';if(a>=1e8){const e=Math.floor(a/1e8),m=Math.round(a%1e8/1e4);return s+e+'억'+(m?' '+m.toLocaleString('ko-KR')+'만':'')+'원'}if(a>=1e4)return s+Math.round(a/1e4).toLocaleString('ko-KR')+'만원';return s+a.toLocaleString('ko-KR')+'원'};
+const F=n=>{n=Math.round(n);const a=Math.abs(n);return a>=1e6?(n/1e6).toFixed(a>=1e7?1:2).replace(/\.?0+$/,'')+'M':a>=1e4?(n/1e3).toFixed(a>=1e5?0:1).replace(/\.0$/,'')+'K':n.toLocaleString('ko-KR')};
 const card=(c,x='')=>c==null?`<span class="c none ${x}"></span>`:`<span class="c s${c&3} ${x}"><b>${R[c>>2].replace('T','10')}</b><i>${SU[c&3]}</i></span>`,back='<span class="c back"></span>';
-const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ri=n=>Math.floor(Math.random()*n),pick=a=>a[ri(a.length)];
-// ================= 대회 데이터 (이름·장소·시기: 2026년 공개 일정 기준 / 일부 바이인·참가자 수: 게임용 어림값) =================
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ri=n=>Math.floor(Math.random()*n),pick=a=>a[ri(a.length)],rf=Math.random;
+const HN=h=>{const a=h[0]>>2,b=h[1]>>2,x=Math.max(a,b),y=Math.min(a,b),r=k=>R[k].replace('T','10');return x===y?r(x)+r(y):r(x)+r(y)+((h[0]&3)===(h[1]&3)?'s':'o')};
+const nice=v=>{const k=10**Math.floor(Math.log10(v)),m=v/k,L=[1,1.2,1.5,2,2.5,3,4,5,6,8,10];let b=1;for(const x of L)if(Math.abs(x-m)<Math.abs(b-m))b=x;return Math.round(b*k)};
+
+// ================= 데이터 =================
 const RG={kr:{nm:'한국',trip:20e4,c:'#3ddc97'},jp:{nm:'일본',trip:70e4,c:'#ff8fa3'},mo:{nm:'마카오',trip:90e4,c:'#ffd23f'},tw:{nm:'대만',trip:70e4,c:'#8fd3ff'},eu:{nm:'유럽',trip:300e4,c:'#b9a6ff'},us:{nm:'라스베이거스',trip:350e4,c:'#ff5a36'}};
 const TOURS=[
- {id:'kpc',nm:'K Poker Cup 제주 오프닝',rg:'kr',at:'제주 · LES A 카지노',m:[1,7],buy:90e4,f:600,lv:1,d:'제주 LES A 카지노에서 1월과 7~8월에 열리는 K Poker Cup 시리즈의 오프닝 이벤트. 첫 출전으로 딱 좋아요.'},
- {id:'aptnc',nm:'APT 제주 클래식 · 코리아 내셔널 컵',rg:'kr',at:'제주 · LES A 카지노',m:[1],buy:85e4,f:500,lv:1,d:'아시안 포커 투어(APT) 제주 클래식의 첫 이벤트. 바이인 85만원.'},
- {id:'aptjc',nm:'APT 제주 클래식 메인 이벤트',rg:'kr',at:'제주 · LES A 카지노',m:[2],buy:230e4,f:1718,lv:2,seat:'aptc',d:'2026년 1,718명이 참가해 국내 역대 최대 토너먼트가 됐어요. 상위 3명은 APT 챔피언십 메인 이벤트 시드를 받아요.'},
- {id:'aptj',nm:'APT 제주 메인 이벤트',rg:'kr',at:'제주 · LES A 카지노',m:[9,10],buy:270e4,f:1500,lv:2,seat:'aptc',d:'가을의 APT 제주. 메인 이벤트 바이인 270만원, 보장 상금 22억원 규모예요.'},
- {id:'jpf',nm:'제주 포커 페스티벌',rg:'kr',at:'제주 · LES A 카지노',m:[11],buy:50e4,f:350,lv:1,d:'10~11월 제주에서 열리는 페스티벌. 바이인은 게임용 어림값이에요.'},
- {id:'jopt2',nm:'JOPT 도쿄 #02',rg:'jp',at:'도쿄 · 벨살 다카다노바바',m:[7],buy:20e4,f:1200,lv:1,jp:1,d:'일본 오픈 포커 투어(JOPT). 일본은 포커를 마인드 스포츠로 운영해서 상금 대신 트로피와 해외 대회 패키지를 줘요.'},
- {id:'joptf',nm:'JOPT 후쿠오카 #01',rg:'jp',at:'후쿠오카 · 유나이티드 랩',m:[8],buy:20e4,f:700,lv:1,jp:1,d:'JOPT가 2026년 처음 연 후쿠오카 대회. 상위권은 해외 대회 패키지를 받아요.'},
- {id:'joptgf',nm:'JOPT 그랜드 파이널',rg:'jp',at:'도쿄 · 벨살 다카다노바바',m:[5],buy:30e4,f:2500,lv:2,jp:1,d:'JOPT 시즌의 마지막 무대. 우승하면 WSOP 메인 이벤트 패키지를 받아요(게임 설정).'},
- {id:'mgm',nm:'MGM 포커 클래식 메인 이벤트',rg:'mo',at:'마카오 · MGM 코타이',m:[6],buy:300e4,f:600,lv:2,d:'마카오 최대 포커 페스티벌. 바이인·참가자 수는 게임용 어림값이에요.'},
- {id:'aptc',nm:'APT 챔피언십 메인 이벤트',rg:'tw',at:'타이베이',m:[11],buy:700e4,f:1500,lv:3,d:'아시안 포커 투어의 시즌 피날레. 2026년 메인 이벤트 보장 상금은 500만 달러예요. 바이인은 게임용 어림값.'},
- {id:'eptpa',nm:'EPT 파리 메인 이벤트',rg:'eu',at:'파리 · 팔레 데 콩그레',m:[2],buy:780e4,f:1300,lv:3,d:'유러피언 포커 투어(EPT)의 시즌 개막전.'},
- {id:'wsope',nm:'WSOP 유럽 메인 이벤트',rg:'eu',at:'프라하',m:[4],buy:1500e4,f:600,lv:4,br:1,d:'WSOP의 유럽판. 우승하면 금빛 브레이슬릿을 받아요.'},
- {id:'eptmc',nm:'EPT 몬테카를로 메인 이벤트',rg:'eu',at:'모나코 · 몬테카를로',m:[5],buy:780e4,f:1000,lv:3,d:'2026년으로 21주년을 맞은 EPT의 상징 같은 무대.'},
- {id:'eptba',nm:'EPT 바르셀로나 메인 이벤트',rg:'eu',at:'바르셀로나',m:[8],buy:780e4,f:2000,lv:3,d:'2004년 EPT가 처음 시작된 도시.'},
- {id:'eptpr',nm:'EPT 프라하 오픈 메인',rg:'eu',at:'프라하',m:[12],buy:170e4,f:2500,lv:2,d:'시즌 마지막 EPT. €1,100 오픈 메인은 유럽 데뷔전으로 좋아요.'},
- {id:'colos',nm:'WSOP 콜로서스',rg:'us',at:'라스베이거스 · 호스슈 & 파리',m:[6],buy:70e4,f:15000,lv:2,br:1,d:'$500 바이인으로 수만 명이 몰리는 대형 이벤트. 브레이슬릿이 걸려 있어요.'},
- {id:'mini',nm:'WSOP 미니 메인 이벤트',rg:'us',at:'라스베이거스 · 호스슈 & 파리',m:[7],buy:140e4,f:12560,lv:3,br:1,d:'$1,000 바이인. 2026년 12,560명이 참가했어요.'},
- {id:'wsop',nm:'WSOP 메인 이벤트',rg:'us',at:'라스베이거스 · 호스슈 & 파리',m:[7],buy:1400e4,f:9500,lv:5,br:1,fin:1,d:'$10,000 바이인은 1972년부터 그대로예요. 포커 세계 챔피언을 가리는 최종 무대.'}];
+ {id:'kpc',nm:'K Poker Cup 제주 오프닝',rg:'kr',at:'제주 · LES A 카지노',m:[1,7],buy:90e4,f:600,lv:1,d:'제주 LES A 카지노의 K Poker Cup 시리즈 오프닝 이벤트. 첫 출전으로 딱 좋아요.'},
+ {id:'aptnc',nm:'APT 제주 클래식 · 코리아 내셔널 컵',rg:'kr',at:'제주 · LES A 카지노',m:[1],buy:85e4,f:500,lv:1,d:'아시안 포커 투어(APT) 제주 클래식의 첫 이벤트.'},
+ {id:'aptjc',nm:'APT 제주 클래식 메인 이벤트',rg:'kr',at:'제주 · LES A 카지노',m:[2],buy:230e4,f:1718,lv:2,d:'2026년 1,718명이 참가한 국내 역대 최대 토너먼트.'},
+ {id:'aptj',nm:'APT 제주 메인 이벤트',rg:'kr',at:'제주 · LES A 카지노',m:[9,10],buy:270e4,f:1500,lv:2,d:'가을의 APT 제주 메인 이벤트.'},
+ {id:'jpf',nm:'제주 포커 페스티벌',rg:'kr',at:'제주 · LES A 카지노',m:[4,11],buy:50e4,f:350,lv:1,d:'바이인이 낮은 페스티벌. 바이인은 게임용 어림값이에요.'},
+ {id:'jopt2',nm:'JOPT 도쿄',rg:'jp',at:'도쿄 · 벨살 다카다노바바',m:[3,7],buy:20e4,f:1200,lv:1,jp:1,d:'일본은 포커를 마인드 스포츠로 운영해서 상금 대신 트로피와 명성을 줘요.'},
+ {id:'joptgf',nm:'JOPT 그랜드 파이널',rg:'jp',at:'도쿄 · 벨살 다카다노바바',m:[5],buy:30e4,f:2500,lv:2,jp:1,prize:'wsop',d:'JOPT 시즌 마지막 무대. 우승하면 WSOP 메인 이벤트 시드를 받아요(게임 설정).'},
+ {id:'mgm',nm:'MGM 포커 클래식 메인 이벤트',rg:'mo',at:'마카오 · MGM 코타이',m:[6],buy:300e4,f:600,lv:3,d:'마카오 최대 포커 페스티벌. 바이인·참가자 수는 게임용 어림값이에요.'},
+ {id:'aptc',nm:'APT 챔피언십 메인 이벤트',rg:'tw',at:'타이베이',m:[11],buy:700e4,f:1500,lv:3,d:'아시안 포커 투어의 시즌 피날레. 바이인은 게임용 어림값.'},
+ {id:'eptpa',nm:'EPT 파리 메인 이벤트',rg:'eu',at:'파리 · 팔레 데 콩그레',m:[2],buy:780e4,f:1300,lv:4,d:'유러피언 포커 투어(EPT)의 시즌 개막전.'},
+ {id:'wsope',nm:'WSOP 유럽 메인 이벤트',rg:'eu',at:'프라하',m:[4],buy:1500e4,f:600,lv:4,br:1,d:'WSOP의 유럽판. 우승하면 브레이슬릿을 받아요.'},
+ {id:'eptmc',nm:'EPT 몬테카를로 메인 이벤트',rg:'eu',at:'모나코 · 몬테카를로',m:[5],buy:780e4,f:1000,lv:4,d:'EPT의 상징 같은 무대.'},
+ {id:'eptba',nm:'EPT 바르셀로나 메인 이벤트',rg:'eu',at:'바르셀로나',m:[8],buy:780e4,f:2000,lv:4,d:'2004년 EPT가 처음 시작된 도시.'},
+ {id:'eptpr',nm:'EPT 프라하 오픈 메인',rg:'eu',at:'프라하',m:[12],buy:170e4,f:2500,lv:3,d:'€1,100 오픈 메인. 유럽 데뷔전으로 좋아요.'},
+ {id:'colos',nm:'WSOP 콜로서스',rg:'us',at:'라스베이거스 · 호스슈 & 파리',m:[6],buy:70e4,f:15000,lv:3,br:1,d:'$500 바이인으로 수만 명이 몰리는 대형 이벤트. 브레이슬릿이 걸려 있어요.'},
+ {id:'mini',nm:'WSOP 미니 메인 이벤트',rg:'us',at:'라스베이거스 · 호스슈 & 파리',m:[7],buy:140e4,f:12560,lv:4,br:1,d:'$1,000 바이인 미니 메인.'},
+ {id:'wsop',nm:'WSOP 메인 이벤트',rg:'us',at:'라스베이거스 · 호스슈 & 파리',m:[7],buy:1400e4,f:9500,lv:5,br:1,fin:1,wk:2,d:'$10,000 바이인. 포커 세계 챔피언을 가리는 최종 무대. 상대 대부분이 프로이고, 우승하면 엔딩이에요.'}];
 const TB=Object.fromEntries(TOURS.map(t=>[t.id,t]));
-const BG=[{id:'stu',nm:'대학생 홀린이',d:'모든 능력이 고르게 낮지만 체력과 의욕이 넘쳐요.',st:{math:25,read:25,mental:30,aggr:25},money:300e4},
- {id:'mat',nm:'수학과 휴학생',d:'확률 계산은 자신 있지만 사람 읽기는 서툴러요.',st:{math:45,read:15,mental:25,aggr:20},money:250e4},
- {id:'gam',nm:'프로게이머 출신',d:'멘탈과 집중력이 강하고 승부욕이 있어요.',st:{math:20,read:25,mental:45,aggr:30},money:350e4},
- {id:'dea',nm:'카지노 딜러 출신',d:'수천 판을 지켜봐서 상대 읽기가 날카로워요.',st:{math:20,read:45,mental:25,aggr:20},money:300e4}];
+const STAKES=[
+ {id:'s1',nm:'1천/2천',at:'서울 홀덤펍',bb:2000,lv:1},
+ {id:'s2',nm:'5천/1만',at:'제주 카지노',bb:1e4,lv:2},
+ {id:'s3',nm:'2.5만/5만',at:'제주 카지노 VIP',bb:5e4,lv:3},
+ {id:'s4',nm:'10만/20만',at:'마카오 하이롤러룸',bb:2e5,lv:4},
+ {id:'s5',nm:'50만/100만',at:'라스베이거스 벨라지오',bb:1e6,lv:5}];
+const BG=[{id:'stu',nm:'대학생 홀린이',d:'모든 능력이 고르게 낮지만 의욕이 넘쳐요.',st:{math:15,read:15,mental:20,aggr:15},money:300e4},
+ {id:'mat',nm:'수학과 휴학생',d:'확률 계산은 자신 있지만 사람 읽기는 서툴러요.',st:{math:30,read:5,mental:15,aggr:10},money:250e4},
+ {id:'gam',nm:'프로게이머 출신',d:'멘탈이 강하고 승부욕이 있어요.',st:{math:10,read:12,mental:35,aggr:20},money:300e4},
+ {id:'dea',nm:'카지노 딜러 출신',d:'수천 판을 지켜봐서 상대 읽기가 날카로워요.',st:{math:10,read:32,mental:15,aggr:10},money:300e4}];
 const SN={math:'수학',read:'리딩',mental:'멘탈',aggr:'공격성'};
+const UNL={
+ math:[[20,'콜에 필요한 승률(팟 오즈) 표시'],[40,'내 패 승률 표시 (무작위 상대 기준)'],[60,'상대 레인지 기준 승률'],[80,'최선의 행동 추천']],
+ read:[[15,'물고기·공격형 상대 알아보기'],[35,'모든 상대 유형 알아보기'],[55,'베팅할 때 상대 텔 읽기'],[75,'상대 레인지 추정']],
+ aggr:[[0,'내 베팅에 상대가 더 자주 폴드 (능력치만큼)'],[25,'⅓·⅔ 팟 베팅 크기'],[45,'오버벳 (팟의 1.5배)'],[65,'리버 압박: 리버 베팅의 폴드율 크게 증가']],
+ mental:[[0,'틸트가 덜 쌓이고 체력이 덜 줄어요'],[40,'큰 팟을 잃어도 틸트 절반'],[70,'틸트 상태에서도 힌트가 흔들리지 않아요']]};
 const TITLES=[[0,'동네 고수'],[40,'제주 단골'],[120,'아시아 신성'],[300,'투어 프로'],[700,'월드 클래스'],[1500,'포커 스타']];
 const title=f=>TITLES.filter(t=>f>=t[0]).pop()[1];
-const MON=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+// 상대 유형
+const TY={
+ fish:{nm:'물고기',c:'#6fb7ff',open:42,call:50,tb:4,bl3:0,v:.62,sz:.5,bl:.06,rt:.88,ag:.35,cm:.06},
+ nit:{nm:'바위',c:'#9aa7a3',open:12,call:9,tb:3,bl3:0,v:.72,sz:.6,bl:.04,rt:.85,ag:.6,cm:-.06},
+ maniac:{nm:'공격형',c:'#ff6b57',open:46,call:30,tb:16,bl3:.25,v:.52,sz:.85,bl:.42,rt:.7,ag:.85,cm:.03},
+ reg:{nm:'레귤러',c:'#3ddc97',open:22,call:13,tb:6,bl3:.08,v:.6,sz:.66,bl:.22,rt:.82,ag:.6,cm:0},
+ pro:{nm:'프로',c:'#ffd23f',open:24,call:15,tb:8,bl3:.14,v:.58,sz:.7,bl:.28,rt:.8,ag:.65,cm:.02}};
+const TYK=['fish','nit','maniac','reg','pro'];
+const MIX={1:[45,20,15,20,0],2:[30,18,15,32,5],3:[16,14,14,40,16],4:[8,10,12,40,30],5:[16,10,8,36,30]};
+const NAMES={kr:['제주 사장님','김프로','대학생 민수','박사장','이실장','펍 고수','최대표','정회장','서울 직장인','부산 갈매기','윤실장','한대표'],jp:['Tanaka','Sato','Yamada','Kenji','Hiro','Yuki','Taro','Ren'],mo:['Chen','Wong','Lau','Jacky','Ming','Ho'],tw:['Lin','Chang','Wu','Tsai','Huang'],eu:['Pierre','Hans','Luca','Marco','Sven','Ivan','Jonas','Mateo'],us:['Mike','Tom','Jake','Ryan','Big Ben','Tex','Sam','Ace','Lucky Lou','Dusty','Vinnie','Cole']};
+const PROS=['Ace Hunter','Nordic Ice','The Professor','Silent K','Shark Lin','Mr. GTO','Viking','Cool Hand','Mad Hatter','Iron Mike'];
+
 // ================= 상태 =================
-let S=null;const KEY='p649-save-v1';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const skill=()=>(S.st.math+S.st.read+S.st.mental+S.st.aggr)/4;
-const tiltPen=()=>S.tilt>60?(S.tilt-60)/2:0;
-function newGame(name,bg){const b=BG.find(x=>x.id===bg);S={name,bg,st:{...b.st},money:b.money,fame:0,stam:100,tilt:0,y:2027,m:1,w:1,tix:{},log:[],hist:[],br:0,best:null,earn:0,cash:0,royal:0,spons:null,done:false,view:'home',tn:null,msg:null,seen:{}};
- addLog(`${name}의 포커 인생이 시작됐어요. 목표는 단 하나, WSOP 메인 이벤트 우승.`);save();draw()}
-const addLog=t=>{S.log.unshift({t,d:`${S.y}.${S.m}월 ${S.w}주`});S.log=S.log.slice(0,40)};
-function nextWeek(){S.w++;if(S.w>4){S.w=1;S.m++;if(S.m>12){yearEnd();S.m=1;S.y++}}S.stam=cl(S.stam+4,0,100);S.tilt=cl(S.tilt-3,0,100);randomEvent();save()}
-function yearEnd(){const h=S.hist.filter(x=>x.y===S.y);S.msg={k:'year',h:`${S.y}년 결산`,b:`<p>대회 ${h.length}번 출전, 상금 ${W(h.reduce((a,x)=>a+x.won,0))}, 최고 성적 ${h.length?Math.min(...h.map(x=>x.place)).toLocaleString()+'위':'없음'}. 지금 칭호는 <b>${title(S.fame)}</b>예요.</p>`};}
+let S=null,G=null,TMR=0;const KEY='p649-save-v2';
+const save=()=>{try{if(S){S.g=G;localStorage.setItem(KEY,JSON.stringify(S))}}catch{}};
+const addLog=t=>{S.log.unshift({t,d:`${S.y}.${S.m}월 ${S.w}주`});S.log=S.log.slice(0,50)};
+function newGame(name,bg){const b=BG.find(x=>x.id===bg);S={name,bg,st:{...b.st},money:b.money,fame:0,stam:100,tilt:0,y:2027,m:1,w:1,tix:{},log:[],hist:[],earn:0,cash:0,royal:0,hands:0,lvl:1,xp:0,pts:0,seen:{},view:'home',msg:null,best:null,done:false,auto:true,fast:false,weeks:0};
+ G=null;addLog(`${name}의 포커 인생이 시작됐어요. 목표는 단 하나, WSOP 메인 이벤트 우승.`);save();draw()}
+const xpNeed=l=>40+l*25;
+function addXP(n){if(!S)return;S.xp+=n;while(S.xp>=xpNeed(S.lvl)){S.xp-=xpNeed(S.lvl);S.lvl++;S.pts+=3;toast(`레벨 업! Lv.${S.lvl} · 능력치 포인트 +3`)}}
+function gain(k,v){const cur=S.st[k],g=cur>=80?Math.max(1,Math.round(v/3)):cur>=60?Math.max(1,Math.round(v*.6)):v;S.st[k]=cl(cur+g,0,100)}
+function nextWeek(n=1){for(let i=0;i<n;i++){S.weeks++;S.w++;if(S.w>4){S.w=1;S.m++;if(S.m>12){yearEnd();S.m=1;S.y++}}S.stam=cl(S.stam+6,0,100);S.tilt=cl(S.tilt-6,0,100)}if(!S.msg)randomEvent();save()}
+function yearEnd(){const h=S.hist.filter(x=>x.y===S.y);S.msg={h:`${S.y}년 결산`,b:`<p>대회 ${h.length}번 출전, 상금 ${W(h.reduce((a,x)=>a+x.won,0))}, 최고 성적 ${h.length?Math.min(...h.map(x=>x.place)).toLocaleString()+'위':'없음'}. 지금 칭호는 <b>${title(S.fame)}</b>예요.</p>`}}
+function randomEvent(){const x=rf();
+ if(x<.05){S.msg={h:'고수의 조언',b:'<p>캐시 게임에서 만난 프로가 한 수 가르쳐 줬어요. 모든 능력 +2.</p>'};for(const k in S.st)gain(k,2);return}
+ if(x<.08&&S.fame>20){const f=8+ri(15);S.fame+=f;S.msg={h:'클립이 퍼졌어요',b:`<p>과감한 블러프 장면이 숏폼으로 퍼졌어요. 명성 +${f}</p>`};return}
+ if(x<.1&&S.money>300e4){const c=50e4+ri(5)*10e4;S.money-=c;S.msg={h:'예상 못 한 지출',b:`<p>노트북이 고장 나서 ${W(c)}이 나갔어요.</p>`};return}}
 // ================= 주간 행동 =================
-const ACTS=[
- {id:'math',nm:'솔버 공부',d:'수학 +3~5',run(){gain('math',3+ri(3));S.stam-=10;return'솔버로 프리플랍 레인지를 외웠어요.'}},
- {id:'read',nm:'핸드 리뷰',d:'리딩 +3~5',run(){gain('read',3+ri(3));S.stam-=8;return'프로들의 핸드 영상을 보며 상대 읽는 법을 연구했어요.'}},
- {id:'mental',nm:'명상과 운동',d:'멘탈 +3, 틸트 회복',run(){gain('mental',3);S.stam=cl(S.stam+12,0,100);S.tilt=cl(S.tilt-25,0,100);return'몸과 마음을 정돈했어요.'}},
- {id:'aggr',nm:'블러프 연습',d:'공격성 +3~5',run(){gain('aggr',3+ri(3));S.stam-=8;return'친구들과 블러프만 하는 연습 게임을 했어요.'}},
- {id:'cash',nm:'캐시 게임',d:'돈 벌기 (실력에 따라)',run(){const ev=(skill()-35)*1.2e4-tiltPen()*1e4,r=Math.round((ev+ (Math.random()-.5)*60e4)/1e4)*1e4;S.money+=r;S.cash+=r;S.stam-=12;gain('read',1);if(r<-15e4)S.tilt=cl(S.tilt+12,0,100);if(Math.random()<1/250){S.royal++;S.fame+=30;S.msg={k:'royal',h:'649,740분의 1',b:'<p>캐시 게임에서 <b>로열 플러시</b>가 나왔어요! 소문이 퍼져 명성이 올랐어요.</p>'}}return r>=0?`캐시 게임에서 ${W(r)}을 땄어요.`:`캐시 게임에서 ${W(-r)}을 잃었어요.`}},
- {id:'stream',nm:'방송하기',d:'명성 +, 소소한 수입',run(){const f=3+Math.round(S.fame*.05)+ri(4);S.fame+=f;S.money+=10e4+S.fame*800;S.stam-=6;return`방송 시청자가 늘었어요. 명성 +${f}`}},
- {id:'rest',nm:'푹 쉬기',d:'체력·틸트 크게 회복',run(){S.stam=cl(S.stam+40,0,100);S.tilt=cl(S.tilt-35,0,100);return'푹 쉬었어요.'}},
- {id:'job',nm:'아르바이트',d:'돈 +60만원',run(){S.money+=60e4;S.stam-=12;return'아르바이트로 60만원을 벌었어요.'}}];
-function gain(k,v){const cur=S.st[k],g=cur>80?Math.max(1,Math.round(v/3)):cur>60?Math.round(v*.6)||1:v;S.st[k]=cl(cur+g,0,100)}
-function doAct(id){if(S.stam<8&&!['rest','mental'].includes(id)){toast('체력이 바닥났어요. 쉬어야 해요.');return}const a=ACTS.find(x=>x.id===id),t=a.run();S.stam=cl(S.stam,0,100);addLog(t);toast(t);nextWeek();draw()}
-// 위성: 다가올 대회의 시드를 바이인의 일부로 노려요
-function satellite(id){const t=TB[id],cost=Math.round(t.buy*.12/1e4)*1e4;if(S.money<cost){toast('위성 참가비가 부족해요.');return}S.money-=cost;S.stam-=8;const p=cl(.07+(skill()-30)*.0035-tiltPen()*.003,.04,.3);
- if(Math.random()<p){S.tix[id]=(S.tix[id]||0)+1;addLog(`${t.nm} 위성 통과! 시드를 땄어요.`);S.msg={k:'sat',h:'위성 통과',b:`<p>${W(cost)}로 <b>${esc(t.nm)}</b> 시드를 땄어요. 바이인 ${W(t.buy)}을 아꼈어요.</p>`}}else{addLog(`${t.nm} 위성에서 떨어졌어요. (-${W(cost)})`);toast(`위성 탈락. 통과 확률은 약 ${Math.round(p*100)}%였어요.`)}
+const TRAIN={math:['솔버 공부','프리플랍 레인지와 팟 오즈를 공부했어요.'],read:['핸드 리뷰','프로들의 핸드 영상으로 상대 읽는 법을 연구했어요.'],mental:['명상과 운동','몸과 마음을 정돈했어요.'],aggr:['블러프 연습','친구들과 블러프만 하는 연습 게임을 했어요.']};
+function train(k,coach){if(S.stam<10){toast('체력이 부족해요. 쉬어야 해요.');return}const fee=coach?coachFee():0;if(S.money<fee){toast('코칭비가 부족해요.');return}S.money-=fee;const v=coach?6+ri(3):2+ri(3);gain(k,v);S.stam-=coach?8:12;if(k==='mental')S.tilt=cl(S.tilt-25,0,100);addXP(coach?10:6);const t=(coach?'프로 코치에게 ':'')+TRAIN[k][1]+` ${SN[k]} 상승`;addLog(t);toast(t);nextWeek();draw()}
+const coachFee=()=>Math.round((30e4+S.lvl*5e4)/1e4)*1e4;
+function weekAct(id){if(id==='rest'){S.stam=cl(S.stam+45,0,100);S.tilt=cl(S.tilt-40,0,100);addLog('푹 쉬었어요.')}
+ else if(id==='job'){if(S.stam<10){toast('체력이 부족해요.');return}S.money+=60e4;S.stam-=12;addLog('아르바이트로 60만원을 벌었어요.')}
+ else if(id==='stream'){if(S.stam<10){toast('체력이 부족해요.');return}const f=3+Math.round(S.fame*.04)+ri(4);S.fame+=f;const m=10e4+S.fame*1500;S.money+=m;S.stam-=8;addLog(`방송으로 명성 +${f}, ${W(m)}을 벌었어요.`)}
  nextWeek();draw()}
-// ================= 무작위 사건 =================
-function randomEvent(){if(S.msg)return;const x=Math.random();
- if(S.fame>=60&&!S.spons&&x<.12){const pct=S.fame>=300?100:S.fame>=150?70:50;S.msg={k:'spons',h:'스폰서 제안',pct,b:`<p>포커 브랜드가 연락해 왔어요. 앞으로 대회 바이인의 <b>${pct}%</b>를 대신 내 주고, 그 대신 상금의 ${Math.round(pct*.6)}%를 가져가요.</p><p class="dim">돈이 부족할 때는 큰 도움이 되지만, 큰 상금을 따면 나눠야 해요.</p>`};return}
- if(x<.04){S.msg={k:'coach',h:'고수의 조언',b:'<p>캐시 게임에서 만난 프로가 한 수 가르쳐 줬어요. 모든 능력 +2.</p>'};for(const k in S.st)gain(k,2);return}
- if(x<.07&&S.fame>20){const f=8+ri(15);S.fame+=f;S.msg={k:'viral',h:'클립이 퍼졌어요',b:`<p>과감한 블러프 장면이 숏폼으로 퍼졌어요. 명성 +${f}</p>`};return}
- if(x<.09&&S.money>200e4){const c=50e4+ri(4)*10e4;S.money-=c;S.msg={k:'bad',h:'예상 못 한 지출',b:`<p>노트북이 고장 나서 ${W(c)}이 나갔어요. 뱅크롤 관리는 언제나 여유 있게.</p>`};return}}
-// ================= 토너먼트 =================
-const STG=[{nm:'Day 1',to:.45,h:2},{nm:'Day 2',to:.17,h:1},{nm:'버블',to:'paid',h:1},{nm:'인 더 머니',to:27,h:2},{nm:'파이널 테이블',to:2,h:2},{nm:'헤즈업',to:1,h:1}];
-const paidN=t=>Math.max(9,Math.round(t.f*.15));
-function payout(t,p){const paid=paidN(t);if(p>paid||t.jp)return 0;const pool=t.buy*t.f*.9,min=t.buy*1.5;let sw=0;for(let k=1;k<=paid;k++)sw+=k**-.95;return Math.round((min+(pool-min*paid)*p**-.95/sw)/1e4)*1e4}
-function canEnter(t){if(S.seen&&S.seen[S.y+':'+t.id])return{tix:false,trip:RG[t.rg].trip,cost:0,ok:false,once:true};const tix=S.tix[t.id]>0,trip=RG[t.rg].trip,sp=S.spons?S.spons.pct/100:0,cost=(tix?0:t.buy*(1-sp))+trip;return{tix,trip,cost,ok:S.money>=cost}}
-function enter(id){const t=TB[id],e=canEnter(t);if(!e.ok){toast('돈이 부족해요. 위성이나 캐시 게임으로 뱅크롤을 모으세요.');return}
- S.money-=e.cost;if(e.tix)S.tix[id]--;
- S.seen[S.y+':'+id]=1;S.tn={id,left:t.f,ss:t.f,si:0,hi:0,stack:50,hand:null,res:null,log:[`${t.nm} 출전! 참가자 ${t.f.toLocaleString()}명, 바이인 ${e.tix?'시드 사용':W(t.buy)}.`],staked:!e.tix&&S.spons?S.spons.pct:0,out:false,start:S.stam};
- S.view='tour';newHand();save();draw()}
-const stageEnd=(t,s)=>s.to==='paid'?paidN(t):s.to<1?Math.max(30,Math.round(t.f*s.to)):s.to;
-// 실제 카드로 만드는 승부처
-function rangeHand(top,used){for(let k=0;k<5000;k++){const a=ri(52),b=ri(52);if(a===b||used.has(a)||used.has(b))continue;if(pct[key(a,b)]<top)return[a,b]}return null}
-function freeCards(used){const d=[];for(let c=0;c<52;c++)if(!used.has(c))d.push(c);for(let i=d.length-1;i>0;i--){const j=ri(i+1);[d[i],d[j]]=[d[j],d[i]]}return d}
-function makeHand(){const tn=S.tn,stg=STG[tn.si],late=tn.si>=3,types=tn.stack<=15?['shove','shove','river']:['shove','river','bluff','value'],ty=pick(types),vTight=Math.random()<.5;
- for(let tries=0;tries<400;tries++){const used=new Set(),deck=freeCards(used);
-  if(ty==='shove'){const me=rangeHand(55,used);me.forEach(c=>used.add(c));const vr=vTight?12:40,v=rangeHand(vr,used);v.forEach(c=>used.add(c));const bd=freeCards(used).slice(0,5),amt=Math.max(8,Math.min(tn.stack,Math.round(15+Math.random()*30)));
-   return{ty,me,v,bd,vTight,amt,pot:2.5+amt,see:0,txt:`상대가 ${amt}BB 올인했어요. 앞에서 모두 폴드했고, 나는 ${pct[key(...me)]<20?'좋은':'애매한'} 패를 들고 있어요.`}}
-  const me=[deck[0],deck[1]],v=[deck[2],deck[3]],bd=deck.slice(4,9),ms=ev([...me,...bd]),vs=ev([...v,...bd]),mc=ms>>20,vc=vs>>20;
-  if(ty==='river'){if(mc<1||mc>2)continue;const vBluff=Math.random()<.3+(late?.05:0);if(vBluff&&!(vc===0))continue;if(!vBluff&&!(vs>ms))continue;const pot=Math.round(8+Math.random()*14),bet=Math.round(pot*(.7+Math.random()*.5));if(bet>tn.stack)continue;return{ty,me,v,bd,vBluff,pot,bet,see:5,txt:`리버에서 상대가 팟 ${pot}BB에 ${bet}BB를 베팅했어요. 내 패는 ${nm(ms)}예요.`}}
-  if(ty==='bluff'){if(mc!==0||vc!==1)continue;const pot=Math.round(8+Math.random()*12);return{ty,me,v,bd,pot,see:5,txt:`드로우가 모두 빗나갔어요. 상대가 리버에서 체크했고 팟은 ${pot}BB예요.`}}
-  if(ty==='value'){if(mc<2)continue;const cooler=vs>ms;if(cooler&&Math.random()<.7)continue;if(vc<1)continue;const pot=Math.round(8+Math.random()*12);return{ty,me,v,bd,pot,see:5,cooler,txt:`리버에서 ${nm(ms)}가 완성됐어요. 상대가 체크했고 팟은 ${pot}BB예요. 얼마나 걸까요?`}}}
- return makeHandFallback()}
-function makeHandFallback(){S.tn.si=S.tn.si;const used=new Set(),me=rangeHand(30,used);me.forEach(c=>used.add(c));const v=rangeHand(40,used);v.forEach(c=>used.add(c));return{ty:'shove',me,v,bd:freeCards(used).slice(0,5),vTight:false,amt:20,pot:22.5,see:0,txt:'상대가 20BB 올인했어요.'}}
-function newHand(){S.tn.hand=makeHand();S.tn.res=null}
-// 능력치가 주는 힌트
-function hints(h){const acc=cl(.55+S.st.read*.004-tiltPen()*.006,.5,.95),out=[];const tired=S.stam<25;
- const say=(truth,a,b)=>Math.random()<acc?(truth?a:b):(truth?b:a);
- if(h.ty==='shove'){out.push(['리딩',say(h.vTight,'이 상대는 지금까지 강한 패로만 들어왔어요. 타이트해 보여요.','이 상대는 아무 패로나 자주 올인했어요. 루즈해 보여요.')]);const need=h.amt/(h.pot+h.amt);if(S.st.math>=35)out.push(['수학',`필요 승률은 ${Math.round(need*100)}%예요.`]);if(S.st.math>=60){const e=equity(h.me,[],1,h.vTight?12:40,null,3000).eq;out.push(['수학',`상대가 ${h.vTight?'타이트':'루즈'}하다면 내 승률은 약 ${Math.round(e*100)}%예요.`])}}
- if(h.ty==='river'){out.push(['리딩',say(!h.vBluff,'상대가 칩을 내는 손이 떨려요. 진짜 패 같아요.','상대가 칩을 너무 자신 있게 던졌어요. 블러프 냄새가 나요.')]);if(S.st.math>=35)out.push(['수학',`필요 승률은 ${Math.round(h.bet/(h.pot+2*h.bet)*100)}%예요. 상대가 이만큼 자주 블러프하면 콜이 이득이에요.`])}
- if(h.ty==='bluff'){const fp=foldP(h);out.push(['공격성',S.st.aggr>=45?`이 보드에선 상대가 약 ${Math.round(fp*100)}% 확률로 폴드할 것 같아요.`:'상대가 폴드할지 감이 잘 안 와요.']);out.push(['리딩',say(true,'상대가 체크하면서 한숨을 쉬었어요. 애매한 패 같아요.','상대가 체크하면서 웃었어요. 함정일 수도 있어요.')])}
- if(h.ty==='value')out.push(['리딩',say(!h.cooler,'상대는 원페어 정도로 보여요. 크게 걸면 버릴 수도 있어요.','상대가 이상하게 차분해요. 더 강한 패일 수도 있어요.')]);
- if(tired)out.push(['체력','너무 지쳐서 집중이 잘 안 돼요. 리딩이 흐려져요.']);if(S.tilt>60)out.push(['틸트','머리가 뜨거워요. 판단이 흔들릴 수 있어요.']);
+
+// ================= 테이블 엔진 =================
+const POS6=['BTN','SB','BB','UTG','HJ','CO'];
+const potSum=()=>G.seats.reduce((a,s)=>a+(s?s.c:0),0)+G.dead;
+const inHand=i=>{const s=G.seats[i];return s&&!s.out&&!s.f&&s.h};
+const canAct=i=>inHand(i)&&!G.seats[i].ai;
+function nextSeat(i){for(let k=1;k<=6;k++){const j=(i+k)%6,s=G.seats[j];if(s&&!s.out&&s.st>0)return j}return i}
+function posOf(i){const L=[];let j=G.btn;for(let k=0;k<6;k++){const x=(G.btn+k)%6,s=G.seats[x];if(s&&!s.out&&s.h)L.push(x)}const n=L.length,k=L.indexOf(i);if(k<0)return'';if(n===2)return k===0?'BTN':'BB';const names=n===3?['BTN','SB','BB']:n===4?['BTN','SB','BB','CO']:n===5?['BTN','SB','BB','UTG','CO']:POS6;return names[k]}
+function shuffle(){const d=[...Array(52).keys()];for(let i=51;i>0;i--){const j=ri(i+1);[d[i],d[j]]=[d[j],d[i]]}return d}
+function mkSeat(nm,type,st){return{nm,type,st,h:null,f:0,b:0,c:0,ai:0,out:0,show:0,la:''}}
+function put(i,a){const s=G.seats[i];a=Math.min(a,s.st);s.st-=a;s.b+=a;s.c+=a;if(s.st===0)s.ai=1;return a}
+function startHand(){clearTimeout(TMR);if(G.mode==='tour')tourPre();if(G.over){save();draw();return}
+ const S6=G.seats;S6.forEach(s=>{if(s){Object.assign(s,{h:null,f:0,b:0,c:0,ai:0,show:0,la:''});if(s.st<=0&&!s.out)s.out=1}});
+ const live=S6.map((s,i)=>s&&!s.out?i:-1).filter(i=>i>=0);if(live.length<2){return}
+ G.hn++;G.bd=[];G.st=0;G.res=null;G.dead=0;G.nr=0;G.agg=-1;G.pfr=-1;G.lines=[];G.hero={vp:0,bet:0};G.eqc={};
+ G.btn=nextSeat(G.btn);const d=shuffle();G.deck=d;for(const i of live)S6[i].h=[d.pop(),d.pop()];
+ let sbi,bbi;if(live.length===2){sbi=G.btn;bbi=nextSeat(G.btn)}else{sbi=nextSeat(G.btn);bbi=nextSeat(sbi)}G.sbi=sbi;G.bbi=bbi;
+ put(sbi,G.sb);put(bbi,G.bb);if(G.ante){const a=Math.min(G.ante,S6[bbi].st);S6[bbi].st-=a;S6[bbi].c+=0;G.dead+=a;if(S6[bbi].st===0)S6[bbi].ai=1}
+ G.lv=G.bb;G.lr=G.bb;G.acted=[];G.cur=bbi;line(`핸드 #${G.hn} · ${S6[0].out?'':'내 패 '+HN(S6[0].h)}`);
+ G.cur=nextNeed(bbi);S.hands++;run()}
+function needs(i){const s=G.seats[i];return canAct(i)&&(s.b<G.lv||!G.acted.includes(i))}
+function nextNeed(from){for(let k=1;k<=6;k++){const j=(from+k)%6;if(needs(j))return j}return -1}
+const line=t=>{G.lines.push(t);if(G.lines.length>8)G.lines.shift()};
+function run(){clearTimeout(TMR);if(!G||G.res)return;
+ const ih=G.seats.map((s,i)=>i).filter(inHand);if(ih.length===1)return winAlone(ih[0]);
+ if(G.cur<0||!needs(G.cur)){G.cur=nextNeed(G.cur<0?G.btn:G.cur);if(G.cur<0)return endStreet()}
+ if(G.cur===0){if(autoFold())return;save();draw();return}
+ const fastNow=G.seats[0].f||G.seats[0].out||G.seats[0].ai||S.fast;
+ draw();TMR=setTimeout(()=>{if(!G||G.res)return;vAct(G.cur);G.cur=nextNeed(G.cur);run()},fastNow?(G.seats[0].f||G.seats[0].out?0:160):430)}
+function act(i,t,to){const s=G.seats[i],tc=G.lv-s.b,pot0=potSum();let txt;
+ if(t==='fold'){s.f=1;txt='폴드'}
+ else if(t==='call'||(t==='raise'&&(to??0)<=G.lv)){if(tc<=0)txt='체크';else{put(i,tc);txt=s.ai?`올인 ${F(s.b)}`:`콜 ${F(s.b)}`}}
+ else if(Math.min(s.b+s.st,Math.max(Math.round(to),G.lv+G.lr))<=G.lv){put(i,tc);txt=s.ai?`올인 ${F(s.b)}`:`콜 ${F(s.b)}`}
+ else{const max=s.b+s.st;to=Math.min(max,Math.max(Math.round(to),Math.min(max,G.lv+G.lr)));const add=to-G.lv;put(i,to-s.b);if(add>=G.lr){G.lr=add;G.acted=[]}G.lv=Math.max(G.lv,to);G.nr++;G.agg=i;if(G.st===0)G.pfr=i;txt=s.ai?`올인 ${F(s.b)}`:(G.st>0&&G.nr===1?'베팅 ':'레이즈 ')+F(s.b)}
+ G.acted.push(i);s.la=txt;line(`${i===0?'나':s.nm} ${txt}`);
+ if(i===0){if(t!=='fold'&&(G.st>0||tc>0||t==='raise'))G.hero.vp=1;if(t==='raise'&&G.st>0)G.hero.bet=1;
+  if(G.st>0&&tc>0){G.hs.faced++;if(t==='fold')G.hs.ftb++}}}
+function endStreet(){G.seats.forEach(s=>{if(s){s.b=0;if(!s.f&&!s.ai)s.la=''}});G.lv=0;G.lr=G.bb;G.acted=[];G.nr=0;G.agg=-1;G.eqc={};
+ const ca=G.seats.map((s,i)=>i).filter(canAct),ih=G.seats.map((s,i)=>i).filter(inHand);
+ if(G.st===3||ca.length<=1){while(G.bd.length<5)G.bd.push(G.deck.pop());if(ih.length>1)G.seats.forEach((s,i)=>{if(inHand(i))s.show=1});return showdown()}
+ G.st++;if(G.st===1)G.bd.push(G.deck.pop(),G.deck.pop(),G.deck.pop());else G.bd.push(G.deck.pop());line(['','플랍','턴','리버'][G.st]+' '+G.bd.map(c=>R[c>>2].replace('T','10')+SU[c&3]).join(' '));
+ G.cur=nextNeed(G.btn);run()}
+function winAlone(i){const p=potSum();G.seats[i].st+=p;G.res={w:[{i,a:p,h:''}],sd:0};finishHand()}
+function showdown(){const ih=G.seats.map((s,i)=>i).filter(inHand),sc={};ih.forEach(i=>sc[i]=ev([...G.seats[i].h,...G.bd]));
+ const lv=[...new Set(G.seats.map(s=>s?s.c:0).filter(x=>x>0))].sort((a,b)=>a-b);let prev=0,won={},first=true,lastWs=null,carry=0;
+ for(const L of lv){let amt=G.seats.reduce((a,s)=>a+(s?Math.max(0,Math.min(s.c,L)-prev):0),0);if(first){amt+=G.dead;first=false}amt+=carry;carry=0;const el=ih.filter(i=>G.seats[i].c>=L);if(!el.length){if(lastWs)won[lastWs[0]]=(won[lastWs[0]]||0)+amt;else carry=amt;prev=L;continue}
+  const best=Math.max(...el.map(i=>sc[i])),ws=el.filter(i=>sc[i]===best);lastWs=ws;ws.forEach((i,k)=>won[i]=(won[i]||0)+Math.floor(amt/ws.length)+(k===0?amt%ws.length:0));prev=L}
+ for(const i in won)G.seats[i].st+=won[i];G.res={w:Object.entries(won).map(([i,a])=>({i:+i,a,h:nm(sc[i])})),sd:1,sc};
+ if(sc[0]!=null&&sc[0]===(8<<20)+12){S.royal++;S.fame+=30;S.msg={h:'649,740분의 1',royal:1,b:'<p><b>로열 플러시</b>가 나왔어요! 소문이 퍼져 명성이 30 올랐어요.</p>'}}
+ if(G.hero.bet&&sc[0]!=null){G.hs.sd++;if(cat(sc[0])===0)G.hs.bluff++}
+ finishHand()}
+function finishHand(){clearTimeout(TMR);const h=G.seats[0],net=h.st-(G.h0??h.st);G.cur=-1;
+ if(G.hero.vp)addXP(1);const w=G.res.w.find(x=>x.i===0);if(w)addXP(2);
+ const lossBB=-net/G.bb;if(lossBB>25){const m=S.st.mental;S.tilt=cl(S.tilt+lossBB*.7*(1-m/140)*(m>=40?.5:1),0,100)}else if(net>0)S.tilt=cl(S.tilt-2,0,100);
+ S.stam=cl(S.stam-(G.mode==='tour'?.35:.5)*(1-S.st.mental/200),0,100);
+ G.res.net=net;G.res.txt=G.res.w.map(x=>`${x.i===0?'내가':esc(G.seats[x.i].nm)+'이(가)'} ${F(x.a)} 획득${x.h?' · '+x.h:''}`).join(' / ');
+ if(G.mode==='tour')tourPost();else cashPost();
+ save();draw();
+ if(!G.over&&(h.f||h.out)&&!G.res.sd&&net>-G.bb*3)TMR=setTimeout(()=>{if(G&&G.res&&!G.over)nextHand()},S.fast?350:900)}
+function nextHand(){if(!G||G.over)return;G.h0=G.seats[0].st;startHand()}
+// 손패 강도 (빠른 몬테카를로)
+function vEq(i){if(G.eqc[i]!=null)return G.eqc[i];const nO=G.seats.filter((s,j)=>j!==i&&inHand(j)).length,rg=G.pfr>=0&&G.pfr!==i?45:100;return G.eqc[i]=equity(G.seats[i].h,G.bd,Math.max(1,nO),rg,null,260).eq}
+function heroFE(){const a=S.st.aggr;return a*.0013*(G.st===3&&a>=65?1.5:1)}
+function adapt(){const h=G.hs,ft=h.faced>=4?h.ftb/h.faced:.45,bl=h.sd>=3?h.bluff/h.sd:.25;return{call:cl((bl-.25)*.5,-.06,.14),bluff:cl((ft-.45)*.7,-.1,.22)}}
+function vAct(i){const s=G.seats[i],T=TY[s.type],tc=G.lv-s.b,bb=G.bb,stBB=(s.st+s.b)/bb,p=pct[key(...s.h)],pos=posOf(i);
+ const raise=to=>act(i,'raise',to),call=()=>act(i,'call'),fold=()=>act(i,tc>0?'fold':'call'),allin=()=>raise(s.st+s.b);
+ if(G.st===0){
+  if(stBB<=13){const th=G.nr===0?cl(55-stBB*2.6,18,55)*(pos==='SB'||pos==='BTN'?1.25:1):cl(14+(12-stBB),8,30)*(s.type==='fish'||s.type==='maniac'?1.6:1);if(p<th)return allin();return fold()}
+  const pm={UTG:.65,HJ:.8,CO:1,BTN:1.5,SB:1.15,BB:1}[pos]||1;
+  if(G.nr===0){if(tc===0){if(p<T.open*.35)return raise(bb*3.5);return call()}
+   if(p<T.open*pm)return raise(G.lv>bb?G.lv+bb*3:bb*(G.mode==='tour'?2.3:3));if(s.type==='fish'&&p<T.call*1.3&&tc<=bb)return call();return fold()}
+  if(G.nr===1){const bbm=pos==='BB'?1.8:pos==='SB'?.8:1;if(p<T.tb)return raise(G.lv*3);if(p<T.call*bbm&&tc<s.st*.3)return call();if(T.bl3&&p<60&&rf()<T.bl3*.5)return raise(G.lv*3);return fold()}
+  if(p<T.tb*.4)return stBB<60?allin():raise(G.lv*2.3);if(p<T.tb*.9&&tc<s.st*.4)return call();return fold()}
+ const e=vEq(i),pot=potSum(),nO=G.seats.filter((x,j)=>j!==i&&inHand(j)).length,ad=s.type==='pro'?adapt():{call:0,bluff:0},elite=G.lvx>=5&&s.type==='pro';
+ if(tc<=0){if(e>T.v){if(e>.9&&rf()<.2)return call();return raise(Math.max(bb,pot*T.sz*(.8+rf()*.4)))}
+  const b=(T.bl+ad.bluff)*(nO===1?1:.35)*(G.st===3?.85:1);if(rf()<b)return raise(Math.max(bb,pot*T.sz));return call()}
+ const need=tc/(pot+tc);let ea=e+T.cm+ad.call-.05*Math.min(1.5,tc/Math.max(1,pot-tc));if(G.agg===0)ea-=heroFE()*(elite?.6:1);
+ if(e>T.rt&&rf()<T.ag)return s.st<=tc*2.5?allin():raise(G.lv*2.8);
+ if(ea>need)return call();
+ if(G.st<3&&nO===1&&rf()<T.bl*.22)return s.st<=tc*3?fold():raise(G.lv*2.6);
+ return fold()}
+function autoFold(){if(!S.auto||G.st!==0)return false;const h=G.seats[0],tc=G.lv-h.b;if(tc<=0)return false;const p=pct[key(...h.h)],pos=posOf(0),stBB=(h.st+h.b)/G.bb;
+ const th=stBB<=13?45:G.nr===0?{UTG:15,HJ:20,CO:27,BTN:45,SB:38,BB:100}[pos]||25:pos==='BB'?32:14;if(p<th+6)return false;
+ act(0,'fold');line(`(자동 폴드 · ${HN(h.h)})`);G.cur=nextNeed(0);setTimeout(run,0);return true}
+// 힌트
+function hints(){const hk=G.hn+':'+G.st+':'+G.lv+':'+G.seats[0].b;if(G.hc&&G.hc.k===hk)return G.hc.v;const v=hints0();G.hc={k:hk,v};return v}
+function hints0(){const h=G.seats[0],tc=G.lv-h.b,pot=potSum(),out=[],tired=S.stam<15,tilt=S.tilt>60&&S.st.mental<70;const noise=tilt?(rf()-.5)*.2:0;
+ if(tired){out.push(['체력','너무 지쳐서 집중이 안 돼요. 힌트가 사라졌어요.']);return out}
+ const opp=G.seats.map((s,i)=>i).filter(i=>i>0&&inHand(i)),nO=opp.length;
+ if(S.st.math>=20&&tc>0)out.push(['수학',`콜하려면 승률 ${Math.round(tc/(pot+tc)*100)}%가 필요해요.`]);
+ let eR=null;if(S.st.math>=40){const e=equity(h.h,G.bd,Math.max(1,nO),100,null,1500).eq;out.push(['수학',`무작위 상대 ${nO}명 기준 내 승률 약 ${Math.round(cl(e+noise,0,1)*100)}%`])}
+ if(S.st.math>=60){const rg=estRange(opp);eR=equity(h.h,G.bd,Math.max(1,nO),rg,null,1500).eq;out.push(['수학',`상대 레인지(상위 ${rg}%) 기준 승률 약 ${Math.round(cl(eR+noise,0,1)*100)}%`])}
+ if(S.st.math>=80&&eR!=null){const need=tc/(pot+tc);out.push(['추천',tc>0?(eR>need+.25?'레이즈로 가치를 받으세요.':eR>need?'콜이 이득이에요.':'폴드가 맞아요.'):(eR>.6?'밸류 베팅하세요.':eR>.4?'체크해도, 작게 베팅해도 좋아요.':'체크하세요. 블러프는 상대를 보고.')])}
+ if(S.st.read>=55&&G.agg>0&&tc>0){const v=G.seats[G.agg];const truth=G.st>0?vEq(G.agg)>.55:pct[key(...v.h)]<15;let acc=.55+S.st.read*.004-(v.type==='pro'?.15:0)-(tilt?.15:0);const say=rf()<acc?truth:!truth;out.push(['리딩',`${esc(v.nm)}: ${say?pick(['칩을 내는 손이 차분해요. 진짜 패 같아요.','베팅 후 시선을 피하지 않아요. 강해 보여요.']):pick(['칩을 너무 세게 던졌어요. 블러프 냄새가 나요.','베팅하고 나서 숨을 참아요. 약해 보여요.'])}`])}
+ if(S.st.read>=75&&opp.length)out.push(['리딩',`상대 레인지 추정: 상위 ${estRange(opp)}%`]);
+ if(tilt)out.push(['틸트','머리가 뜨거워요. 숫자가 흔들려 보여요.']);
  return out}
-const foldP=h=>cl(.35+S.st.aggr*.004+Math.min(S.fame,300)*.0004-(h.v&&pct[key(...h.v)]<15?.15:0),.15,.8);
-function decide(ch){const tn=S.tn,h=tn.hand;if(tn.res)return;let d=0,txt='',show=false;const ms=ev([...h.me,...h.bd]),vs=ev([...h.v,...h.bd]),win=ms>vs,tie=ms===vs;
- if(h.ty==='shove'){if(ch==='fold'){d=0;txt='폴드했어요. 칩을 지켰어요.'}else{show=true;const risk=Math.min(h.amt,tn.stack);d=tie?0:win?risk+2.5:-risk;txt=win?`콜! ${nm(ms)}로 이겼어요.`:tie?'비겨서 팟을 나눴어요.':`콜했지만 상대의 ${nm(vs)}에 졌어요.`}}
- if(h.ty==='river'){if(ch==='fold'){d=0;show=true;txt=h.vBluff?`폴드했는데… 상대는 ${nm(vs)}, 블러프였어요.`:`좋은 폴드예요. 상대는 ${nm(vs)}였어요.`}else{show=true;d=win?h.pot+h.bet:tie?0:-h.bet;txt=win?`콜 성공! 상대는 ${h.vBluff?'블러프':nm(vs)}였어요.`:`콜했지만 상대의 ${nm(vs)}에 졌어요.`}}
- if(h.ty==='bluff'){if(ch==='check'){show=true;d=win?h.pot:tie?h.pot/2:0;txt=`체크하고 쇼다운. 상대 ${nm(vs)}에 ${win?'이겼어요':'졌어요'}.`}else{const bet=Math.round(h.pot*.7),f=Math.random()<foldP(h);if(f){d=h.pot;txt=`${bet}BB 블러프! 상대가 폴드했어요.`;S.fame+=1}else{show=true;d=-bet;txt=`${bet}BB 블러프했지만 상대가 ${nm(vs)}로 콜했어요.`}}}
- if(h.ty==='value'){const sz={small:.4,big:.9,shove:9}[ch],bet=Math.min(tn.stack,Math.max(2,Math.round(h.pot*sz))),callP=h.cooler?1:cl(.85-sz*.35+(S.st.read-40)*.003,.08,.9);show=true;
-  if(Math.random()<callP){d=win?h.pot+bet:-bet;txt=h.cooler?`${bet}BB를 걸었는데 상대가 레이즈 후 쇼다운… ${nm(vs)}. 쿨러예요.`:`${bet}BB 밸류벳에 상대가 콜! ${nm(vs)}를 이겼어요.`;if(h.cooler)d=-Math.min(tn.stack,bet*2)}else{d=h.pot;txt=`${bet}BB를 걸었더니 상대가 폴드했어요.${sz>1?' 너무 크게 걸었나 봐요.':''}`;show=false}}
- d=Math.round(d);tn.stack=Math.max(0,Math.round(tn.stack+d));
- if(d<-10&&(h.ty==='shove'||h.ty==='river')&&!win){const e=h.ty==='shove'?equity(h.me,[],1,100,[...h.v],2000).eq:0;if(e>.6){S.tilt=cl(S.tilt+18-S.st.mental*.12,0,100);txt+=` 승률 ${Math.round(e*100)}%였는데 배드빗이에요.`}}
- const royal=[...h.me,...h.bd].length&&ev([...h.me,...h.bd])===(8<<20)+12&&show;if(royal){S.royal++;S.fame+=40}
- tn.res={d,txt,show,royal};tn.log.unshift(`${STG[tn.si].nm} · ${txt} (${d>=0?'+':''}${d}BB)`);save();draw();if(royal)setTimeout(()=>showMsg({k:'royal',h:'649,740분의 1',b:'<p>대회 승부처에서 <b>로열 플러시</b>! 이 장면은 영원히 회자될 거예요.</p>'}),600)}
-function advance(){const tn=S.tn,t=TB[tn.id];if(tn.stack<=0)return bust();
- tn.hi++;const stg=STG[tn.si];
- // 승부처 사이: 다른 핸드들은 능력치로 굴러가요
- const sk=skill()-tiltPen()-(S.stam<25?8:0);
- S.stam=cl(S.stam-(t.lv>=3?5:3),0,100);
- tn.stack=Math.max(3,Math.round(tn.stack*(.85+Math.random()*.4+(sk-45)*.003)));
- if(tn.hi>=stg.h){const end=stageEnd(t,stg),ratio=end/(tn.ss||t.f),p=cl(ratio*(1+(sk-45)*.016)*cl(tn.stack/40,.6,1.6),.02,.97);
-  if(Math.random()>p){tn.stack=0;tn.log.unshift(`${stg.nm} · 다른 핸드에서 ${pick(['AA가 KK에 졌어요','코인플립에서 졌어요','리버에 역전당했어요','숏스택으로 올인했다가 졌어요'])}. 탈락이에요.`);return bust()}
-  tn.hi=0;tn.ss=end;tn.left=end;tn.si++;tn.log.unshift(`${stg.nm} 통과! 남은 인원 ${end.toLocaleString()}명.`);
-  if(tn.si>=STG.length)return finish(1)}
- else{const end=stageEnd(t,stg);tn.left=Math.max(end+1,Math.round(tn.left-(tn.left-end)*.55))}
- newHand();save();draw()}
-function bust(){const tn=S.tn,t=TB[tn.id],stg=STG[tn.si],lo=stageEnd(t,stg)+1,place=cl(lo+ri(Math.max(1,tn.left-lo)),1,t.f);finish(place)}
-function finish(place){const tn=S.tn,t=TB[tn.id];let won=payout(t,place),share=tn.staked?Math.round(won*tn.staked*.6/100):0,net=won-share;
- S.money+=net;S.earn+=net;const fameG=Math.round((t.lv*t.lv*2+3)*(place===1?12:place<=9?5:place<=paidN(t)?2:.5));S.fame+=fameG;
- const rec={y:S.y,id:t.id,nm:t.nm,place,won:net,f:t.f};S.hist.unshift(rec);if(!S.best||place/t.f<S.best.place/S.best.f)S.best=rec;
- let extra='';if(place<=3&&t.seat){S.tix[t.seat]=(S.tix[t.seat]||0)+1;extra+=`<p>상위 3위 보상으로 <b>${esc(TB[t.seat].nm)}</b> 시드를 받았어요.</p>`}
- if(t.jp&&place<=Math.max(3,Math.round(t.f*.01))){const to=t.id==='joptgf'&&place===1?'wsop':pick(['aptj','colos','mini']);S.tix[to]=(S.tix[to]||0)+1;extra+=`<p>상금 대신 트로피와 함께 <b>${esc(TB[to].nm)}</b> 패키지를 받았어요.</p>`}
- if(place===1&&t.br){S.br++;extra+='<p>금빛 <b>WSOP 브레이슬릿</b>을 손목에 찼어요!</p>'}
- if(place>paidN(t))S.tilt=cl(S.tilt+8-S.st.mental*.06,0,100);else S.tilt=cl(S.tilt-15,0,100);
- addLog(`${t.nm} ${place.toLocaleString()}위${won?` · ${W(net)}`:''}`);
- const champ=t.fin&&place===1;tn.out=true;tn.final={place,won,net,share,fameG,extra,champ};if(champ)S.done=true;
- nextWeek();save();draw()}
+function estRange(opp){let r=100;for(const i of opp){const s=G.seats[i],T=TY[s.type];let x=G.pfr===i?T.open:T.call*1.4+10;if(G.st>0&&G.agg===i)x*=.6;r=Math.min(r,x)}return Math.round(cl(r,4,100))}
+// 보는 사람 기준 상대 유형 표시
+const seeType=t=>S.st.read>=35||(S.st.read>=15&&(t==='fish'||t==='maniac'));
+
+// ================= 캐시 게임 =================
+function typeFor(lv,c=0){const m=[...MIX[Math.min(5,lv)]];if(lv>=5){m[4]+=55*c;m[0]=Math.max(3,m[0]-15*c);m[2]=Math.max(3,m[2]-5*c)}const tot=m.reduce((a,b)=>a+b,0);let x=rf()*tot;for(let k=0;k<5;k++){x-=m[k];if(x<0)return TYK[k]}return'reg'}
+const usedN=new Set();function vName(rg,type){const pool=type==='pro'&&rf()<.5?PROS:NAMES[rg]||NAMES.us;for(let k=0;k<30;k++){const n=pick(pool);if(!usedN.has(n)){usedN.add(n);return n}}return pick(pool)+' '+(2+ri(8))}
+function seatNames(){usedN.clear();G.seats.forEach((s,i)=>{if(s&&i)usedN.add(s.nm)})}
+function startCash(id){const k=STAKES.find(x=>x.id===id),buy=k.bb*100;if(S.money<buy){toast('바이인(100BB)이 부족해요.');return}if(S.stam<15){toast('체력이 부족해요.');return}
+ S.money-=buy;const rg=k.lv>=5?'us':k.lv===4?'mo':'kr';usedN.clear();
+ G={mode:'cash',k:id,rg,lvx:k.lv,bb:k.bb,sb:k.bb/2,ante:0,btn:ri(6),hn:0,seats:[mkSeat(S.name,'hero',buy)],dead:0,buyin:buy,net0:0,hs:{faced:0,ftb:0,sd:0,bluff:0},maxH:60};
+ for(let i=1;i<6;i++){const t=typeFor(k.lv);G.seats[i]=mkSeat(vName(rg,t),t,k.bb*(80+ri(80)))}
+ S.view='table';G.h0=buy;addLog(`${k.at} ${k.nm} 캐시 게임에 앉았어요.`);startHand()}
+function cashPost(){for(let i=1;i<6;i++){const s=G.seats[i];if(s.st<G.bb*20){const t=typeFor(G.lvx);G.seats[i]=mkSeat(vName(G.rg,t),t,G.bb*(80+ri(80)));line(`${G.seats[i].nm} 착석`)}}}
+function cashTop(){const h=G.seats[0],need=G.bb*100-h.st;if(need<=0)return;if(S.money<need){toast('돈이 부족해요.');return}S.money-=need;h.st+=need;G.buyin+=need;G.h0=h.st;draw()}
+function leaveCash(){clearTimeout(TMR);const h=G.seats[0],net=h.st-G.buyin;S.money+=h.st;S.cash+=net;addLog(`캐시 게임 ${G.hn}핸드 · ${net>=0?W(net)+' 땄어요':W(-net)+' 잃었어요'}.`);
+ S.msg={h:'캐시 게임 종료',b:`<p>${G.hn}핸드를 쳤어요. 결과 <b class="${net>=0?'up':'dn'}">${net>=0?'+':''}${W(net)}</b></p>`};G=null;S.view='home';nextWeek();draw()}
+
+// ================= 토너먼트 =================
+const START=20000,paidN=f=>Math.max(6,Math.round(f*.15));
+function payout(t,p){const f=t.f,paid=paidN(f);if(p>paid||t.jp||t.sat)return 0;const pool=t.buy*f*.9,min=t.buy*1.5;let sw=0;for(let k=1;k<=paid;k++)sw+=k**-1.05;return Math.round((min+(pool-min*paid)*p**-1.05/sw)/1e4)*1e4}
+function canEnter(t){if(S.seen[S.y+':'+t.id])return{ok:false,once:true};const tix=S.tix[t.id]>0,trip=RG[t.rg].trip,cost=(tix?0:t.buy)+trip;return{tix,trip,cost,ok:S.money>=cost}}
+function enterTour(id,sat){const t0=TB[id];if(S.stam<30){toast('체력이 30 이상이어야 대회에 나갈 수 있어요.');return}
+ let t;if(sat){const cost=Math.round(t0.buy*.1/1e4)*1e4;if(S.money<cost){toast('위성 참가비가 부족해요.');return}S.money-=cost;t={...t0,id:t0.id,nm:t0.nm+' 위성',f:40+ri(5)*10,sat:1,seats:0,buy:cost,lv:Math.max(1,t0.lv-1),fin:0};t.seats=Math.round(t.f/10)}
+ else{const e=canEnter(t0);if(!e.ok){toast(e.once?'이 대회는 올해 이미 나갔어요.':'돈이 부족해요. 위성이나 캐시 게임으로 모으세요.');return}S.money-=e.cost;if(e.tix)S.tix[id]--;S.seen[S.y+':'+id]=1;t={...t0}}
+ const H=sat?34:Math.round(46+t.lv*14+Math.log10(t.f)*8+(t.fin?40:0));
+ usedN.clear();G={mode:'tour',t,tid:id,sat:!!sat,lvx:t.lv,f:t.f,left:t.f,h:0,H,bb:200,sb:100,ante:0,btn:ri(6),hn:0,seats:[mkSeat(S.name,'hero',START)],dead:0,hs:{faced:0,ftb:0,sd:0,bluff:0},ft:0,ftH:0,peak:START};
+ for(let i=1;i<6;i++){const ty=typeFor(t.lv,0);G.seats[i]=mkSeat(vName(t.rg,ty),ty,START)}
+ S.view='table';addLog(`${t.nm} 출전! 참가자 ${t.f.toLocaleString()}명.`);G.h0=START;startHand()}
+function tourPre(){const t=G.t;G.h++;
+ if(!G.ft){const c=Math.min(1,G.h/G.H),stop=G.sat?t.seats:6;let left=Math.max(stop,Math.round(t.f**(1-c)));if(G.sat&&left<=t.seats){left=t.seats}G.left=Math.min(G.left,left);
+  const avg=START*t.f/G.left,avgBB=100-72*c**.85;G.bb=nice(avg/avgBB);G.sb=G.bb/2;G.ante=c>.12?G.bb:0;
+  if(G.sat&&G.left<=t.seats){return endTour(true)}
+  // 압축된 시간: 화면에 안 나온 핸드들의 블라인드·작은 팟 (실력에 따라 득실)
+  const sk=(S.st.math+S.st.read+S.st.mental+S.st.aggr)/400,edge=sk-(.38+.09*t.lv)-(S.tilt>60?.08:0),bl=Math.round(cl(-edge*2.6,-.9,1.6)*G.bb*(G.sat?.6:1)),h0=G.seats[0];
+  if(G.h>1&&bl!==0&&h0.st>0){const d=Math.min(bl,h0.st-1);h0.st-=d;G.bleed=(G.bleed||0)+d;G.h0=h0.st;if(Math.abs(d)>=G.bb*.5)line(`그사이 다른 핸드들: ${d>0?'-':'+'}${F(Math.abs(d))}`)}
+  if(!G.sat&&G.left<=6)return startFT();
+  // 다른 테이블에서 사람이 오고, 테이블 밸런싱
+  const c2=c;for(let i=1;i<6;i++){const s=G.seats[i];if(s.out||(G.h%9===0&&rf()<.5)){const ty=typeFor(t.lv,c2);seatNames();G.seats[i]=mkSeat(vName(t.rg,ty),ty,Math.round(avg*(.35+rf()*1.4)/G.bb)*G.bb);if(!s.out)line(`테이블 이동: ${G.seats[i].nm} 착석`)}}}
+ else{G.ftH++;if(G.ftH%5===0){G.bb=nice(G.bb*1.25);G.sb=G.bb/2;G.ante=G.bb}}}
+function startFT(){const t=G.t;G.ft=1;G.left=6;const tot=START*t.f,hero=G.seats[0].st,rest=tot-hero;let ws=[1,2,3,4,5].map(()=>.3+rf()*1.7);const sw=ws.reduce((a,b)=>a+b,0);seatNames();
+ for(let i=1;i<6;i++){const ty=t.lv>=4?(rf()<.75?'pro':'reg'):typeFor(t.lv,1);G.seats[i]=mkSeat(vName(t.rg,ty),ty,Math.max(G.bb*8,Math.round(rest*ws[i-1]/sw/G.bb)*G.bb))}
+ G.ante=G.bb;S.msg={h:'파이널 테이블!',b:`<p><b>${esc(t.nm)}</b> 파이널 테이블에 올랐어요. 남은 사람은 나를 포함해 6명. 여기서부터는 한 명씩 떨어질 때마다 상금이 크게 뛰어요.</p>`};addXP(40);S.fame+=Math.round(5*t.lv);line('파이널 테이블 시작')}
+function tourPost(){const t=G.t,h=G.seats[0];G.peak=Math.max(G.peak,h.st);
+ for(let i=1;i<6;i++){const s=G.seats[i];if(s.st<=0&&!s.out){s.out=1;if(G.ft){line(`${s.nm} 탈락 · ${G.left}위`);G.left--}else{G.left=Math.max(7,G.left-1)}}}
+ if(h.st<=0){return endTour(false)}
+ if(G.ft&&G.left<=1)return endTour(true)}
+function endTour(alive){clearTimeout(TMR);const t=G.t;let place=alive?(G.sat?t.seats:1):G.left;G.over=1;
+ if(G.sat){if(alive){S.tix[G.tid]=(S.tix[G.tid]||0)+1;addLog(`${TB[G.tid].nm} 위성 통과! 시드 획득.`);S.msg={h:'위성 통과',b:`<p><b>${esc(TB[G.tid].nm)}</b> 시드를 땄어요. 대회가 열리는 달에 바이인 없이 나갈 수 있어요.</p>`};addXP(15)}
+  else{addLog(`${t.nm}에서 ${place}위로 탈락.`);S.msg={h:'위성 탈락',b:`<p>${place}위로 떨어졌어요. 상위 ${t.seats}명만 시드를 받아요.</p>`}}G.result={place,won:0};return}
+ const won=payout(t,place),paid=paidN(t.f);S.money+=won;S.earn+=won;
+ let fame=place<=paid?Math.round(t.lv*(place===1?40:place<=6?14:place<=paid*.1?6:2)):0;if(t.jp&&place<=Math.round(t.f*.15))fame+=Math.round(t.lv*(place===1?50:8));S.fame+=fame;
+ if(place<=paid)addXP(20);if(place===1)addXP(80);
+ S.hist.push({y:S.y,id:t.id,nm:t.nm,place,f:t.f,won});if(!S.best||place/t.f<S.best.place/S.best.f)S.best={nm:t.nm,place,f:t.f};
+ if(t.prize==='wsop'&&place===1){S.tix.wsop=(S.tix.wsop||0)+1}
+ addLog(`${t.nm} ${place.toLocaleString()}위${won?' · '+W(won):''}`);G.result={place,won,fame};
+ if(t.fin&&place===1){S.done=true;S.view='end';G=null;save();draw();return}
+ S.msg={h:place===1?'우승!':place<=paid?'인 더 머니':'탈락',b:`<p><b>${esc(t.nm)}</b> ${place.toLocaleString()}위 / ${t.f.toLocaleString()}명.${won?` 상금 <b class="up">${W(won)}</b>.`:''}${t.jp&&place<=paid?' 트로피와 명성을 얻었어요.':''}${t.prize==='wsop'&&place===1?' WSOP 메인 이벤트 시드를 받았어요!':''}${fame?` 명성 +${fame}.`:''}</p>${!won&&!t.jp&&place>paid?`<p class="dim">상금은 상위 ${paid.toLocaleString()}명까지예요.</p>`:''}`}}
+function leaveTour(){const t=G.t,wk=t.wk||1;G=null;S.view='home';nextWeek(wk);draw()}
+
 // ================= 화면 =================
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2600)}
-function showMsg(m){S.msg=m;draw()}
-function bar(l,v,c){return`<div class="sb"><span>${l}</span><u><s style="width:${cl(v,0,100)}%;${c?`background:${c}`:''}"></s></u><b>${Math.round(v)}</b></div>`}
-function upcoming(){const out=[];for(let k=0;k<4;k++){const m=(S.m-1+k)%12+1;for(const t of TOURS)if(t.m.includes(m))out.push({t,m,k})}return out}
-function draw(){if(!S){$('app').innerHTML=startScreen();bindStart();return}
- $('hud').innerHTML=`<div class="who"><b>${esc(S.name)}</b><span>${title(S.fame)} · 명성 ${S.fame}${S.br?` · 브레이슬릿 ${S.br}`:''}</span></div><div class="hm"><span>${S.y}년 ${MON[S.m-1]} ${S.w}주차</span><b class="n">${W(S.money)}</b></div>`;
- $('app').innerHTML=S.view==='tour'&&S.tn?tourScreen():S.view==='dex'?dexScreen():homeScreen();bindApp();
- if(S.msg)modal();else $('modal').hidden=true}
-function startScreen(){return`<section class="start"><div class="sv"><svg viewBox="0 0 400 260" aria-hidden="true">${[['As',40],['Ks',110],['Qs',180],['Js',250],['Ts',320]].map(([c,x],i)=>`<g transform="translate(${x} ${40+Math.abs(i-2)*10}) rotate(${(i-2)*6} 30 42)"><rect width="60" height="84" rx="5" fill="#f7f7f2" stroke="#cfd3cc"/><text x="30" y="40" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="30" fill="#15191b">${c[0]==='T'?'10':c[0]}</text><text x="30" y="70" text-anchor="middle" font-size="24" fill="#15191b">♠</text></g>`).join('')}<text x="200" y="200" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="46" fill="#ffd23f">649,740분의 1</text><text x="200" y="230" text-anchor="middle" font-size="15" fill="#c3ccc8" font-family="Noto Sans KR,sans-serif">로열 플러시가 나올 확률, 그리고 챔피언이 될 확률</text></svg></div>
- <form class="panel" id="nf"><h2>포커 플레이어 키우기</h2><p class="dim">평범한 홀덤 입문자를 키워 제주, 도쿄, 마카오, 유럽 투어를 거쳐 라스베이거스 WSOP 메인 이벤트 우승까지. 실제 대회 이름과 실제 카드로 승부해요.</p>
- <label>이름<input id="nn" maxlength="10" placeholder="플레이어 이름" required></label><p class="lb">출신</p><div class="bgs">${BG.map((b,i)=>`<label class="bg"><input type="radio" name="bg" value="${b.id}" ${i?'':'checked'}><b>${b.nm}</b><span>${b.d}</span><small>${Object.entries(b.st).map(([k,v])=>`${SN[k]} ${v}`).join(' · ')} · ${W(b.money)}</small></label>`).join('')}</div><button class="pri big2">커리어 시작</button></form></section>`}
-function bindStart(){$('nf').onsubmit=e=>{e.preventDefault();const n=$('nn').value.trim();if(!n)return;newGame(n.slice(0,10),new FormData($('nf')).get('bg'))}}
-function routeStrip(){const order=['kr','jp','mo','tw','eu','us'],done=new Set(S.hist.map(h=>TB[h.id].rg));return`<div class="route">${order.map(r=>`<div class="st ${done.has(r)?'on':''}" style="--c:${RG[r].c}"><i></i><span>${RG[r].nm}</span></div>`).join('<b class="ln"></b>')}</div>`}
-function homeScreen(){const up=upcoming(),cur=up.filter(x=>x.k===0),nextT=up.filter(x=>x.k>0).slice(0,6);
- return`<div class="home"><section class="pc">${routeStrip()}
- <div class="stats panel"><h2>능력치</h2>${Object.keys(SN).map(k=>bar(SN[k],S.st[k])).join('')}${bar('체력',S.stam,'#3ddc97')}${bar('틸트',S.tilt,'#ff5a36')}<p class="dim">${S.spons?`스폰서: 바이인 ${S.spons.pct}% 지원 · `:''}통산 상금 ${W(S.earn)} · 최고 ${S.best?`${esc(S.best.nm)} ${S.best.place.toLocaleString()}위`:'기록 없음'}</p></div></section>
- <section><div class="panel"><h2>이번 달 대회 · ${MON[S.m-1]}</h2>${cur.length?cur.map(({t})=>tCard(t,true)).join(''):'<p class="dim">이번 달엔 열리는 대회가 없어요. 실력을 키우거나 다음 대회 위성에 도전하세요.</p>'}</div>
- <div class="panel"><h2>이번 주 할 일</h2><div class="acts">${ACTS.map(a=>`<button data-a="${a.id}"><b>${a.nm}</b><span>${a.d}</span></button>`).join('')}</div></div>
- <div class="panel"><h2>다가오는 대회와 위성</h2>${nextT.map(({t,m})=>`<div class="up"><span class="tag" style="--c:${RG[t.rg].c}">${MON[m-1]}</span><span><b>${esc(t.nm)}</b><br><small>${esc(t.at)} · 바이인 ${W(t.buy)}${S.tix[t.id]?` · 시드 ${S.tix[t.id]}장`:''}</small></span><button data-sat="${t.id}">위성 ${W(Math.round(t.buy*.12/1e4)*1e4)}</button></div>`).join('')}</div>
- <div class="panel"><h2>기록</h2><div class="log">${S.log.slice(0,8).map(l=>`<p><span>${l.d}</span>${esc(l.t)}</p>`).join('')}</div><div class="row"><button id="dex">대회 도감</button><button id="reset">새로 시작</button></div></div></section></div>`}
-function tCard(t,act){const e=canEnter(t),lock=t.fin&&S.fame<60&&!e.tix;return`<div class="tc" style="--c:${RG[t.rg].c}"><div><span class="tag">${RG[t.rg].nm}</span><h3>${esc(t.nm)}</h3><p class="dim">${esc(t.at)} · 참가자 약 ${t.f.toLocaleString()}명${t.jp?' · 상금 대신 트로피·패키지':''}${t.br?' · 브레이슬릿':''}</p><p class="cost">${e.tix?'시드 사용':`바이인 ${W(t.buy)}${S.spons?` (스폰서 ${S.spons.pct}% 지원)`:''}`} + 경비 ${W(e.trip)}</p></div>${act?`<button class="pri" data-go="${t.id}" ${e.ok&&!lock?'':'disabled'}>${e.once?'올해 출전함':lock?'명성 60 필요':e.ok?'출전':'돈 부족'}</button>`:''}</div>`}
-function tourScreen(){const tn=S.tn,t=TB[tn.id],h=tn.hand,stg=STG[Math.min(tn.si,STG.length-1)];
- if(tn.out){const f=tn.final;return`<section class="tour panel fin ${f.champ?'champ':''}"><h1>${f.champ?'세계 챔피언':f.place===1?'우승':f.place.toLocaleString()+'위'}</h1><p class="big3">${esc(t.nm)}</p>${f.champ?`<p>${esc(S.name)}가 WSOP 메인 이벤트를 우승했어요. ${t.f.toLocaleString()}명 중 단 한 명, 649,740분의 1 같은 확률을 뚫었어요.</p>`:''}
-  <div class="kv"><div><b>${f.won?W(f.net):'0원'}</b>상금${f.share?` (스폰서 몫 ${W(f.share)} 제외)`:''}</div><div><b>+${f.fameG}</b>명성</div><div><b>${paidN(t).toLocaleString()}</b>입상 기준 순위</div></div>${f.extra}<div class="tlog">${tn.log.slice(0,8).map(l=>`<p>${esc(l)}</p>`).join('')}</div><button class="pri big2" id="tback">${f.champ?'커리어 돌아보기':'돌아가기'}</button></section>`}
- const ladder=STG.map((s,i)=>`<li class="${i<tn.si?'ok':i===tn.si?'now':''}">${s.nm}</li>`).join('');
- const btns=tn.res?`<button class="pri big2" id="tnext">${tn.stack<=0?'결과 보기':'계속'}</button>`:{shove:'<button data-c="fold">폴드</button><button class="pri" data-c="call">콜</button>',river:'<button data-c="fold">폴드</button><button class="pri" data-c="call">콜</button>',bluff:'<button data-c="check">체크</button><button class="hot" data-c="bet">블러프 베팅</button>',value:'<button data-c="small">작게 (팟 40%)</button><button class="pri" data-c="big">크게 (팟 90%)</button><button class="hot" data-c="shove">올인</button>'}[h.ty];
- if(!tn.hints||tn.hk!==tn.log.length+':'+tn.si+':'+tn.hi){tn.hints=hints(h);tn.hk=tn.log.length+':'+tn.si+':'+tn.hi}
- const showBd=tn.res&&tn.res.show?h.bd:h.bd.slice(0,h.see);
- return`<section class="tour"><div class="th"><div><span class="tag" style="--c:${RG[t.rg].c}">${RG[t.rg].nm} · ${esc(t.at)}</span><h2>${esc(t.nm)}</h2></div><div class="kv sm"><div><b>${tn.left.toLocaleString()}</b>남은 인원</div><div><b>${tn.stack}BB</b>내 스택</div><div><b>${paidN(t).toLocaleString()}</b>입상권</div></div></div>
- <ol class="lad">${ladder}</ol>
- <div class="felt2"><div class="vill"><div class="row">${tn.res&&tn.res.show?h.v.map(c=>card(c)).join(''):back+back}</div><span class="lb2">상대</span></div><div class="bd">${[0,1,2,3,4].map(k=>card(showBd[k])).join('')}</div><div class="mine"><div class="row">${h.me.map(c=>card(c)).join('')}</div><span class="lb2">나 · ${tn.stack}BB</span></div>${tn.res&&tn.res.royal?'<div class="roy">ROYAL FLUSH</div>':''}</div>
- <div class="panel sit"><p class="q">${esc(h.txt)}</p>${tn.res?`<p class="res ${tn.res.d>0?'up':tn.res.d<0?'dn':''}">${esc(tn.res.txt)} <b>${tn.res.d>=0?'+':''}${tn.res.d}BB</b></p>`:`<ul class="hint">${tn.hints.map(([k,v])=>`<li><b>${k}</b>${esc(v)}</li>`).join('')}</ul>`}<div class="acts2">${btns}</div></div>
- <div class="tlog">${tn.log.slice(0,5).map(l=>`<p>${esc(l)}</p>`).join('')}</div></section>`}
-function dexScreen(){const by={};TOURS.forEach(t=>(by[t.rg]||=[]).push(t));return`<section class="panel dex"><div class="row" style="justify-content:space-between"><h2>대회 도감</h2><button id="dexb">돌아가기</button></div><p class="dim">대회 이름, 장소, 열리는 시기는 2026년 공개 일정을 기준으로 했어요. 바이인과 참가자 수 일부는 게임 밸런스를 위한 어림값이에요.</p>${Object.entries(by).map(([r,l])=>`<h3 style="color:${RG[r].c}">${RG[r].nm} <small class="dim">여행 경비 ${W(RG[r].trip)}</small></h3>${l.map(t=>`<div class="dx"><b>${esc(t.nm)}</b><span class="dim">${t.m.map(m=>MON[m-1]).join(', ')} · ${esc(t.at)} · 바이인 ${W(t.buy)} · 약 ${t.f.toLocaleString()}명</span><p>${esc(t.d)}</p>${S.hist.some(h=>h.id===t.id)?`<p class="dim">내 최고 성적: ${Math.min(...S.hist.filter(h=>h.id===t.id).map(h=>h.place)).toLocaleString()}위</p>`:''}</div>`).join('')}`).join('')}</section>`}
-function modal(){const m=S.msg,el=$('modal');el.hidden=false;
- el.innerHTML=`<div class="mb ${m.k==='royal'?'royal':''}"><h2>${esc(m.h)}</h2>${m.b}<div class="row">${m.k==='spons'?'<button id="mn">거절</button><button class="pri" id="my">계약</button>':'<button class="pri" id="mok">확인</button>'}</div></div>`;
- const close=()=>{S.msg=null;save();draw()};
- if($('mok'))$('mok').onclick=close;if($('mn'))$('mn').onclick=()=>{addLog('스폰서 제안을 거절했어요.');close()};if($('my'))$('my').onclick=()=>{S.spons={pct:m.pct};addLog(`스폰서 계약! 바이인 ${m.pct}% 지원.`);close()}}
-function bindApp(){const q=s=>$('app').querySelectorAll(s);
- q('[data-a]').forEach(b=>b.onclick=()=>doAct(b.dataset.a));q('[data-go]').forEach(b=>b.onclick=()=>enter(b.dataset.go));q('[data-sat]').forEach(b=>b.onclick=()=>satellite(b.dataset.sat));q('[data-c]').forEach(b=>b.onclick=()=>decide(b.dataset.c));
- const on=(i,f)=>{const e=$(i);if(e)e.onclick=f};on('tnext',advance);on('tback',()=>{if(S.tn.final.champ){S.msg={k:'end',h:'커리어 요약',b:`<p>${esc(S.name)} · ${S.y}년 ${MON[S.m-1]}</p><p>통산 상금 <b>${W(S.earn)}</b>, 브레이슬릿 <b>${S.br}개</b>, 출전 ${S.hist.length}회, 로열 플러시 ${S.royal}번.</p><p class="dim">계속 투어를 돌 수도 있고, 새로 시작해 다른 출신으로 도전할 수도 있어요.</p>`}}S.tn=null;S.view='home';save();draw()});
- on('dex',()=>{S.view='dex';draw()});on('dexb',()=>{S.view='home';draw()});on('reset',()=>{if($('reset').dataset.k){try{localStorage.removeItem(KEY)}catch{}S=null;draw()}else{$('reset').dataset.k=1;$('reset').textContent='정말 새로 시작?'}})}
-try{S=JSON.parse(localStorage.getItem(KEY));if(S&&!S.seen)S.seen={}}catch{S=null}
-window.claude?.hot?.snapshot?.(()=>S);
-const boot=d=>{if(d&&d.name)S=d;draw()};window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+const bar=(v,c='var(--ink)')=>`<u><s style="width:${cl(v,0,100)}%;background:${c}"></s></u>`;
+function draw(){const app=$('app');if(!S){$('hud').innerHTML='';app.innerHTML=startScreen();bindStart();return}
+ $('hud').innerHTML=`<div class="who"><b>${esc(S.name)} · Lv.${S.lvl}</b><span>${title(S.fame)} · 명성 ${S.fame}</span></div><div class="who"><b>${S.y}년 ${S.m}월 ${S.w}주</b><span>체력 ${Math.round(S.stam)} · 틸트 ${Math.round(S.tilt)}</span></div><div class="hm"><span>뱅크롤</span><b>${W(S.money)}</b></div>`;
+ if(S.view==='end'||S.done){app.innerHTML=endScreen();$('again').onclick=()=>{if(confirm('처음부터 다시 시작할까요?')){localStorage.removeItem(KEY);S=null;G=null;draw()}};return}
+ if(S.view==='table'&&G){app.innerHTML=tableScreen();bindTable()}else{S.view='home';app.innerHTML=homeScreen();bindHome()}
+ if(S.msg&&!$('modal')){const m=S.msg;const d=document.createElement('div');d.id='modal';d.innerHTML=`<div class="mb ${m.royal?'royal':''}"><h2>${m.h}</h2>${m.b}<div class="row"><button class="pri" id="mok">확인</button></div></div>`;document.body.append(d);$('mok').onclick=()=>{S.msg=null;d.remove();save();draw()};$('mok').focus()}}
+function startScreen(){const has=!!localStorage.getItem(KEY);return`<section class="start"><div class="sv">${heroSvg()}</div><form id="nf" class="panel"><h1 class="ttl">649,740분의 1</h1><p class="dim">로열 플러시가 나올 확률. 그리고 아무것도 아닌 내가 WSOP 메인 이벤트를 우승할 확률. 캐시 게임과 토너먼트를 직접 치며 실력을 키우고, 라스베이거스의 마지막 테이블까지 올라가세요.</p>${has?'<button type="button" id="cont" class="pri big2">이어하기</button>':''}<label>이름<input id="nm" maxlength="10" value="나" required></label><span class="lb">출신</span><div class="bgs">${BG.map((b,i)=>`<label class="bg"><input type="radio" name="bg" value="${b.id}" ${i?'':'checked'}><b>${b.nm}</b><span>${b.d}</span><small>수학 ${b.st.math} · 리딩 ${b.st.read} · 멘탈 ${b.st.mental} · 공격성 ${b.st.aggr} · ${W(b.money)}</small></label>`).join('')}</div><button class="${has?'':'pri'} big2">${has?'새로 시작':'시작하기'}</button></form></section>`}
+function bindStart(){$('nf').onsubmit=e=>{e.preventDefault();if(localStorage.getItem(KEY)&&!confirm('저장된 게임을 지우고 새로 시작할까요?'))return;newGame($('nm').value.trim()||'나',document.querySelector('[name=bg]:checked').value)};const c=$('cont');if(c)c.onclick=()=>{try{S=JSON.parse(localStorage.getItem(KEY));G=S.g||null;if(G&&!G.res&&G.cur!==0&&S.view==='table')setTimeout(run,300)}catch{S=null}draw()}}
+function heroSvg(){return`<svg viewBox="0 0 400 260" role="img" aria-label="포커 테이블 위의 로열 플러시"><g font-family="Barlow Condensed" font-weight="800">${['A','K','Q','J','10'].map((r,i)=>`<g transform="translate(${70+i*54} ${98+Math.abs(i-2)*6}) rotate(${(i-2)*7})"><rect width="58" height="82" rx="5" fill="#f7f7f2" stroke="#cfd3cc"/><text x="29" y="44" text-anchor="middle" font-size="30" fill="#d61f35">${r}</text><text x="29" y="68" text-anchor="middle" font-size="20" fill="#d61f35">♥</text></g>`).join('')}</g><text x="200" y="232" text-anchor="middle" fill="#ffd23f" font-family="Barlow Condensed" font-weight="800" font-size="26">1 / 649,740</text></svg>`}
+function statPanel(){return`<div class="panel"><div class="row" style="justify-content:space-between"><h2>능력치</h2><span class="dim">Lv.${S.lvl} · 경험치 ${S.xp}/${xpNeed(S.lvl)}</span></div><div class="xp">${bar(S.xp/xpNeed(S.lvl)*100,'var(--gold)')}</div>${S.pts?`<p class="pts">쓸 수 있는 포인트 <b>${S.pts}</b> · 능력치 옆 + 를 눌러요</p>`:''}
+ ${Object.keys(SN).map(k=>{const v=S.st[k],nx=UNL[k].find(u=>u[0]>v);return`<div class="sk"><div class="sb"><span>${SN[k]}</span>${bar(v,{math:'#8fd3ff',read:'#b9a6ff',mental:'#3ddc97',aggr:'#ff6b57'}[k])}<b>${v}</b>${S.pts?`<button class="plus" data-p="${k}" aria-label="${SN[k]} 올리기">+</button>`:''}</div><small class="dim">${nx?`${nx[0]}에서 해금: ${nx[1]}`:'모든 능력 해금 완료'}</small></div>`}).join('')}
+ <details><summary>능력별 해금 목록</summary>${Object.keys(UNL).map(k=>`<p class="ul"><b>${SN[k]}</b> ${UNL[k].map(u=>`<span class="${S.st[k]>=u[0]?'on':''}">${u[0]}: ${u[1]}</span>`).join('')}</p>`).join('')}</details></div>`}
+function homeScreen(){const mth=TOURS.filter(t=>t.m.includes(S.m)),up=[];for(let k=1;k<=3;k++){const m=(S.m-1+k)%12+1;TOURS.filter(t=>t.m.includes(m)&&t.lv>=2).forEach(t=>up.push([t,k]))}
+ const wsopNeed=S.st.math+S.st.read+S.st.mental+S.st.aggr;
+ return`<div class="home"><section>${statPanel()}<div class="panel"><h2>기록</h2><div class="kv sm"><div>상금<b>${W(S.earn)}</b></div><div>캐시<b>${W(S.cash)}</b></div><div>핸드<b>${S.hands.toLocaleString()}</b></div></div><p class="dim">최고 성적: ${S.best?`${esc(S.best.nm)} ${S.best.place.toLocaleString()}위`:'아직 없음'}${S.royal?` · 로열 플러시 ${S.royal}번`:''}</p><div class="log">${S.log.slice(0,8).map(l=>`<p><span>${l.d}</span>${esc(l.t)}</p>`).join('')}</div></div></section>
+ <section><div class="panel goal"><span class="tag" style="--c:var(--acc)">최종 목표</span><h2>WSOP 메인 이벤트 우승</h2><p class="dim">7월 라스베이거스 · 바이인 ${W(TB.wsop.buy)} · 9,500명. 상대 대부분이 프로예요. 능력치 합 ${wsopNeed}/400${wsopNeed<260?' · 아직은 무리예요. 260 이상을 추천해요.':''}${S.tix.wsop?' · <b class="up">시드 보유</b>':''}</p></div>
+ <div class="panel"><h2>이번 주 할 일</h2><div class="acts">${Object.keys(TRAIN).map(k=>`<button data-tr="${k}">${TRAIN[k][0]}<span>${SN[k]} +2~4 · 체력 -12</span></button>`).join('')}${Object.keys(TRAIN).map(k=>`<button data-co="${k}">${SN[k]} 코칭<span>${SN[k]} +6~8 · ${W(coachFee())}</span></button>`).join('')}<button data-w="stream">방송하기<span>명성과 수입</span></button><button data-w="job">아르바이트<span>+60만원</span></button><button data-w="rest">푹 쉬기<span>체력·틸트 회복</span></button></div></div>
+ <div class="panel"><h2>캐시 게임</h2><p class="dim">한 세션 최대 60핸드. 바이인은 100BB, 언제든 일어나서 칩을 현금으로 바꿔요. 판돈이 높을수록 상대가 강해요.</p><div class="stk">${STAKES.map(k=>`<button data-cash="${k.id}" ${S.money<k.bb*100?'disabled':''}><b>${k.nm}</b><span>${k.at} · 바이인 ${W(k.bb*100)}</span><span class="lvd">${'◆'.repeat(k.lv)}${'◇'.repeat(5-k.lv)}</span></button>`).join('')}</div></div>
+ <div class="panel"><h2>${S.m}월 대회</h2>${mth.length?mth.map(tCard).join(''):'<p class="dim">이번 달에는 열리는 대회가 없어요.</p>'}</div>
+ <div class="panel"><h2>위성 (다가오는 대회 시드 따기)</h2><p class="dim">바이인의 10%로 40~80명짜리 짧은 토너먼트를 쳐서 상위 10%가 본 대회 시드를 받아요.</p>${up.length?up.map(([t,k])=>`<div class="up"><span class="tag" style="--c:${RG[t.rg].c}">${k}달 뒤</span><div><b>${esc(t.nm)}</b><br><small>참가비 ${W(Math.round(t.buy*.1/1e4)*1e4)} · 시드 ${S.tix[t.id]||0}장</small></div><button data-sat="${t.id}">위성 치기</button></div>`).join(''):'<p class="dim">석 달 안에 위성이 있는 대회가 없어요.</p>'}</div></section></div>`}
+function tCard(t){const e=canEnter(t),dif='◆'.repeat(t.lv)+'◇'.repeat(5-t.lv);return`<div class="tc" style="--c:${RG[t.rg].c}"><div><span class="tag">${RG[t.rg].nm}</span>${t.br?' <span class="tag" style="--c:var(--gold)">브레이슬릿</span>':''}${t.jp?' <span class="tag" style="--c:#ff8fa3">트로피</span>':''}<h3>${esc(t.nm)}</h3><p class="dim">${esc(t.at)} · ${t.f.toLocaleString()}명 · 난이도 ${dif}</p><p class="dim">${esc(t.d)}</p><p class="cost">${e.once?'올해 이미 출전':`바이인 ${e.tix?'<b class="up">시드 사용</b>':W(t.buy)} + 경비 ${W(RG[t.rg].trip)}`}</p></div><button class="${t.fin?'hot':'pri'}" data-en="${t.id}" ${e.ok?'':'disabled'}>출전</button></div>`}
+function bindHome(){const q=(s,f)=>document.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b));
+ q('[data-tr]',b=>train(b.dataset.tr,false));q('[data-co]',b=>train(b.dataset.co,true));q('[data-w]',b=>weekAct(b.dataset.w));q('[data-cash]',b=>startCash(b.dataset.cash));q('[data-en]',b=>enterTour(b.dataset.en,false));q('[data-sat]',b=>enterTour(b.dataset.sat,true));
+ q('[data-p]',b=>{if(S.pts<=0)return;S.pts--;S.st[b.dataset.p]=cl(S.st[b.dataset.p]+1,0,100);save();draw()})}
+const SP=[[50,86],[9,60],[17,16],[50,6],[83,16],[91,60]],SPM=[[50,85],[12,64],[14,23],[50,8],[86,23],[88,64]];
+function tableScreen(){const g=G,h=g.seats[0],mob=innerWidth<640,P=mob?SPM:SP,my=g.cur===0&&!g.res,tc=g.lv-h.b,pot=potSum();
+ let head;if(g.mode==='tour'){const t=g.t,paid=g.sat?t.seats:paidN(t.f),avg=START*t.f/g.left,stage=g.sat?'위성':g.ft?'파이널 테이블':g.left<=paid?'인 더 머니':g.left<=paid*1.15?'버블':g.h/g.H<.35?'Day 1':g.h/g.H<.6?'Day 2':'Day 3';
+  head=`<div class="th"><div><span class="tag" style="--c:${RG[t.rg].c}">${stage}</span><h2>${esc(t.nm)}</h2></div><div class="kv sm"><div>남은 인원<b>${g.left.toLocaleString()}</b><small>/ ${t.f.toLocaleString()}</small></div><div>평균 스택<b>${Math.round(avg/g.bb)}BB</b></div><div>블라인드<b>${F(g.sb)}/${F(g.bb)}</b><small>${g.ante?'앤티 '+F(g.ante):''}</small></div></div></div><div class="prog">${bar(g.ft?100-g.left*12:g.h/g.H*100,'var(--gold)')}<small class="dim">${g.sat?`상위 ${t.seats}명 시드`:`상금권 ${paid.toLocaleString()}명 · 지금 떨어지면 ${payout(t,g.left)?W(payout(t,g.left)):'상금 없음'}`}${!g.sat&&!g.ft?` · 다음 상금 단계까지 ${Math.max(0,g.left-paid).toLocaleString()}명`:''}</small></div>`}
+ else{const k=STAKES.find(x=>x.id===g.k),net=h.st-g.buyin;head=`<div class="th"><div><span class="tag">캐시 게임</span><h2>${k.at} · ${k.nm}</h2></div><div class="kv sm"><div>세션 결과<b class="${net>=0?'up':'dn'}">${net>=0?'+':''}${W(net)}</b></div><div>핸드<b>${g.hn}</b><small>/ ${g.maxH}</small></div><div>내 스택<b>${Math.round(h.st/g.bb)}BB</b></div></div></div>`}
+ const seats=g.seats.map((s,i)=>{if(!s)return'';const [x,y]=P[i],me=i===0,shown=me||s.show||(g.res&&g.res.sd&&inHand(i)),cs=s.out||!s.h?'':s.f&&!me?'':shown?s.h.map(c=>card(c)).join(''):back+back,T=TY[s.type],win=g.res&&g.res.w.some(w=>w.i===i);
+  const tg=s.out?'탈락':g.cur===i&&!g.res?'생각 중':s.la;const type=me?'':seeType(s.type)?`<i class="ty" style="--c:${T.c}">${T.nm}</i>`:'<i class="ty q">?</i>';
+  return`<div class="seat ${me?'me':''} ${g.cur===i&&!g.res?'on':''} ${s.f||s.out?'fold':''} ${win?'win':''}" style="left:${x}%;top:${y}%"><div class="cards">${cs}</div><div class="pl">${i===g.btn?'<span class="dbtn">D</span>':''}<span class="nm">${esc(me?'나':s.nm)}</span>${type}<span class="ch">${F(s.st)}<small> ${Math.round(s.st/g.bb)}BB</small></span><span class="tg ${s.la&&!s.f&&tg===s.la?(s.ai?'ai':'act'):''}">${esc(tg||'')}</span></div></div>${s.b>0?`<div class="bet" style="left:${x+(50-x)*.4}%;top:${y+(47-y)*.42}%">${F(s.b)}</div>`:''}`}).join('');
+ const res=g.res?`<div class="res ${g.res.net>0?'up':g.res.net<0?'dn':''}"><b>${g.res.net>0?'+':''}${F(g.res.net)}</b> <span>${g.res.txt}</span></div>`:'';
+ let panel;if(g.over){const r=g.result||{};panel=`<div class="panel"><p class="big3">${g.sat?(r.place<=g.t.seats?'위성 통과!':'위성 탈락'):`${(r.place||0).toLocaleString()}위로 마쳤어요`}</p><button class="pri big2" id="tleave">홈으로</button></div>`}
+ else if(g.res){panel=`<div class="panel"><div class="row" style="justify-content:space-between"><span class="dim">${g.mode==='cash'&&g.hn>=g.maxH?'세션 시간이 끝났어요.':''}</span><div class="row">${g.mode==='cash'?`${h.st<g.bb*100?`<button id="ctop">100BB로 채우기</button>`:''}<button id="cleave">일어나기</button>`:''}${g.mode==='cash'&&(g.hn>=g.maxH||S.stam<5)?'':'<button class="pri big2" id="nxt">다음 핸드</button>'}</div></div></div>`}
+ else if(my){const min=Math.min(h.st+h.b,g.lv+g.lr),max=h.st+h.b,btn=(lab,to,cls='')=>`<button class="${cls}" data-to="${Math.round(to)}">${lab}</button>`;const rd=v=>Math.min(max,Math.max(min,Math.round(v/g.sb)*g.sb));let r=[];
+  if(g.st===0){if(g.nr===0)r.push(btn(`레이즈 ${g.mode==='tour'?'2.3':'3'}BB`,Math.max(min,g.lv>g.bb?g.lv+g.bb*3:g.bb*(g.mode==='tour'?2.3:3))));else r.push(btn(`${g.nr===1?'3벳':'4벳'} ${F(Math.max(min,g.lv*3))}`,Math.max(min,g.lv*3)))}
+  else{const fr=tc>0?[]:[[.5,'½ 팟'],[1,'팟']];if(tc<=0&&S.st.aggr>=25)fr.unshift([.33,'⅓ 팟'],[.66,'⅔ 팟']);if(tc<=0&&S.st.aggr>=45)fr.push([1.5,'오버벳']);fr.sort((a,b)=>a[0]-b[0]);const seen=new Set();for(const[f,l]of fr){const v=rd(f*pot);if(seen.has(v))continue;seen.add(v);r.push(btn(`${l} ${F(v)}`,v))}if(tc>0)r.push(btn(`레이즈 ${F(rd(g.lv*2.7))}`,rd(g.lv*2.7)))}
+  r=r.filter((x,k,a)=>!/data-to="(\d+)"/.test(x)||+x.match(/data-to="(\d+)"/)[1]<max);r.push(btn(`올인 ${F(max)}`,max,'hot'));
+  const H2=hints();panel=`<div class="panel act"><div class="acts2">${tc>0?'<button id="fd">폴드</button>':''}<button class="pri" id="cc">${tc<=0?'체크':tc>=h.st?`콜 올인 ${F(h.st)}`:`콜 ${F(tc)}`}</button>${tc<h.st?r.join(''):''}</div>${H2.length?`<ul class="hint">${H2.map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('')}</ul>`:`<p class="dim">수학·리딩 능력을 키우면 여기에 힌트가 나와요.</p>`}</div>`}
+ else panel=`<div class="panel"><p class="dim">${G.seats[0].f?'폴드했어요. 핸드가 끝나기를 기다리는 중…':'상대가 생각하는 중…'}</p></div>`;
+ return`<div class="tour">${head}<div class="tw ${mob?'mob':''}"><div class="felt"></div>${seats}<div class="mid"><div class="pot"><small>팟</small>${F(pot)}</div><div class="bd">${[0,1,2,3,4].map(k=>card(g.bd[k])).join('')}</div>${res}</div></div>${panel}
+ <div class="row opts"><label class="chk"><input type="checkbox" id="oa" ${S.auto?'checked':''}> 약한 패 자동 폴드</label><label class="chk"><input type="checkbox" id="of" ${S.fast?'checked':''}> 빠르게</label>${g.mode==='tour'&&!g.over?'<button class="lnk" id="tq">기권하기</button>':''}</div><div class="tlog">${g.lines.slice(-6).map(l=>`<p>${esc(l)}</p>`).join('')}</div></div>`}
+function bindTable(){const on=(i,f)=>{const e=$(i);if(e)e.onclick=f};
+ on('fd',()=>{act(0,G.lv-G.seats[0].b>0?'fold':'call');G.cur=nextNeed(0);run()});on('cc',()=>{act(0,'call');G.cur=nextNeed(0);run()});
+ document.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{act(0,'raise',+b.dataset.to);G.cur=nextNeed(0);run()});
+ on('nxt',nextHand);on('cleave',leaveCash);on('ctop',cashTop);on('tleave',leaveTour);
+ on('tq',()=>{if(confirm('기권하면 지금 순위로 탈락해요. 기권할까요?')){G.seats[0].st=0;clearTimeout(TMR);endTour(false);save();draw()}});
+ const oa=$('oa');if(oa)oa.onchange=()=>{S.auto=oa.checked;save();if(G.cur===0&&!G.res&&autoFold())return};const of=$('of');if(of)of.onchange=()=>{S.fast=of.checked;save()}}
+function endScreen(){const mo=Math.floor(S.weeks/4),yrs=`${Math.floor(mo/12)?Math.floor(mo/12)+'년 ':''}${mo%12}개월`,t=S.hist.length;return`<section class="panel fin champ"><p class="dim">WSOP 메인 이벤트 · 라스베이거스</p><h1>WORLD CHAMPION</h1><p class="big3">${esc(S.name)}, 9,500명 중 마지막 한 명.</p><p>649,740분의 1. 로열 플러시보다 어렵다던 일을 ${yrs} 만에 해냈어요. 금빛 브레이슬릿이 손목에 채워지는 순간, 처음 제주에서 떨던 손이 떠올라요.</p><div class="kv"><div>걸린 시간<b>${yrs}</b></div><div>대회 출전<b>${t}번</b></div><div>총 상금<b>${W(S.earn)}</b></div><div>친 핸드<b>${S.hands.toLocaleString()}</b></div><div>레벨<b>${S.lvl}</b></div><div>로열 플러시<b>${S.royal}번</b></div></div><p class="dim">능력치 · 수학 ${S.st.math} · 리딩 ${S.st.read} · 멘탈 ${S.st.mental} · 공격성 ${S.st.aggr}</p><p class="ending">THE END</p><button id="again" class="pri big2">처음부터 다시</button></section>`}
+addEventListener('resize',()=>{if(S&&S.view==='table')draw()});
+draw();
 }
-</script></body></html>
+
+</script>
+</body></html>
